@@ -24,6 +24,7 @@ export async function api(path:string,body?:Any){
  const r=await fetch('/api/'+path,body?{method:'POST',headers:{'content-type':'application/json','x-shift':'1',...auth()},body:JSON.stringify(body)}:{headers:auth()})
  if(r.status===401&&sessionStorage.klTeam){switchSpace();throw Error('session_expired')}
  const data=await r.json()
+ if(data?.error==='central_readonly')throw Error(document.documentElement.lang==='en'?'Read only. Check connection and central policy.':'Chỉ đọc. Kiểm tra kết nối và chính sách trung tâm.')
  if(data?.error==='mfa_policy')throw Error(document.documentElement.lang==='en'?'Enable MFA under Team first.':'Bật xác thực hai bước trong Nhóm trước khi thao tác.')
  if(!r.ok) throw Error(data.error||'request')
  return data

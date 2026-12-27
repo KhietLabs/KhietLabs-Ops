@@ -11,7 +11,7 @@ assert hashlib.sha256(embed.read_bytes()).hexdigest()=='4acbed6dd1c744b0376e3b1c
 runtime=dest/'runtime'
 with zipfile.ZipFile(embed) as z:z.extractall(runtime)
 (runtime/'python312._pth').write_text('python312.zip\n.\nlib\n..\n',encoding='ascii')
-deps='fastapi starlette uvicorn reportlab pillow pydantic pydantic_core h11 annotated_doc annotated_types anyio click colorama idna opentelemetry_api typing_extensions typing_inspection charset_normalizer pynacl cffi pycparser tzdata'.split()
+deps='fastapi starlette uvicorn reportlab pillow pydantic pydantic_core h11 annotated_doc annotated_types anyio click colorama idna opentelemetry_api typing_extensions typing_inspection charset_normalizer pynacl cffi pycparser tzdata cryptography'.split()
 folders={'pynacl':'nacl','opentelemetry_api':'opentelemetry','pillow':'PIL','typing_extensions':'typing_extensions.py'}
 def cp(a,d):
     d.parent.mkdir(parents=True,exist_ok=True)
@@ -31,12 +31,12 @@ for name in deps:
 for f in lib.glob('_cffi_backend*.pyd'):cp(f,runtime/'lib'/f.name)
 for f in (src/'shiftops').glob('*.py'):cp(f,dest/'shiftops'/f.name)
 for f in ('fixtures','fonts','static'):folder(src/'shiftops'/f,dest/'shiftops'/f)
-for f in ('check_shift.py','reconcile.py','Shift Review.cmd','README.md','docs/HUONG_DAN.md','docs/THUONG_MAI.md','docs/PILOT.md','docs/P3.md','docs/P4.md','docs/P5.md','docs/P6.md','docs/P7.md','docs/QUYEN.md','examples/pilot.csv','examples/sources.json','capture.cmd'):cp(src/f,dest/f)
+for f in ('check_shift.py','reconcile.py','Shift Review.cmd','README.md','docs/HUONG_DAN.md','docs/THUONG_MAI.md','docs/PILOT.md','docs/P3.md','docs/P4.md','docs/P5.md','docs/P6.md','docs/P7.md','docs/P8.md','Exercise.cmd','docs/QUYEN.md','examples/pilot.csv','examples/sources.json','capture.cmd'):cp(src/f,dest/f)
 for dep in ('@fontsource/be-vietnam-pro','@fontsource-variable/inter','lucide-react','react','react-dom','scheduler'):
     d=src/'ui/node_modules'/dep
     f=next(d.glob('LICENSE*'))
     cp(f,dest/'notices'/(d.name+'.txt'))
-archive=out/'KhietLabs-Shift-Review-7.0.0-win-x64.zip'
+archive=out/'KhietLabs-Shift-Review-8.0.0-win-x64.zip'
 bad=[]
 banned=[x.lower().encode() for d in (Path.home(),src,lib,embed.parent,out) for x in (str(d),d.as_posix())]
 banned.extend(v.lower().encode() for v in os.environ.get('SR_EXCLUDE','').split('|') if v)

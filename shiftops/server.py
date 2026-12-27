@@ -10,7 +10,7 @@ from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel,ConfigDict,Field
 from .inputs import Invalid,check,MAX_BYTES,parse_json
 from .store import Store,now
-from .teams import Teams,Scoped,viewer,request_info,access
+from .teams import Teams,Scoped,viewer,request_info,access,write_policy
 from . import attest,factors,archive,intake
 from .core import review as analyze
 from .demo import datasets
@@ -96,6 +96,21 @@ class Override(Body):
     stop:str=''
     kind:str=''
     cancel:int=0
+class SignalFile(FileData):
+    kind:Literal['ssh','windows','entra']
+    year:int=2000
+    threshold:int=5
+    minutes:int=10
+    digest:str=''
+class SignalDecision(Body):
+    run:int
+    alias:str
+    verdict:str
+    ref:str
+class PolicyChange(Body):
+    site:str
+    mode:str
+    version:int
 class Control(Body):
     enabled:bool
 class Cases(Body):
@@ -138,6 +153,10 @@ def make_app(path,host):
     app=FastAPI(docs_url=None,redoc_url=None,openapi_url=None)
     app.state.store=store
     app.state.teams=teams
+    from .fleet import Network
+    from . import signals
+    network=app.state.network=Network()
+    app.state.study=None
     @app.middleware('http')
     async def local(req:Request,call_next):
         if req.headers.get('host')!=host or (req.headers.get('origin') not in (None,'http://'+host)):
@@ -146,7 +165,7 @@ def make_app(path,host):
             if req.headers.get('origin')!='http://'+host or req.headers.get('x-shift')!='1':
                 return JSONResponse({'error':'origin'},403)
             size=req.headers.get('content-length','')
-            cap=90*1024*1024 if req.url.path in ('/api/import','/api/import/inspect','/api/archive/analyze','/api/archive/open','/api/pilot','/api/tickets/analyze') else 24*1024*1024 if req.url.path in ('/api/cases/inspect','/api/cases/register') else 270000 if req.url.path=='/api/team/receive' else 16384
+            cap=90*1024*1024 if req.url.path in ('/api/import','/api/import/inspect','/api/archive/analyze','/api/archive/open','/api/pilot','/api/tickets/analyze') else 24*1024*1024 if req.url.path in ('/api/cases/inspect','/api/cases/register','/api/signals/inspect','/api/signals/register') else 270000 if req.url.path=='/api/team/receive' else 16384
             if not size.isdecimal() or len(size)>10 or int(size)>cap or req.headers.get('transfer-encoding'):
                 return JSONResponse({'error':'file_size'},413)
             if req.headers.get('content-type')!='application/json':
@@ -154,6 +173,7 @@ def make_app(path,host):
         url=req.url.path
         token=req.headers.get('x-workspace')
         who=None
+        gate=None
         if url.startswith('/api/') and url!='/api/team/login':
             if token is not None:
                 try:who=teams.get(token)
@@ -161,15 +181,26 @@ def make_app(path,host):
                 if not access(who['role'],req.method,url):return JSONResponse({'error':'role'},403)
                 protected=(req.method!='GET' and url not in ('/api/team/logout','/api/team/password','/api/team/seed','/api/team/factor')
                            or '/export/' in url or url in ('/api/team/backup','/api/team/audit','/api/team/seal','/api/team/repeat'))
-                if protected and not who.get('mfa') and await run_in_threadpool(teams.open[who['team']].sensitive_mfa):
-                    return JSONResponse({'error':'mfa_policy'},403)
+                if protected:
+                    vault=teams.open[who['team']]
+                    def gate():
+                        rule=network.restriction(who,vault)
+                        check(rule!='readonly','central_readonly')
+                        check(who.get('mfa') or (rule!='mfa' and not vault.sensitive_mfa()),'mfa_policy')
+                    restriction=await run_in_threadpool(network.restriction,who,vault)
+                    if restriction=='readonly':
+                        return JSONResponse({'error':'central_readonly'},403)
+                    if not who.get('mfa') and (restriction=='mfa' or await run_in_threadpool(vault.sensitive_mfa)):
+                        return JSONResponse({'error':'mfa_policy'},403)
             elif url.startswith('/api/team/'):
                 return JSONResponse({'error':'login'},401)
         parts=url.split('/')
+        guard=write_policy.set(gate)
         token1=viewer.set(who)
         token2=request_info.set((parts[-1],int(parts[2]) if len(parts)>2 and parts[2].isascii() and parts[2].isdigit() and len(parts[2])<18 else None,None))
         try:response=await call_next(req)
         finally:
+            write_policy.reset(guard)
             viewer.reset(token1)
             request_info.reset(token2)
         response.headers.update({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',
@@ -178,7 +209,7 @@ def make_app(path,host):
         return response
     @app.exception_handler(Invalid)
     async def invalid(req,exc):
-        return JSONResponse({'error':str(exc)},409 if str(exc) in ['conflict','locked'] else 422)
+        return JSONResponse({'error':str(exc)},403 if str(exc) in ("mfa_policy","central_readonly") else 409 if str(exc) in ['conflict','locked'] else 422)
     @app.exception_handler(RequestValidationError)
     async def bad(req,exc):return JSONResponse({'error':'schema'},422)
     @app.exception_handler(Exception)
@@ -290,6 +321,47 @@ def make_app(path,host):
     from . import operations,exchange,workload,remediation,overrides,continuity
     from threading import BoundedSemaphore
     analysis_lock=BoundedSemaphore(1)
+    @app.get('/api/fleet')
+    def fleet():
+        return network.preview(viewer.get())
+    @app.post('/api/fleet/control')
+    def change_policy(d:PolicyChange):
+        return network.policy(viewer.get(),d.site,d.version,d.mode)
+    @app.get('/api/signals')
+    def simulation():
+        if app.state.study is not None and not viewer.get():
+            return dict(**app.state.study,origin='research')
+        return dict(**signals.sample(),origin='sample')
+    def inspect_logs(d):
+        check(analysis_lock.acquire(False),'analysis_busy')
+        try:
+            return checked(lambda:signals.analyze(intake.decode(d.data),d.kind,d.year,d.threshold,d.minutes))
+        finally:analysis_lock.release()
+    @app.post('/api/signals/inspect')
+    def validate_logs(d:SignalFile):
+        return dict(**inspect_logs(d),origin='file')
+    @app.post('/api/signals/register')
+    def save_logs(d:SignalFile):
+        who=viewer.get()
+        check(who,'team_required')
+        result=inspect_logs(d)
+        check(d.digest==result['digest'],'conflict')
+        request_info.set(('signals.save',None,d.digest[:16]))
+        return signals.persist(store,result,who['name'],who['team'])
+    @app.get('/api/signals/runs')
+    def auth_runs():
+        check(viewer.get(),'team_required')
+        return signals.recent(store)
+    @app.get('/api/signals/runs/{run}')
+    def auth_report(run:int):
+        check(viewer.get() and run>0,'team_required')
+        return dict(**signals.recent(store,run),origin='vault')
+    @app.post('/api/signals/decide')
+    def classify(d:SignalDecision):
+        who=viewer.get()
+        check(who,'team_required')
+        request_info.set(('signals.review',None,str(d.run)+'/'+d.alias))
+        return signals.decide(store,d.run,d.alias,d.verdict,d.ref,who['name'])
     @app.get('/api/team/controls')
     def controls():
         return dict(enabled=store.sensitive_mfa())
@@ -500,21 +572,39 @@ def launch():
     p=argparse.ArgumentParser()
     p.add_argument('--no-browser',action='store_true')
     p.add_argument('--store',type=Path,default=Path.cwd()/'local'/'shifts.db')
+    modes=p.add_mutually_exclusive_group()
+    modes.add_argument('--fleet',type=Path)
+    modes.add_argument('--lab-network',action='store_true')
+    p.add_argument('--study',type=Path)
     opts=p.parse_args()
+    if opts.study and not opts.lab_network:p.error('study requires the isolated exercise')
     opts.store.parent.mkdir(parents=True,exist_ok=True)
     with socket.socket(socket.AF_INET,socket.SOCK_STREAM) as sock:
         sock.bind(('127.0.0.1',0))
         host='127.0.0.1:'+str(sock.getsockname()[1])
-        config=uvicorn.Config(make_app(opts.store,host),host='127.0.0.1',port=sock.getsockname()[1],
+        app=make_app(opts.store,host)
+        network=app.state.network
+        if opts.fleet:network.configure(opts.fleet,app.state.teams)
+        if opts.lab_network:
+            if opts.study:
+                from .signals import analyze
+                import hashlib
+                source=opts.study.read_bytes()
+                check(hashlib.sha256(source).hexdigest()=='296610a35773f58b7c295e5407fc5ccdf48beb3c544fc14a6309addf904a2712','study')
+                app.state.study=analyze(source,'ssh')
+            from .lab import exercise
+            exercise(network,opts.store.parent)
+        config=uvicorn.Config(app,host='127.0.0.1',port=sock.getsockname()[1],
                               access_log=False,log_level='error',proxy_headers=False,ws='none',limit_concurrency=24)
         server=uvicorn.Server(config)
         def ready():
             for _ in range(200):
                 if server.started:
                     print('http://'+host,flush=True)
-                    if not opts.no_browser:webbrowser.open('http://'+host)
+                    if not opts.no_browser:webbrowser.open('http://'+host+('/#fleet' if opts.lab_network else ''))
                     return
                 time.sleep(.05)
         threading.Thread(target=ready,daemon=True).start()
-        server.run(sockets=[sock])
+        try:server.run(sockets=[sock])
+        finally:network.stop()
 if __name__=='__main__':launch()

@@ -8,6 +8,8 @@ from .store import Store,DDL,now
 from .sequence import upgrade
 from . import factors
 
+# Recheck the lease inside the vault transaction after a slow import or a queued write.
+write_policy=ContextVar('write_policy',default=None)
 viewer=ContextVar('viewer',default=None)
 request_info=ContextVar('request_info',default=('',None,None))
 
@@ -35,7 +37,7 @@ def _protect(data,opening=False):
 _PACKED=b'KLO-4Z\x00'
 
 def encode_database(data):
-    return protect(_PACKED+zlib.compress(data,level=3))
+    return protect(_PACKED+zlib.compress(data,level=1))
 
 def decode_database(blob):
     raw=protect(blob,True)
@@ -64,8 +66,9 @@ class Vault(Store):
             check(create!=path.exists(),'team_exists' if create else 'login')
             self.conn=sqlite3.connect(':memory:',check_same_thread=False)
             self.conn.row_factory=sqlite3.Row
+            self._previous=None if create else path.read_bytes()
             if not create:
-                self.conn.deserialize(decode_database(path.read_bytes()))
+                self.conn.deserialize(decode_database(self._previous))
                 check(self.conn.execute('pragma user_version').fetchone()[0]==4,'vault_version')
             else:
                 upgrade(path,self.conn,DDL)
@@ -77,6 +80,10 @@ class Vault(Store):
         except BaseException:
             self.guard.close()
             raise
+
+    def managed(self):
+        with self.lock:
+            return bool(self.conn.execute("SELECT 1 FROM sqlite_master WHERE name='managed'").fetchone())
 
     def sensitive_mfa(self):
         with self.lock:
@@ -99,12 +106,16 @@ class Vault(Store):
             stream.flush()
             os.fsync(stream.fileno())
         os.replace(tmp,self.path)
+        self._previous=data
 
     @contextmanager
     def session(self,write=False):
         with self.lock:
             db=self.conn
-            original=db.serialize() if write else None
+            # Keep the last committed, encrypted file in memory. Only a new vault needs
+            # a temporary plaintext rollback copy before the first persisted transaction.
+            original=db.serialize() if write and self._previous is None else None
+            committed=False
             try:
                 db.execute('BEGIN IMMEDIATE' if write else 'BEGIN')
                 actor=viewer.get()
@@ -113,14 +124,20 @@ class Vault(Store):
                     check(member and member[0]==actor['role'],'session_expired')
                 yield db
                 if write:
+                    guard=write_policy.get()
+                    if guard:guard()
                     action,sid,eid=request_info.get()
                     db.execute('INSERT INTO activity(actor,action,sid,eid,stamp) VALUES(?,?,?,?,?)',
                             (actor['name'] if actor else 'setup',action or 'setup',sid,eid,now()))
                 db.commit()
+                committed=True
                 if write:self.persist()
             except BaseException:
                 db.rollback()
-                if write:db.deserialize(original)
+                if write and committed:
+                    db.deserialize(original if original is not None else decode_database(self._previous))
+                    factors.enroll(db)
+                    db.commit()
                 raise
 
     def add(self,name,role,password):
@@ -246,8 +263,8 @@ def access(role,method,path):
     if path in ('/api/team/logout','/api/team/password','/api/team/factor','/api/team/seed'):return True
     if path.startswith('/api/team/'):
         return role=='lead' and path in ('/api/team/activity','/api/team/relay','/api/team/offer','/api/team/receive','/api/team/confirm','/api/team/repeat')
-    if path in ('/api/cases/inspect','/api/cases/register'):return role in ('operator','lead')
-    if path in ('/api/rota','/api/exceptions','/api/cases/decide'):return role=='lead'
+    if path in ('/api/cases/inspect','/api/cases/register','/api/signals/inspect','/api/signals/register'):return role in ('operator','lead')
+    if path in ('/api/rota','/api/exceptions','/api/cases/decide','/api/signals/decide'):return role=='lead'
     if method=='GET':return '/export/' not in path or role=='lead'
     if path.startswith('/api/demo/'):return role!='viewer'
     if path in ('/api/archive/analyze','/api/pilot','/api/tickets/analyze'):return True

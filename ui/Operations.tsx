@@ -2,6 +2,8 @@ import React,{useState,useEffect} from 'react'
 import {Globe2,ChevronLeft,ChevronRight,Clock3,Sun,Moon,RotateCcw,ArrowRight,ArrowUpRight,Signal,SlidersHorizontal,Plus,Trash2,Check,MapPin,ArrowRightLeft,ShieldCheck,Database,FileInput,Network,Download,CalendarDays,Info,Upload} from 'lucide-react'
 import {Any,api,clock,readPart} from './types'
 import {Dialog} from './Forms'
+import {Fleet,Signals} from './Regional'
+import './regional.css'
 import {Cases} from './Cases'
 import {Adjust,Week} from './Continuity'
 import './p7.css'
@@ -146,7 +148,7 @@ function Triage({info,t,me,visit,demo}:Props){
 export default function Operations(props:Props){
  const {t,show,screen}=props
  return <article className="analysis ops6"><div className="opsContent">
- <nav className="opsNav">{[['gnoc',t('Lịch trực','Roster')],['tickets',t('Ticket','Tickets')],['triage',t('Liên hệ SOC','SOC triage')],['cases',t('Khắc phục SOC','Remediation')],['relay',t('Chuyển ca','Exchange')]].map(([key,name],i)=>{const Icon=[Globe2,Database,Network,ShieldCheck,ArrowRightLeft][i];return <button key={key} id={'ops-'+key} aria-pressed={screen===key} onClick={()=>show(key)}><Icon/>{name}</button>})}</nav>
- {screen==='cases'?<Cases {...props}/>:screen==='tickets'?<Workload {...props}/>:screen==='triage'?<Triage key={props.info.id} {...props}/>:screen==='relay'?<Relay {...props}/>:<Rota {...props}/>}
+ <nav className="opsNav">{[['fleet',t('Trung tâm','Control')],['gnoc',t('Lịch trực','Roster')],['tickets',t('Ticket','Tickets')],['signals',t('Đăng nhập','Sign-ins')],['triage',t('Liên hệ','Links')],['cases',t('Khắc phục SOC','Remediation')],['relay',t('Chuyển ca','Exchange')]].map(([key,name],i)=>{const Icon=[MapPin,Globe2,Database,Signal,Network,ShieldCheck,ArrowRightLeft][i];return <button key={key} id={'ops-'+key} aria-pressed={screen===key} onClick={()=>show(key)}><Icon/>{name}</button>})}</nav>
+ {screen==='fleet'?<Fleet {...props}/>:screen==='signals'?<Signals {...props}/>:screen==='cases'?<Cases {...props}/>:screen==='tickets'?<Workload {...props}/>:screen==='triage'?<Triage key={props.info.id} {...props}/>:screen==='relay'?<Relay {...props}/>:<Rota {...props}/>}
  </div></article>
 }

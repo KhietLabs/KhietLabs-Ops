@@ -20,7 +20,7 @@ def write(archive,lockfile,target):
             if n.endswith('.ttf'):
                 add('file',Path(n).name,'bundled',hashes=[{'alg':'SHA-256','content':hashlib.sha256(z.read(n)).hexdigest()}])
     obj=dict(bomFormat='CycloneDX',specVersion='1.5',version=1,
-        metadata=dict(component=dict(type='application',name='KhietLabs Ops',version='7.0.0')),components=deps)
+        metadata=dict(component=dict(type='application',name='KhietLabs Ops',version='8.0.0')),components=deps)
     Path(target).write_text(json.dumps(obj,indent=2),encoding='utf8')
     print('Runtime inventory',len(deps))
 if __name__=='__main__':write(*sys.argv[1:])

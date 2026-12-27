@@ -3,7 +3,7 @@ from look import *
 import shutil
 out=s/('film'+str(time.time_ns()))
 out.mkdir()
-path=e/'KhietLabs-P7-90s.mp4'
+path=e/'KhietLabs-P8-90s.mp4'
 size=dict(width=1366,height=768)
 captions=[]
 frames=[]
@@ -64,22 +64,24 @@ def shoot():
         a.wait_for_selector('.city:has-text("*")')
         click('#week7')
         a.wait_for_selector('.weekRow7')
-        stage(59,'04    /    ServiceNow từ UCI 498     •     141.712 cập nhật trên 24.918 ticket.')
-        click('#ops-tickets')
-        a.wait_for_selector('.bars6')
-        stage(63,'Theo dõi cùng nhóm ticket còn mở 8 giờ sau đỉnh tồn.')
-        a.locator('.outcome7').scroll_into_view_if_needed()
-        stage(68,'05    /    Đăng nhập SOC mô phỏng     •     Kiểm tra cặp cùng thiết bị, khác dịch vụ.')
-        click('#ops-triage');click('#lab6')
-        a.wait_for_selector('.pair6')
-        stage(73,'06    /    Khắc phục SOC     •     Hồ sơ mẫu, danh mục CISA KEV công khai.')
-        click('#ops-cases')
-        a.wait_for_selector('.desk7')
-        stage(78,'SOC-418    /    Ticket được giao cho desk-han. Người xác nhận lại là desk-tyo.')
-        a.locator('.tabs7 button').nth(2).click()
-        stage(83,'Kiểm tra hồ sơ thiếu ticket. Người trực cần xác minh trước khi chốt.')
-        a.locator('button.caseLine7').nth(1).click()
-        stage(86,'KhietLabs Ops P7    /    Đối chiếu bằng chứng trước mỗi lần chuyển ca.')
+        stage(58,'04    /    SOC     •     Tệp Entra ID mô phỏng. Chọn một khung giờ nhiều lần lỗi.')
+        click('#ops-signals')
+        a.wait_for_selector('.hist8')
+        stage(62,'Tìm lần đăng nhập thành công sau nhiều lần lỗi từ cùng tài khoản và nguồn.')
+        click('button.event8')
+        stage(67,'Dùng số thứ tự để tìm lại bản ghi gốc. Tín hiệu này cần được xác minh.')
+        esc()
+        click('#ops-fleet')
+        a.wait_for_selector('.health8.online')
+        stage(72,'05    /    Phòng diễn tập     •     Ba trạm mô phỏng gửi số đếm qua mTLS.')
+        click('button.node8:has-text("TYO")')
+        stage(76,'Trung tâm tạm dừng quyền ghi của riêng TYO.')
+        click('#edit8')
+        a.check('input[value=readonly]')
+        stage(79,'Theo dõi phiên bản mới cho đến khi TYO gửi xác nhận.')
+        click('#apply8')
+        a.mouse.move(1,1)
+        stage(86,'KhietLabs Ops P8    /    Trạm quá hạn liên lạc tự chuyển sang chỉ đọc.')
         click('#theme')
         stage(91,'')
     finally:
@@ -94,7 +96,7 @@ def shoot():
 if __name__=='__main__':
     with sync_playwright() as pw:
         b=browser(pw)
-        proc,u,_=start(out/'film.db')
+        proc,u,_=start(None,[sys.executable,'-B','-m','shiftops.server','--no-browser','--lab-network','--store',out/'film.db'],p)
         try:source=shoot()
         finally:
             proc.terminate();proc.wait()

@@ -8,6 +8,7 @@
 !/test_reconcile.py
 !/Shift Review.cmd
 !/capture.cmd
+!/Exercise.cmd
 !/shiftops/
 !/shiftops/**/*.py
 !/shiftops/*.py

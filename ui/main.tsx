@@ -80,7 +80,7 @@ function App(){
     if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==='p'){e.preventDefault();popup('commands');return}
     if(reviewing){if(e.key==='Escape')seek(null);return}
     if(e.key==='Escape'&&panel){hidePanel();return}
-    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(mode==='cases'){document.querySelector<HTMLInputElement>('.find7 input')?.focus();return}openMobile(false);if(matchMedia('(max-width:800px)').matches)expand(false);setTimeout(()=>{searchBox.current?.focus();searchBox.current?.select()},0);return}
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(mode==='cases'||mode==='signals'){document.querySelector<HTMLInputElement>('.find7 input,.alias8')?.focus();return}openMobile(false);if(matchMedia('(max-width:800px)').matches)expand(false);setTimeout(()=>{searchBox.current?.focus();searchBox.current?.select()},0);return}
     if(e.key==='Escape'){if(q&&e.target===searchBox.current)query('');else back();return}
     if(/INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement)?.tagName))return
     if(mode==='room'&&(e.key==='ArrowUp'||e.key==='ArrowDown')){
@@ -108,7 +108,7 @@ function App(){
  const err=error&&<div className="error" role="alert">{errMsg} <button className="link" onClick={()=>{close();sid?refresh(n=>n+1):init().catch(e=>fail(e.message))}}><RefreshCw size={14}/>{t('Tải lại','Retry')}</button></div>
  const captions:Record<string,string>={commands:t('Tìm lệnh','Command menu'),proofs:t('Chứng từ bổ sung','Supplemental evidence'),team:t('Không gian nhóm','Team workspace'),actions:t('Thao tác','Actions'),sort:t('Thứ tự ưu tiên','Priority order'),compare:t('Đối chiếu hai lần nhập','Compare snapshots'),assign:t('Lịch sử phân công','Assignment history'),receipt:t('Kiểm tra biên nhận','Check receipt'),points:t('Mốc đã biết','Known records'),shift:t('Chọn ca trực','Select shift'),raw:t('Bản ghi nguồn đã lược dữ liệu','Minimized source records'),history:t('Nhật ký xử lý','Decision history'),coverage:t('Chất lượng dữ liệu','Source coverage'),export:t('Xuất biên bản','Export report'),import:t('Nhập ca trực','Import shift'),handoff:t('Bàn giao ca','Shift handover'),reset:t('Đặt lại ca mẫu?','Reset this demo?')}
  useEffect(()=>{notify('')},[selected,en,sid])
- const [mode,view]=useState(['gnoc','tickets','triage','relay','cases'].includes(location.hash.slice(1).split('/')[0])?location.hash.slice(1).split('/')[0]:location.hash.startsWith('#analysis')?'analysis':location.hash.includes('brief')?'brief':location.hash.includes('cross')?'cross':'room')
+ const [mode,view]=useState(['gnoc','tickets','triage','relay','cases','signals','fleet'].includes(location.hash.slice(1).split('/')[0])?location.hash.slice(1).split('/')[0]:location.hash.startsWith('#analysis')?'analysis':location.hash.includes('brief')?'brief':location.hash.includes('cross')?'cross':'room')
  const [dense,compact]=useState(false),[pinned,pin]=useState(false),[panel,expand]=useState(false),[choice,choose]=useState('')
  const [replay,seek]=useState<number|null>(null),[inline,unfold]=useState(''),[fold,collapse]=useState(false)
  const reviewing=replay!==null
@@ -144,7 +144,7 @@ function App(){
  const filters=<div className="filters"><select id="filter" value={state} onChange={e=>switchTab(e.target.value)} aria-label={t('Lọc hồ sơ','Filter records')}>{[['',t('Tất cả','All')],['open',t('Việc tồn','Open')],['pending',t('Chưa lưu','Undecided')],['action',t('Xử lý','Act')],['verify',t('Xác minh','Verify')],['gaps',t('Thiếu hồ sơ','Gaps')],['clear',t('Theo dõi','Monitor')]].map(([k,v])=><option key={k} value={k}>{v}</option>)}</select><button className="tool" id="compact" title={t('Thu gọn','Compact')} aria-pressed={dense} onClick={()=>compact(!dense)}><ListFilter/></button></div>
  const empty=<div className="blank"><Inbox/>{t('Không có kết quả','No results')}<button className="link" onClick={()=>{query('');switchTab('')}}>{t('Xóa bộ lọc','Clear filters')}</button></div>
  const panelContent=panel&&cur&&info&&!reviewing&&<Panel key={sid+':'+cur.id+':'+cur.revision} {...props} d={cur} info={info} pin={pinned} toggle={()=>pin(!pinned)} close={hidePanel} choice={choice} done={()=>{markSaved(cur.id);choose('');if(!pinned)hidePanel();refresh(n=>n+1);notify(t('Đã lưu quyết định tại máy','Decision saved locally'))}}/>
- const brief=mode!=='room',analytics=mode==='analysis',globalMode=['gnoc','tickets','triage','relay','cases'].includes(mode)
+ const brief=mode!=='room',analytics=mode==='analysis',globalMode=['gnoc','tickets','triage','relay','cases','signals','fleet'].includes(mode)
  const admin=!me||me.role==='admin',lead=admin||me?.role==='lead',readOnly=me?.role==='viewer'
  const changeMode=(v:string)=>{close();view(v);expand(false);pin(false);if(v==='room')back()}
  const visit=(id:string)=>action(async()=>{const other=await api(sid+'/item?eid='+encodeURIComponent(id));close();remember(selected);query('');find('');filter('');skip(other.page_offset);select(id);view('room');openMobile(true);refresh(v=>v+1)})
@@ -154,11 +154,11 @@ function App(){
  <a href="/overview.html" className="brand" aria-label="KhietLabs Ops"><Fold size={31}/><b>KhietLabs <span>Ops</span></b></a>
  {!reviewing&&<><button id="shift" onClick={()=>popup('shift')}><b>{info?title(info,en)+(info.parent?t(' · Nhận',' · In'):''):'…'}</b><ChevronDown/></button>
  {info?.simulated&&<small className="demo">{info.family==='import'?t('Dựng lại','Replay'):t('Mô phỏng','Demo')}</small>}
- {mode==='cases'?<div className="context7"><Database/>{t('Đối soát SOC','Security')}</div>:<label className="search"><Search/><input type="search" maxLength={100} value={q} placeholder={t('Tìm ID, ticket, người nhận','Find ID, ticket, owner')} ref={searchBox} onChange={e=>{view('room');query(e.target.value);filter('');openMobile(false);if(matchMedia('(max-width:800px)').matches)expand(false)}}/>{!q&&<kbd>Ctrl K</kbd>}</label>}
+ {['cases','signals','fleet'].includes(mode)?<div className="context7"><Database/>{mode==='fleet'?t('Điều phối','Coordination'):t('Đối soát SOC','Security')}</div>:<label className="search"><Search/><input type="search" maxLength={100} value={q} placeholder={t('Tìm ID, ticket, người nhận','Find ID, ticket, owner')} ref={searchBox} onChange={e=>{view('room');query(e.target.value);filter('');openMobile(false);if(matchMedia('(max-width:800px)').matches)expand(false)}}/>{!q&&<kbd>Ctrl K</kbd>}</label>}
  {info&&<><div className="cutoff"><Clock3/><span>{clock(info.cutoff,true).slice(0,10)}</span><b>{clock(info.cutoff)} ICT</b></div>
 
  <button id="coverage" title={captions.coverage} onClick={()=>popup('coverage')}><Database/>{connected}/2 {t('nguồn','sources')}<span> · {t('Cục bộ','Local')}</span></button></>}
- {mode!=='cases'&&<div className="ioActions">{!readOnly&&<button className="tool nav-import" title={captions.import} aria-label={captions.import} onClick={()=>popup('import')}><FileInput/></button>}{lead&&<button className="tool nav-export" title={captions.export} aria-label={captions.export} onClick={()=>popup('export')}><Download/></button>}</div>}
+ {!['cases','signals','fleet'].includes(mode)&&<div className="ioActions">{!readOnly&&<button className="tool nav-import" title={captions.import} aria-label={captions.import} onClick={()=>popup('import')}><FileInput/></button>}{lead&&<button className="tool nav-export" title={captions.export} aria-label={captions.export} onClick={()=>popup('export')}><Download/></button>}</div>}
  <button className="tool" id="theme" title={t('Giao diện','Theme')} onClick={()=>night(!dark)}>{dark?<Sun/>:<Moon/>}</button>
  <button className="tool" id="language" onClick={()=>english(!en)}>{en?'VI':'EN'}</button>
  <button className="tool" id="team" onClick={()=>popup('team')} title={captions.team}>{me?<><ShieldCheck/><span>{me.name}</span></>:<KeyRound/>}</button>

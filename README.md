@@ -1,8 +1,12 @@
-# KhietLabs Ops · Shift Review P7
+# KhietLabs Ops · Shift Review P8
 
 Công cụ cục bộ giúp người trực kiểm tra ngoại lệ khi bàn giao. Đối chiếu sự kiện, ticket, biên nhận bản xuất và nhật ký bổ sung. Có hai vùng dữ liệu tách biệt. Khu mô phỏng mặc định dùng bí danh và SQLite thông thường. Kho nhóm Windows có tài khoản riêng, bốn vai trò, duyệt chứng từ hai người và bảo vệ tệp bằng DPAPI. Nguồn xuất vẫn do con người xác minh. Chưa được dùng cho ca sản xuất.
 
 ![Ca NOC mô phỏng](ui/public/preview.png)
+
+## [Hướng dẫn bản P8](docs/P8.md)
+
+**Điều phối liên trạm** dùng một trung tâm và các tác nhân qua mTLS 1.3. Mở Exercise.cmd để thực hành tại máy với ba trạm mô phỏng. Chỉ định --fleet khi có cấu hình và chứng thư của đơn vị. **Đăng nhập** đọc OpenSSH, Entra ID hoặc Windows 4624/4625 đã chuẩn hóa, tổng hợp tại trạm, giữ quyết định và tham chiếu ticket trong kho nhóm. Tệp log nghiên cứu không phân phối trong gói.
 
 ## [Hướng dẫn bản P7](docs/P7.md)
 
