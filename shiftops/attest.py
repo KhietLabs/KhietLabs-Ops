@@ -1,6 +1,6 @@
 """Two-person supplementary evidence. Preserve the original machine assessment."""
-import json
-from .inputs import check,identifier,instant
+import json,hashlib
+from .inputs import check,identifier,instant,parse_json,Invalid
 from .policy import VERSION
 
 def approvals(db,sid):
@@ -13,6 +13,8 @@ def trail(db,sid,eid=None):
            FROM submission s LEFT JOIN verdict r ON s.id=r.submission WHERE s.sid=?"""
     args=[sid]
     if eid is not None:sql+=' AND s.eid=?';args.append(eid)
+    if db.execute("SELECT 1 FROM sqlite_master WHERE name='verification'").fetchone():
+        sql=sql.replace('s.id,s.eid','s.id,(SELECT digest FROM verification WHERE submission=s.id) AS digest,s.eid')
     return [dict(row) for row in db.execute(sql+' ORDER BY s.id DESC',args)]
 
 def effective(db,sid,report):
@@ -62,13 +64,34 @@ def submit(store,sid,eid,kind,reference,occurred,author):
         db.execute('INSERT INTO submission(sid,eid,kind,reference,occurred,author,created) VALUES(?,?,?,?,?,?,?)',
                    (sid,eid,kind,reference,occurred,author,now()))
 
-def decide(store,sid,submission,allowed,reviewer):
+def check_receipt(raw,row,info):
+    check(isinstance(raw,str) and raw and len(raw)<=12000,'receipt_required')
+    try:
+        data=parse_json(raw)
+    except (RecursionError,ValueError):raise Invalid('receipt_format') from None
+    check(type(data) is dict and set(data)=={'version','source','scope','eid','kind','reference','occurred','outcome'},'receipt_format')
+    check(type(data['version']) is int and data['version']==1 and data['scope']==info['scope'],'receipt_scope')
+    identifier(data['source'])
+    check(all(data[k]==row[k] for k in ('kind','reference','eid')) and
+          instant(data['occurred'])==instant(row['occurred']),'receipt_mismatch')
+    check(data['outcome']=={'classification':'routine','closure':'closed','delivery':'delivered'}[row['kind']],'receipt_outcome')
+    return hashlib.sha256(raw.encode('utf8')).hexdigest()
+
+def decide(store,sid,submission,allowed,reviewer,evidence='',web=False):
     from .store import now
     identifier(reviewer)
     check(type(allowed) is bool,'verdict')
     with store.session(True) as db:
-        check_open(store.info(db,sid))
-        x=db.execute('SELECT author FROM submission WHERE id=? AND sid=?',(submission,sid)).fetchone()
-        check(x and x[0].casefold()!=reviewer.casefold(),'second_person')
+        info=store.info(db,sid)
+        check_open(info)
+        x=db.execute('SELECT * FROM submission WHERE id=? AND sid=?',(submission,sid)).fetchone()
+        check(x and x['author'].casefold()!=reviewer.casefold(),'second_person')
+        if allowed and info['family']=='import':
+            digest=check_receipt(evidence,x,info)
+            db.execute('CREATE TABLE IF NOT EXISTS verification(submission INTEGER PRIMARY KEY, digest TEXT NOT NULL)')
+            db.execute('INSERT OR IGNORE INTO verification VALUES(?,?)',(submission,digest))
+        if web:
+            from .teams import request_info
+            request_info.set(('approved' if allowed else 'rejected',sid,x['eid']))
         cursor=db.execute('INSERT OR IGNORE INTO verdict VALUES(?,?,?,?)',(submission,allowed,reviewer,now()))
         check(cursor.rowcount==1,'conflict')

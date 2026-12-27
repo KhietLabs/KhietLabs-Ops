@@ -5,7 +5,7 @@ from .inputs import check, identifier, instant, MAX_ROWS
 FIELDS = {
     'opened','notice_due','ack','notice_record','parent','parent_until','parent_accept',
     'prior','closed_at','recovered','approval','reason','follow_until','approved_at',
-    'roles','assignments','accepted','accepted_at','required','kind','actor','service','session_ref','trace_ref','device_ref','site','impact','service_name','grace_seconds'
+    'roles','assignments','accepted','accepted_at','required','kind','actor','service','session_ref','trace_ref','device_ref','publications','site','impact','service_name','grace_seconds'
 }
 POLICIES = {'notice','assignment','carry','parent','follow','roles','grace'}
 TIMES = {'opened','notice_due','ack','parent_accept','parent_until','closed_at',
@@ -32,6 +32,14 @@ def validate(raw, scope, cut):
                 check(type(value) is int and 0<=value<=86400,'context_grace')
             elif field=='required':
                 check(type(value) is list and all(type(v) is str and v in POLICIES for v in value),'context_policy')
+            elif field=='publications':
+                check(type(value) is list and 0<len(value)<=2000,'published_events')
+                prev=None
+                for pair in value:
+                    check(isinstance(pair,list) and len(pair)==2 and pair[1] in ('investigating','identified','monitoring','resolved','postmortem'),'publication')
+                    at=instant(pair[0])
+                    check(at<=cut and (not prev or prev<=at),'publication_time')
+                    prev=at
             elif field=='roles':
                 check(type(value) is dict,'context_roles')
                 for tid,pair in value.items():

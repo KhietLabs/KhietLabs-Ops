@@ -11,7 +11,8 @@ from pydantic import BaseModel,ConfigDict,Field
 from .inputs import Invalid,check,MAX_BYTES,parse_json
 from .store import Store,now
 from .teams import Teams,Scoped,viewer,request_info,access
-from . import attest
+from . import attest,factors,archive,intake
+from .core import review as analyze
 from .demo import datasets
 from .messages import TERMS
 from .export import report,markdown,pdf
@@ -26,7 +27,14 @@ class Draft(Body):
 class Group(Body):
     eid:str
     split:bool
+class FileData(Body):
+    data:str
+class Frame(FileData):
+    at:str
 class Upload(Body):
+    ticket_format:Literal['csv','jira','capture']='csv'
+    event_field:str='customfield_10101'
+    due_field:str='customfield_10102'
     org:str='local'
     name:str
     adapter:Literal['zabbix','statuspage']
@@ -60,10 +68,18 @@ class Identity(Body):
     name:str
     password:str
     create:bool=False
+    otp:str=Field(default='',max_length=32)
 class Member(Body):
     name:str
     password:str
     role:Literal['lead','operator','viewer']
+class NewRole(Body):
+    name:str
+    role:Literal['lead','operator','viewer']
+class Factor(Body):
+    password:str
+    seed:str=Field(default='',max_length=32)
+    otp:str=Field(max_length=32)
 class Password(Body):
     current:str
     password:str
@@ -76,6 +92,7 @@ class Submission(Body):
     occurred:str
     author:str
 class Review(Body):
+    evidence:str=Field(default='',max_length=12000)
     submission:int
     allowed:bool
     reviewer:str
@@ -94,7 +111,7 @@ def make_app(path,host):
             if req.headers.get('origin')!='http://'+host or req.headers.get('x-shift')!='1':
                 return JSONResponse({'error':'origin'},403)
             size=req.headers.get('content-length','')
-            cap=90*1024*1024 if req.url.path=='/api/import' else 16384
+            cap=90*1024*1024 if req.url.path in ('/api/import','/api/import/inspect','/api/archive/analyze','/api/archive/open','/api/pilot') else 16384
             if not size.isdecimal() or len(size)>10 or int(size)>cap or req.headers.get('transfer-encoding'):
                 return JSONResponse({'error':'file_size'},413)
             if req.headers.get('content-type')!='application/json':
@@ -138,6 +155,32 @@ def make_app(path,host):
     def logout(req:Request):
         with teams.lock:teams.sessions.pop(req.headers.get('x-workspace'),None)
         return {'ok':True}
+    @app.post('/api/team/seed')
+    def new_seed():
+        return {'seed':factors.generate()}
+
+    @app.post('/api/team/factor')
+    def factor(d:Factor,req:Request):
+        who=viewer.get()
+        with teams.lock:
+            key=req.headers.get('x-workspace')
+            check(teams.get(key)==who,'session_expired')
+            recovery=store.factor(who['name'],d.password,d.seed,d.otp)
+            current=teams.sessions[key]
+            teams.revoke(who['team'],who['name'])
+            who.update(mfa=bool(recovery),recovered=False)
+            teams.sessions[key]=current
+        return {'recovery':recovery}
+
+    @app.post('/api/team/role')
+    def role(d:NewRole):
+        with teams.lock:
+            request_info.set(('role.'+d.role,None,d.name))
+            with store.session(True) as db:
+                check(db.execute("UPDATE member SET role=? WHERE name=? AND role!='admin' AND active=1",(d.role,d.name)).rowcount,'member')
+            teams.revoke(viewer.get()['team'],d.name)
+        return {'ok':True}
+
     @app.post('/api/team/password')
     def change_password(d:Password):
         who=viewer.get()
@@ -148,13 +191,15 @@ def make_app(path,host):
     @app.get('/api/team/members')
     def members():
         with store.session() as db:
-            return [dict(r) for r in db.execute('SELECT name,role,active FROM member ORDER BY role,name')]
+            return [dict(r) for r in db.execute('SELECT name,role,active,EXISTS(SELECT 1 FROM factor WHERE factor.name=member.name) AS mfa FROM member ORDER BY role,name')]
     @app.post('/api/team/add')
     def add_member(d:Member):
+        request_info.set(('add.'+d.role,None,d.name))
         store.add(**d.model_dump())
         return {'ok':True}
     @app.post('/api/team/disable')
     def disable(d:Disable):
+        request_info.set(('disable',None,d.name))
         with store.session(True) as db:
             check(db.execute("UPDATE member SET active=0 WHERE name=? AND active=1 AND role!='admin'",(d.name,)).rowcount,'member')
         teams.revoke(viewer.get()['team'],d.name)
@@ -163,9 +208,17 @@ def make_app(path,host):
     def activity():
         with store.session() as db:
             return [dict(r) for r in db.execute('SELECT * FROM activity ORDER BY id DESC LIMIT 100')]
+    @app.get('/api/team/audit')
+    def audit():
+        with store.session(True) as db:
+            rows=[dict(r) for r in db.execute('SELECT id,actor,action,sid,eid,stamp FROM activity ORDER BY id')]
+        return Response(json.dumps(dict(version=1,exported=now(),records=rows)).encode(),media_type='application/json',
+            headers={'Content-Disposition':'attachment; filename="audit.json"'})
+
     @app.get('/api/team/backup')
     def backup():
         with store.lock:
+            with store.session(True):pass
             return Response(store.path.read_bytes(),media_type='application/octet-stream',
                      headers={'Content-Disposition':'attachment; filename="team-backup.klo"'})
     @app.post('/api/{sid}/submit')
@@ -177,7 +230,7 @@ def make_app(path,host):
     @app.post('/api/{sid}/review')
     def approve(sid:int,d:Review):
         if viewer.get():d.reviewer=viewer.get()['name']
-        attest.decide(store,sid,**d.model_dump())
+        attest.decide(store,sid,**d.model_dump(),web=True)
         return {'ok':True}
     @app.get('/api/{sid}/submissions')
     def submissions(sid:int):
@@ -189,23 +242,60 @@ def make_app(path,host):
     def demo(name:Literal['noc','soc','base','security','connector']):
         from .scenarios import seed
         return {'id':seed(store,name)}
+    def checked(fn):
+        try:return fn()
+        except Invalid:raise
+        except (ValueError,TypeError,RecursionError,OverflowError,csv.Error,KeyError,AttributeError,IndexError):
+            raise Invalid('format') from None
+
+    @app.get('/api/archive')
+    def public_summary():
+        return json.loads((Path(__file__).parent/'fixtures/trends.json').read_bytes())
+
+    @app.post('/api/archive/analyze')
+    def explore(d:FileData):
+        return checked(lambda:archive.summarize(archive.history(intake.decode(d.data))))
+
+    @app.post('/api/pilot')
+    def pilot(d:FileData):
+        return checked(lambda:intake.pilot(intake.decode(d.data)))
+
+    @app.post('/api/archive/open')
+    def frame(d:Frame):
+        items,settings=checked(lambda:archive.snapshot(archive.history(intake.decode(d.data)),d.at))
+        user=viewer.get()
+        return {'id':store.ingest('Statuspage-ICT','import',items,settings,user['team'] if user else 'local')}
+
+    def prepare(data):
+        parts=[intake.decode(x) if x is not None else None for x in data.parts]
+        if viewer.get():
+            data.org=data.org.lower()
+            check(data.org==viewer.get()['team'],'team_scope')
+        if data.ticket_format=='capture':
+            from .capture import unpack
+            check(viewer.get() and parts[0] and all(x is None for x in parts[1:]),'capture_profile')
+            return unpack(parts[0],data.org)
+        if data.ticket_format=='jira':
+            check(parts[1] and data.ticket_time,'jira_time')
+            parts[1]=intake.jira(parts[1],data.scope,data.ticket_time,data.event_field,data.due_field)
+        settings=data.model_dump(exclude={'parts','name','org','ticket_format','event_field','due_field'})
+        return parts,settings
+
+    @app.post('/api/import/inspect')
+    def preview(data:Upload):
+        def work():
+            parts,settings=prepare(data)
+            meta=analyze(*parts,**settings)
+            return {k:meta[k] for k in ('coverage_reasons','total_ids','unique_ids','gate_blocks','eligible_for_review')}
+        return checked(work)
+
     @app.post('/api/import')
     def upload(data:Upload):
-        try:
-            parts=[]
-            for part in data.parts:
-                if part is None:parts.append(None)
-                else:
-                    check(0<len(part)<=(MAX_BYTES+2)//3*4,'file_size')
-                    binary=base64.b64decode(part,validate=True)
-                    check(len(binary)<=MAX_BYTES,'file_size')
-                    parts.append(binary)
-            if viewer.get():
-                data.org=data.org.lower()
-                check(data.org==viewer.get()['team'],'team_scope')
-            return {'id':store.ingest(data.name,'import',parts,data.model_dump(exclude={'parts','name','org'}),data.org)}
-        except Invalid:raise
-        except (ValueError,TypeError,RecursionError,OverflowError,csv.Error):raise Invalid('format') from None
+        def work():
+            parts,settings=prepare(data)
+            return {'id':store.ingest(data.name,'import',parts,settings,data.org)}
+        return checked(work)
+
     @app.get('/api/{sid}/items')
     def items(sid:int,state:Literal['','open','action','clear','verify','pending','gaps']='',q:str=Query('',max_length=128),offset:int=Query(0,ge=0)):
         return store.page(sid,state,q,offset)
@@ -247,7 +337,10 @@ def make_app(path,host):
         return demo(name)
     @app.get('/api/{sid}/export/{fmt}')
     def export(sid:int,fmt:Literal['pdf','md'],lang:Literal['en','vi']='vi',private:bool=False):
-        with store.session() as db:
+        if viewer.get() and private and viewer.get()['role']!='admin':
+            return JSONResponse({'error':'role'},403)
+        request_info.set(('export.'+fmt+('.private' if private else '.redacted'),sid,None))
+        with store.session(bool(viewer.get())) as db:
             info=store.info(db,sid)
             lines=report(db,info,lang=='en',private)
         data=pdf(lines,lang=='en') if fmt=='pdf' else markdown(lines)

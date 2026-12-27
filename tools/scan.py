@@ -10,7 +10,7 @@ verified={
 def check(name,data):
     path=PurePosixPath(name)
     if path.is_absolute() or set(path.parts)&{'..','node_modules','private','.git','scratch','.aws','local','__pycache__'}:return False
-    if path.name.startswith('.env') or path.suffix.lower() in {'.key','.env','.pem','.pfx','.db','.sqlite','.bak','.log','.sqlite3','.pyc','.klo','.saving','.lck'}:return False
+    if path.name.startswith('.env') or path.suffix.lower() in {'.key','.env','.pem','.pfx','.db','.sqlite','.bak','.log','.sqlite3','.pyc','.klo','.klc','.saving','.lck'}:return False
     if keys.search(data):return False
     if paths.search(data) and hashlib.sha256(data).hexdigest()!=verified.get(path.name):return False
     return True

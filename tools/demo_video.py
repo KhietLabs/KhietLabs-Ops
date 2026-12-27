@@ -3,19 +3,25 @@ from look import *
 import shutil
 out=s/('film'+str(time.time_ns()))
 out.mkdir()
-path=e/'KhietLabs-P4-90s.mp4'
+path=e/'KhietLabs-P5-90s.mp4'
 size=dict(width=1366,height=768)
 captions=[]
+frames=[]
 def stage(sec,title):
     if a:
-        delay=sec-(time.perf_counter()-begin)
-        if delay>0:a.wait_for_timeout(delay*1000)
+        while time.perf_counter()-begin<sec:
+            shot=a.screenshot(type='jpeg',quality=94)
+            at=time.perf_counter()-begin
+            f=out/('frame-%04d.jpg'%len(frames))
+            f.write_bytes(shot)
+            frames.append((at,f.name))
+            a.wait_for_timeout(72)
     captions.append((sec,title))
 def click(sel):a.locator(sel).first.click()
 def esc():a.keyboard.press('Escape')
 def shoot():
     global a,begin
-    ctx=b.new_context(viewport=size,record_video_dir=out,record_video_size=size)
+    ctx=b.new_context(viewport=size)
     begin=time.perf_counter()
     a=ctx.new_page()
     try:
@@ -51,35 +57,36 @@ def shoot():
         click('#history')
         stage(51,'AUTH-63 và AUTH-64 cùng bí danh, cùng dịch vụ và cách nhau ba phút.')
         esc()
-        stage(55,'Tách quan hệ để kiểm tra độc lập. Các bản ghi nguồn được giữ nguyên.')
-        click('#group')
-        a.wait_for_selector('#group:has-text("Hoàn tác")')
-        stage(59,'Hoàn tác tách nhóm rồi ghi người nhận, hạn kiểm tra và yêu cầu xác minh.')
-        click('#group');click('#decide')
-        a.locator('.panel [name=owner]').press_sequentially('ops-c',delay=115)
-        a.locator('.panel textarea').press_sequentially('Kiểm tra ticket VPN và biên nhận ca trước.',delay=58)
-        stage(65,'Ứng dụng tự lưu nháp trên máy. Chỉ quyết định đã lưu mới được chuyển.')
-        stage(69,'Lưu quyết định và kiểm tra còn bao nhiêu việc trước khi bàn giao.')
+        stage(55,'03    /    Ghi quyết định, người nhận và nội dung cần kiểm tra trong ca tiếp theo.')
+        click('#decide')
+        a.locator('.panel [name=owner]').press_sequentially('ops-c',delay=85)
+        a.locator('.panel textarea').press_sequentially('Kiểm tra ticket VPN và biên nhận ca trước.',delay=31)
+        stage(60,'Lưu quyết định rồi xem lại điều kiện để bàn giao.')
         click('#save')
         a.wait_for_selector('.identity:has-text("ops-c")')
         click('#handoff')
-        stage(73,'Mở ca nhận. Bản giao đã khóa và vẫn giữ nguyên mốc đối soát.')
-        click('#next')
-        a.wait_for_selector('#raw')
-        click('#handoff')
-        a.locator('dialog [name=owner]').press_sequentially('lead-b',delay=170)
-        stage(78,'Trưởng ca ghi biên nhận cục bộ. Chưa xác thực danh tính hoặc sửa ticket.')
-        click('#accept');a.wait_for_selector('#handoff:has-text("Đã nhận")')
-        click('#handoff')
-        stage(83,'Xuất biên bản tiếng Việt hoặc tiếng Anh. Mặc định thay mã và ẩn ghi chú.')
-        click('dialog button:has-text("Xuất biên bản")')
-        stage(87,'KhietLabs Ops    /    Bản thử P4    •    Dữ liệu giả lập, chạy tại máy.')
-        esc();click('#theme')
+        stage(65,'04    /    Phân tích dữ liệu công khai     •     50 sự cố với 338 lần cập nhật trong 48 ngày.')
+        esc();click('#theme');click('#analytics')
+        a.wait_for_selector('.histBars button')
+        stage(71,'Có 8 mốc chốt đủ 8 giờ vẫn còn sự cố mở. Chọn cột để xem từng ngày.')
+        a.locator('.histBars button').nth(7).click()
+        stage(76,'Xem số lần cập nhật trong tuần cuối. Độ dài công bố khác với thời gian mất dịch vụ.')
+        a.select_option('.trendPanel select','updates')
+        a.locator('.trendPanel .switch5 button').first.click()
+        stage(81,'Đo thử    /    So sánh ca cùng kíp và cùng tải bằng dữ liệu quan sát tại đơn vị.')
+        click('#openStudy')
+        stage(86,'KhietLabs Ops    /    P5    •    Chạy cục bộ trên Windows. Dữ liệu trực ca trong phim là mô phỏng.')
+        click('#room')
         stage(91,'')
     finally:
-        video=a.video
         ctx.close()
-    return video.path()
+    manifest='ffconcat version 1.0\n'
+    for i,(ts,f) in enumerate(frames):
+        nxt=frames[i+1][0] if i+1<len(frames) else ts+.2
+        manifest+=f'file {f}\nduration {nxt-(ts if i else 0):.4f}\n'
+    source=out/'tour.ffconcat'
+    source.write_text(manifest,encoding='ascii')
+    return source
 if __name__=='__main__':
     with sync_playwright() as pw:
         b=browser(pw)
@@ -102,7 +109,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     for (ts,line),(end,_) in zip(captions,captions[1:]):
         text+=f'Dialogue: 0,{fmt(ts)},{fmt(end)},Tour,,0,0,0,,{line}\n'
     (out/'tour.ass').write_text(text,encoding='utf-8-sig')
-    cmd=['ffmpeg','-nostdin','-v','error','-i',str(source),'-vf','pad=1366:836:0:0:0x102242,ass=tour.ass,tpad=stop_mode=clone:stop_duration=2','-c:v','libx264','-threads','2','-crf','17','-preset','veryfast','-pix_fmt','yuv420p','-t','90','-an','-movflags','+faststart',str(path)]
+    cmd=['ffmpeg','-nostdin','-v','error','-i',str(source),'-vf','fps=25,pad=1366:836:0:0:0x0b141e,ass=tour.ass,tpad=stop_mode=clone:stop_duration=2','-c:v','libx264','-threads','2','-crf','17','-preset','veryfast','-pix_fmt','yuv420p','-t','90','-an','-movflags','+faststart',str(path)]
     subprocess.check_call(cmd,cwd=out)
     raw=subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration,size:stream=width,height,codec_name,nb_frames','-of','json',str(path)])
     assert abs(float(json.loads(raw)['format']['duration'])-90)<.05

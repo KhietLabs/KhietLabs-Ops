@@ -1,0 +1,10 @@
+{
+  "team": "test-team",
+  "scope": "demo-01",
+  "zabbix": "monitor.example.invalid",
+  "jira": "replace-with-your-site.atlassian.net",
+  "project": "NOC",
+  "hours": 24,
+  "event_field": "customfield_10101",
+  "due_field": "customfield_10102"
+}

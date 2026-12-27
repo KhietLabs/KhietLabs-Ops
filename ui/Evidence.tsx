@@ -29,12 +29,14 @@ function points(d:Detail,info:Any,t:Text){
  // provide a single observed snapshot. A source timestamp alone is not arrival.
  const lab=info.family==='noc'||info.family==='security'
  function add(x:string,lane:number,title:string,key:string,due=false,alert=false,arrival?:string){
-   if(x)a.push({at:Date.parse(x),lane,text:title,key,raw:x,due,alert,known:lab&&due&&f.opened&&f.kind==='carrier'&&key==='notice_due'?Date.parse(f.opened):lab&&!due?Date.parse(arrival||x):key.startsWith('series.')?Math.max(Date.parse(x),Date.parse(arrival||x)):cut})
+   if(x)a.push({at:Date.parse(x),lane,text:title,key,raw:x,due,alert,known:f.publications&&(key.startsWith('publications.')||key==='opened'||key==='recovered')?Date.parse(x):lab&&due&&f.opened&&f.kind==='carrier'&&key==='notice_due'?Date.parse(f.opened):lab&&!due?Date.parse(arrival||x):key.startsWith('series.')?Math.max(Date.parse(x),Date.parse(arrival||x)):cut})
  }
  add(f.opened,0,t('Ghi nhận','Observed'),'opened')
  add(f.recovered,0,t('Phục hồi','Recovery'),'recovered')
  add(f.notice_due,0,t('Hạn thông báo','Notice due'),'notice_due',true,d.reasons.includes('notice_overdue'))
  add(f.ack,2,t('Biên nhận','Receipt'),'ack')
+ const states:Record<string,string>={investigating:t('Điều tra','Investigating'),identified:t('Đã xác định','Identified'),monitoring:t('Theo dõi','Monitoring'),resolved:t('Đã xử lý','Resolved'),postmortem:t('Tổng kết','Postmortem')}
+ for(const [i,[stamp,state]] of (f.publications||[]).entries())add(stamp,2,states[state],'publications.'+i)
  add(f.accepted_at,2,f.accepted||t('Tiếp nhận','Accepted'),'accepted_at')
  for(const [i,x] of (f.assignments||[]).entries()){
   if(x.applied!==x.at)add(x.at,1,t('Tạo lệnh','Requested'),'assignments.'+i+'.at',false,false,x.applied)
@@ -60,7 +62,7 @@ function prescription(d:Detail,t:Text,label:Labels['label']){
  return [t('Kiểm tra bản ghi','Inspect records'),label(d.needs.length?'verify':k,true)]
 }
 export function Evidence({d,info,t,label,open,group,visit,readOnly,replay,seek,decide,show,after,jump,back,canBack}:Labels&{readOnly:boolean;visit:(id:string)=>void;d:Detail;info:Any;open:(x:string)=>void;group:()=>void;replay:number|null;seek:(n:number|null)=>void;decide:(c?:string)=>void;show:boolean;after:boolean;jump:()=>void;back:()=>void;canBack:boolean}){
- const [zoom,scale]=useState(1),[inspect,pick]=useState(''),[hover,peek]=useState(''),[windowAt,move]=useState<number|null>(null)
+ const [zoom,scale]=useState(()=>d.facts.publications?Math.max(0.0625,1/Math.pow(2,Math.max(0,Math.ceil(Math.log2(Math.max(1,(Date.parse(info.cutoff)-Date.parse(d.facts.opened))/1680000)))))):1),[inspect,pick]=useState(''),[hover,peek]=useState(''),[windowAt,move]=useState<number|null>(null)
  const f=d.facts,cut=Date.parse(info.cutoff),m=60000,at=replay??cut,past=replay!==null
  const fmt=(x:number)=>clock(new Date(x).toISOString()),lab=['noc','security'].includes(info.family)
  const events=points(d,info,t).filter(x=>x.known<=at)
@@ -81,7 +83,7 @@ export function Evidence({d,info,t,label,open,group,visit,readOnly,replay,seek,d
  }else if(past){
    const current=events.filter(x=>!x.due&&x.at<=at).at(-1)
    title=current?t('Dữ kiện lúc ','Evidence at ')+fmt(at):t('Chưa có dữ kiện tại mốc này','No evidence at this time')
-   summary=lab?(current?current.text+' · '+fmt(current.at):t('Chỉ hiện bản ghi đã đến.','Only received records are shown.')):t('Không có lịch sử đến từng trường. Chỉ xem được lần nhập đã nhận.','Only snapshots received by this time are available.')
+   summary=(lab||f.publications)?(current?current.text+' · '+fmt(current.at):t('Chỉ hiện bản ghi đã đến.','Only received records are shown.')):t('Không có lịch sử đến từng trường. Chỉ xem được lần nhập đã nhận.','Only snapshots received by this time are available.')
  }else if(gone){
    title=t('Việc tồn mất dấu ở cả hai nguồn','Carry-over absent from both sources')
    summary=(last?t('Lần cuối thấy ','Last seen ')+clock(last.cutoff)+' · ':'')+t('Chưa thấy bằng chứng đóng việc','No closure evidence')
@@ -89,6 +91,10 @@ export function Evidence({d,info,t,label,open,group,visit,readOnly,replay,seek,d
    title=t('Phân công đã quay về ','Assignment reverted to ')+tk?.owner
    summary=f.accepted+t(' nhận lúc ',' accepted at ')+clock(f.accepted_at)+' · '+t('Gán ngược lúc ','Reverted at ')+clock(f.assignments.map((v:Any)=>v.applied).sort((a:string,b:string)=>Date.parse(a)-Date.parse(b)).at(-1))
  }else if(!d.facts.kind&&title===label(k))summary=d.needs.length?d.needs.map(x=>label(x)).join(' · '):t('Đối chiếu tại ','Reviewed at ')+clock(info.cutoff)+' ICT · '+(tk?.ticket_id||t('Không có ticket','No ticket'))
+ if(f.publications&&!past){
+   title=d.event?.closed?t('Đã có tin đóng sự cố','Closure published'):t('Sự cố đang mở khi chốt','Incident open at cutoff')
+   summary=t('Tin đầu lúc ','First publication ')+clock(f.opened,true)+' · '+f.publications.length+t(' cập nhật',' updates')
+ }
  const selected=events.find(x=>x.key===(hover||inspect))
  const span=m*60/zoom
  const center=windowAt??(past&&at<cut-span*.47?at:cut)
@@ -110,7 +116,7 @@ export function Evidence({d,info,t,label,open,group,visit,readOnly,replay,seek,d
     open(gone?'compare':change?'assign':due?'receipt':'raw')
  }
  const lanes=[Activity,change?ArrowLeftRight:gone?History:ReceiptText,Ticket]
- return <div className="case">
+ return <div className={'case'+(f.publications?' archivedCase':'')}>
  <div className="line crumb">{past?<><History/><b>{t('Xem lại','Replay')}　{fmt(at)} ICT</b><button id="present" className="push link" onClick={()=>go(null)}><RotateCcw/>{t('Về giờ chốt','Back to cutoff')}</button></>:<>
  {canBack&&<button className="tool" id="previousCase" title={t('Việc vừa xem','Go back')} onClick={back}><Undo2/></button>}
  <code id="eid">#{d.id}</code><span>/</span><span>{f.kind==='carrier'?t('Thông báo nhà mạng','Carrier notice'):f.kind==='login'?t('Truy cập','Access'):change?t('Phân công','Assignment'):gone?t('Tồn ca','Carry-over'):t('Đối soát','Review')}</span>
@@ -140,6 +146,7 @@ export function Evidence({d,info,t,label,open,group,visit,readOnly,replay,seek,d
     {j===1&&overtime&&due&&line(due.at,at,'over')}
     {j===2&&mark&&mark.at>at&&line(at,mark.at,'plan')}
     {j===2&&change&&actual.length>1&&line(actual[0].at,actual[actual.length-1].at,'assigned')}
+    {!past&&!gone&&!events.some(v=>project(v)===j)&&<div className="absent noStamp">{t('Chưa có mốc từ nguồn','No timestamp provided')}</div>}
     {!past&&gone&&j!==1&&!list.length&&<div className="absent"><ScanLine/>{t('Không có trong bản xuất','Absent from export')}</div>}
     {list.map((v,i)=>{
        const x=pos(v.at),bad=hot(v),tight=i>0&&Math.abs(x-pos(list[i-1].at))<12
@@ -160,7 +167,7 @@ export function Evidence({d,info,t,label,open,group,visit,readOnly,replay,seek,d
  {!past&&<div className="nextStep"><div><h2>{t('Cần làm tiếp','Next action')}</h2><p>{route[1]}</p></div>
  <div className="line buttons"><button className="primary" id="investigate" onClick={reveal}><FileSearch/>{route[0]}</button>
  {!readOnly&&!show&&<button className="outline" id="decide" onClick={()=>decide()}>{info.child||info.ack?t('Xem quyết định','Decision'):d.draft?t('Tiếp tục nháp','Resume draft'):d.decision?t('Sửa quyết định','Edit decision'):t('Ghi quyết định','Decide')}<ChevronRight/></button>}
- {!readOnly&&(d.gaps||[]).some(k=>!d.submissions.some(v=>v.kind===k&&v.allowed!==0))&&!info.ack&&!info.child&&<button className="link" id="attach" onClick={()=>open('proofs')}><ShieldCheck/>{t('Bổ sung','Attach')}</button>}
+ {!readOnly&&!d.needs.length&&(d.gaps||[]).some(k=>!d.submissions.some(v=>v.kind===k&&v.allowed!==0))&&!info.ack&&!info.child&&<button className="link" id="attach" onClick={()=>open('proofs')}><ShieldCheck/>{t('Bổ sung','Attach')}</button>}
  {after&&<button className="link" id="nextCase" onClick={jump}>{t('Việc tiếp theo','Next case')}<ArrowRight/></button>}</div></div>}
  {past&&<div className="nextStep"><p>{lab?t('Đang xem dữ liệu mô phỏng đã đến tại mốc chọn.','Simulation shows only records received by this time.'):summary}</p></div>}
  </div>

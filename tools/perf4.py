@@ -81,7 +81,7 @@ def measure(page,proc):
         page.click('dialog [type=checkbox]')
         page.fill('dialog [name=replay]',f'2026-12-14T14:00:{j:02}Z')
         st=cpu();t=time.perf_counter()
-        page.click('dialog button[type=submit]')
+        page.click('dialog button.primary[type=submit]')
         page.locator('dialog').wait_for(state='hidden',timeout=30000)
         page.wait_for_selector('#raw')
         page.wait_for_function("()=>document.querySelector('.pager')?.innerText.includes('10000')")
@@ -105,7 +105,7 @@ if __name__=='__main__':
         b=browser(pw)
         p2=False
         for historical in ([False,True] if os.environ.get('KL_RUN')=='2' else [True,False]):
-            tag='P3' if historical else 'P4'
+            tag='P4' if historical else 'P5'
             if len(sys.argv)>1 and tag not in sys.argv:continue
             proc,u,_=start(s/('paired'+str(time.time_ns())+'.db'),cwd=Path(os.environ['KL_BASE']) if historical else p)
             page=b.new_page(viewport=dict(width=1366,height=768))

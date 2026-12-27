@@ -8,7 +8,7 @@ ext.mkdir(exist_ok=True)
 (ext/'zoom.js').write_text("chrome.runtime.onInstalled.addListener(()=>{});")
 res={'errors':[],'startup_ms':[],'peak_server_before_exit_mib':[]}
 with sync_playwright() as pw:
-    context=pw.chromium.launch_persistent_context(s/('profile-'+str(time.time_ns())),channel='chromium',headless=True,
+    context=pw.chromium.launch_persistent_context(s/('profile-'+str(time.time_ns())),channel=os.environ.get('SR_BROWSER','msedge'),headless=True,
         args=['--disable-gpu','--renderer-process-limit=2',f'--disable-extensions-except={ext}',f'--load-extension={ext}'], viewport=dict(width=1440,height=900))
     try:
         for n in range(3):

@@ -69,7 +69,7 @@ class Supplement(unittest.TestCase):
         sid=self.db.ingest('one','import',*payload('lab',[('1','0')],[('1','T1','open','aa','2026-12-14T14:10:00Z')],None,at))
         self.assertFalse(self.db.page(sid)['info']['evidence_complete'])
         attest.submit(self.db,sid,'1','classification','REF-123',at,'operator')
-        attest.decide(self.db,sid,1,True,'lead')
+        attest.decide(self.db,sid,1,True,'lead',json.dumps(dict(version=1,source='log',scope='lab',eid='1',kind='classification',reference='REF-123',occurred=at,outcome='routine')))
         child=self.db.next(sid)
         self.assertTrue(self.db.page(child)['info']['can_confirm'])
         self.db.accept(child,'lead')

@@ -90,6 +90,8 @@ def run():
     ok('operator submitted, cannot review or export, handover pause')
     lead=a=page()
     auth(lead,'lead-b')
+    assert fetch(lead,'3/export/pdf?private=true')[0]==403
+    assert fetch(lead,'team/audit')[0]==403
     lead.click('#proofs')
     lead.check('.verdict [type=checkbox]')
     snap(lead,'proof-check')
@@ -123,10 +125,13 @@ def run():
     a=admin
     admin.click('#team')
     admin.click('dialog .seg button:last-child')
-    admin.wait_for_selector('.log:has-text("review")')
+    admin.wait_for_selector('.log:has-text("approved")')
     snap(admin,'team-audit')
     assert not result['errors']
-    ok('audit log')
+    assert fetch(admin,'team/audit')[1]['records']
+    assert fetch(admin,'team/role',dict(name='lead-b',role='viewer'))[0]==200
+    assert fetch(lead,'start')[0]==401
+    ok('audit log, limited export, role change revokes previous session')
 with sync_playwright() as pw:
     b=browser(pw)
     try:run()

@@ -1,0 +1,141 @@
+/* P5: one workspace switcher, quiet action groups, more space for evidence. */
+.app:not(.replaying){padding-left:0}
+header .brand svg{display:block;stroke-width:1.7;color:#66e2ca}
+header .brand{padding-right:16px;gap:9px}
+header .brand span{color:#74e6cf}
+header .ioActions{display:flex;gap:3px;padding-inline:9px;border-inline:1px solid #283946}
+header .search{max-width:clamp(240px,27vw,500px)}
+header .tool:focus-visible{outline-color:#5bdbc4}
+header .cutoff{gap:7px}
+.app .stage .bar.line .gate{white-space:nowrap}
+@container(min-width:650px){.case .lead .identity{display:flex}}
+@container(min-width:675px){.case .under .traceKey{display:inline;font-size:11px}}
+@container(max-width:585px){.case .point b{font-size:10px;max-width:75px;overflow:hidden;text-overflow:ellipsis}.case .plot .point.tight b{left:62%;transform:none}.case .absent.noStamp{max-width:41%;text-align:left;font-size:10px;line-height:1.2}}
+@container(max-width:420px){.case .crumb .impact{display:none}.case .point.tight time{transform:translateX(-24%)}}
+.case .pinNote{right:48px}
+.case .pinNote:after{width:19px}
+@media(min-width:801px){.case .nextStep .buttons{row-gap:6px}}
+.stage>.bar.line{padding-inline:clamp(12px,1.6vw,34px);gap:clamp(9px,1.2vw,22px)}
+.stage .bar.line .tab{gap:7px;font-size:13px}
+.stage .bar.line .tab:hover{background:transparent;color:var(--blue);box-shadow:inset 0 -2px var(--blue)}
+#proofs b{font-size:11px;padding:0 5px;background:var(--amber);color:var(--gold);border-radius:4px}
+#handoff{white-space:nowrap;border-radius:6px;font-size:12px}
+.queueChips{display:flex;gap:6px;margin-top:10px}
+.queueChips button{background:var(--paper);border:1px solid var(--line);color:var(--sub);padding:5px 9px;gap:6px;font-size:11.5px;white-space:nowrap}
+.queueChips b{color:var(--ink);font-weight:600}.queueChips [aria-pressed=true]{background:var(--tint);border-color:var(--blue);color:var(--blue)}
+.queueTop{border-bottom:1px solid var(--line)}.queue .groupHead{padding-top:14px}
+.sheet .case .noStamp{color:var(--sub);left:4%;font-size:11.5px;font-weight:440}
+.sheet .case .nextStep{border-left:3px solid var(--blue);border-radius:7px}
+.streamEnd button{white-space:normal}
+@media(min-width:801px){
+ .stage .case .lead h1{font-size:clamp(26px,3.65cqw,39px)}
+ .app .sheet{padding-inline:clamp(16px,1.8vw,42px)}
+ .queue .row{margin-bottom:1px;padding-block:11px}.dense .queue .row{padding-block:6px}
+ .rowMeta time{font-size:11.7px}.row .rowProof{font-size:11.5px}
+ .queue .rowMeta{margin-top:6px}
+ .stage .bar.line,.app header{height:52px}
+ .case .timelineHead{margin-bottom:12px}
+ .case .lead{margin-bottom:clamp(20px,3.5vh,44px)}
+ .case .graph{--track:clamp(64px,9.5vh,106px)}
+ .case .lead .identity{min-width:106px}
+ .case .nextStep p{font-size:13px}
+ .case .nextStep .buttons{gap:9px}
+ .case .nextStep button{font-size:13px}
+ .case .graph .absent{background:var(--surface)}
+ .sourceStream{width:clamp(244px,18vw,332px);padding:16px clamp(14px,1.15vw,22px)}
+ .sourceItem{padding:11px 1px}
+ .sourceItem small{font-size:11.3px}
+ .sourceItem time{font-size:12px}
+ .sourceStream .sourceItem strong{font-size:12.6px}
+ .streamList .sourceItem:not(:last-child):after{left:13px}
+}
+@media(min-width:801px) and (max-height:720px){.case .graph{--track:57px}.case .lead .intro{margin-top:5px}.case .timelineHead{margin-bottom:7px}.stage .bar.line,.app header{height:47px}.stage .case .lead{margin:6px 0 10px}.stage .case .nextStep{padding:10px 12px}.app .sheet .nextStep .buttons button{font-size:12px;padding:7px 9px}}
+@container(max-width:1100px){.stage>.bar.line{gap:12px;padding-inline:12px}.stage .bar.line .tab{font-size:12.3px}.bar.line #proofs{display:none}}
+@container(max-width:975px){.stage>.bar.line .gate{display:none}.stage .bar.line #handoff{margin-left:auto}}
+@container(max-width:745px){.stage .bar.line .tab svg{display:none}.stage .bar.line #cross{display:flex}.stage .bar.line .tab{font-size:12px}.stage .bar.line{gap:10px}}
+@container(max-width:586px){.stage .bar.line #cross{display:none}.stage .bar.line #handoff svg{display:none}}
+@container(max-width:440px){.stage .bar.line #analytics{display:none}}
+@media(max-width:1230px){header .ioActions{padding-inline:3px}header .ioActions button{padding-inline:5px}.app header{gap:5px}}
+@media(max-width:1100px){header .ioActions{display:none}}
+@media(max-width:800px){
+ .app .stage .bar.line{padding-inline:12px;gap:11px}.app .stage .bar.line .tab{font-size:12px;padding:0 1px}
+ .app .stage .bar.line #analytics{display:flex}.app .stage .bar.line #cross{display:none}
+ .app .stage .bar.line #handoff{font-size:11px;padding:5px 7px}
+ .app .stage .bar.line #handoff svg,.app .stage .bar.line .tab svg{display:none}
+ .app .stage .bar.line .gate{display:none}
+ .app header{gap:4px}.app header .brand{padding-right:4px}.app header .search{max-width:none}
+ .app .case .nextStep{border:0;border-top:1px solid var(--line);border-radius:0}
+ .app .case .noStamp{font-size:10.5px}
+}
+@media(max-width:355px){.app .stage .bar.line #analytics{display:none}}
+.app:has(.analysis) .bar.line :is(.gate,#handoff,#proofs){display:none}
+.app:has(.analysis) header :is(.demo,.cutoff,#coverage,#shift){display:none}
+.app:has(.analysis) header .search{margin-left:auto;margin-right:15px}
+.app:has(.analysis) .stage .bar.line #analytics{display:flex}
+.app:has(.analysis) .bar #cross{display:flex}
+.analysis{flex:1;min-width:0;min-height:0;overflow:auto;padding:clamp(18px,2.2vw,46px) clamp(18px,4.2vw,84px) 40px;scrollbar-gutter:stable}
+.analysis>*{max-width:1480px;margin-inline:auto}
+.analysis h1{font-size:clamp(26px,2.15vw,37px);letter-spacing:-.045em;margin-top:8px}
+.analysis h2{font-size:17px;letter-spacing:-.027em}
+.analyticsSource{font-size:13px;color:var(--blue);font-weight:540;gap:7px}
+.analyticsSource svg{width:15px;height:15px}
+.analysisTop,.analysisTop>.line,.analysisMeta,.pilot5>.line{flex-wrap:wrap}
+.analysisMeta{font-size:12.5px;color:var(--sub);margin-top:10px}
+.switch5{display:flex;border-radius:7px;padding:3px;background:var(--paper);border:1px solid var(--line);gap:3px}
+.switch5 button{padding:6px 11px;font-size:12.5px;color:var(--sub);white-space:nowrap;gap:6px}
+.switch5 button[aria-pressed=true]{color:var(--blue);background:var(--tint)}
+.fileBtn{display:inline-flex;position:relative;align-items:center;justify-content:center;gap:8px;cursor:pointer;background:var(--surface);color:var(--ink);overflow:hidden;font-size:13px}
+.fileBtn input{opacity:0;position:absolute;inset:0;width:100%;height:100%;cursor:pointer;margin:0}
+.fileBtn:hover,.fileBtn:focus-within{border-color:var(--blue);color:var(--blue)}
+.analyticsStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:20px 0;margin-block:15px 22px;border-block:1px solid var(--line)}
+.analyticsStats>div{padding-inline:clamp(14px,2vw,48px);border-left:1px solid var(--line);display:flex;flex-direction:column;align-items:start;gap:6px}
+.analyticsStats>div:first-child{border:0;padding-left:0}
+.analyticsStats strong{font-size:clamp(26px,2.2vw,40px);font-weight:580;line-height:1.25;letter-spacing:-.045em}
+.analyticsStats small{font-size:13px;font-weight:500}
+.analyticsStats span{font-size:12px;color:var(--sub)}.analyticsStats>div:nth-child(3) strong{color:var(--gold)}
+.analyticsGrid{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(298px,1fr);gap:16px}
+.analyticsGrid>section,.pilot5{background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:clamp(16px,1.6vw,28px);min-width:0}
+.analysis select{border:1px solid var(--strong);border-radius:6px;background:var(--surface);padding:7px 9px;font-size:12px}
+.trendPanel .switch5 button{padding:4px 9px;font-size:12px}
+.histogram{position:relative;margin:40px 12px 34px 25px;height:clamp(142px,19vh,268px)}
+.histGrid{position:absolute;border-bottom:1px dashed var(--line);inset-inline:0}
+.histGrid span,.histBars time{position:absolute;color:var(--sub);font:11px 'Inter Variable',sans-serif;white-space:nowrap}
+.histGrid span{top:0;transform:translateY(-50%);right:calc(100% + 10px)}
+.histBars{display:flex;position:absolute;inset:0}
+.histBars button{position:relative;flex:1;min-width:0;height:100%;padding:0 1px;border-radius:3px;display:flex;align-items:flex-end}
+.histBars button i{background:color-mix(in srgb,var(--blue) 73%,var(--surface));min-height:2px;display:block;width:79%;max-width:38px;border-radius:3px 3px 0 0}
+.histBars button[aria-pressed=true],.histBars button:not(:disabled):hover{background:var(--tint)}
+.histBars button[aria-pressed=true] i{background:var(--blue)}
+.histBars button.hasOpen:after{position:absolute;content:'';bottom:-8px;width:5px;height:5px;border-radius:100%;background:var(--gold)}
+.histBars b{position:absolute;transform:translateY(-4px);color:var(--blue);font-size:12px;z-index:1}
+.histBars time{bottom:-27px}
+.chartLegend{font-size:12px;gap:7px;color:var(--sub)}
+.chartLegend span{background:var(--gold);border-radius:50%;width:6px;height:6px}
+.cutPanel p,.qualityPanel p{color:var(--sub);font-size:13px;margin:6px 0 15px}
+.cutline{height:45px;border-top:1px solid var(--line);font-size:13px}
+.cutline svg{color:var(--sub);width:15px}
+.cutPanel>small{display:block;padding-top:13px;margin-top:6px;border-top:1px solid var(--line);line-height:1.55}
+.distribution{display:flex;gap:3px;height:11px;border-radius:4px;overflow:hidden;margin:20px 0}
+.impact-critical{background:var(--red)}.impact-major{background:var(--gold)}.impact-minor{background:var(--blue)}.impact-none,.impact-other{background:var(--strong)}
+.impactList,.impactList span{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;font-size:12px;color:var(--sub)}
+.impactList span{gap:7px}.impactList i{width:8px;height:8px;border-radius:2px}.impactList b{color:var(--ink);font-weight:600}
+.qualityPanel h2 svg{color:var(--trace);margin-right:4px}.qualityPanel p{margin:11px 0 5px;color:var(--ink)}
+.pilot5{margin-top:22px}.pilot5 p{line-height:1.65;margin:13px 0;max-width:800px;color:var(--sub)}
+.emptyPilot{display:grid;justify-items:center;padding:46px 0;margin-top:28px;text-align:center;border-top:1px solid var(--line)}.emptyPilot svg{width:28px;height:28px;color:var(--blue);margin-bottom:14px}.pilottable{max-width:800px}.pilottable .line{border-bottom:1px solid var(--line);padding:10px 0}
+.modal .rolePick{width:auto;padding:4px}.modal .secret{display:block;background:var(--surface);border:1px solid var(--line);padding:12px;user-select:all;word-break:break-all}
+.modal .import button+button{margin-left:9px}.modal .log{flex-wrap:wrap}
+@media(min-width:976px) and (max-height:960px){
+ .analysis{padding-block:20px 18px}.analysisMeta{margin-top:6px}.analysis h1{margin-top:4px;font-size:29px}
+ .analyticsStats{margin-block:10px 17px;padding-block:16px}.analyticsStats>div{gap:3px}
+ .analyticsGrid>section{padding:17px 20px}.analyticsGrid{gap:13px}.histogram{margin-top:34px;height:clamp(110px,17vh,155px)}
+ .cutline{height:40px}.cutPanel>small{padding-top:10px}.qualityPanel p{margin-top:8px}.analysisMeta>.push{font-size:12px}
+}
+@media(min-width:976px) and (max-height:790px){
+ .analysis{padding-block:12px}.analysis h1{font-size:26px}.analyticsStats{margin-block:5px 12px;padding-block:11px}
+ .analysisMeta{margin-top:0}.analyticsGrid>section{padding:13px 16px}.analyticsStats strong{font-size:25px}
+ .cutline{height:32px}.cutPanel p{margin-block:3px 8px}.histogram{height:112px;margin-top:29px}
+ .distribution{margin-block:16px}.qualityPanel p{margin-top:5px}
+}
+@media(max-width:975px){.analysis{padding-inline:17px}.analyticsGrid{grid-template-columns:minmax(0,1.7fr) minmax(272px,1fr);gap:12px}.analyticsStats>div{padding-inline:14px}.trendPanel .line{flex-wrap:wrap}}
+@media(max-width:800px){.analysis{scrollbar-gutter:auto}.analysisTop .push{margin-left:0}.analyticsGrid{grid-template-columns:1fr}.analyticsStats{grid-template-columns:1fr 1fr;padding:0;border:0;margin-top:14px;gap:15px 0}.analyticsStats>div{border-top:1px solid var(--line);border-left:0;padding:12px 6px 0 0;gap:4px}.analyticsStats>div:first-child{border-top:1px solid var(--line)}.analyticsStats strong{font-size:23px}.analyticsStats small,.analyticsStats span{font-size:11.5px}.trendPanel .line{row-gap:12px}.analyticsGrid>section{padding:15px}.switch5 button{padding:5px 8px}.histBars time{font-size:10px}.analysisMeta{font-size:11px}.analysisMeta .push{font-size:12px}.fileBtn{font-size:12px;padding:7px 10px}.analysis h2{font-size:15px}.analysisTop>.line{gap:8px}.analysisMeta svg{display:none}.app:has(.analysis) header .search{order:0;flex:1;margin-right:0}.analyticsStats>div:nth-child(4){padding-right:0}}
+@media(max-width:490px){.trendPanel .line select{width:130px}.trendPanel .switch5{margin-right:auto}.histogram{margin-left:18px;margin-right:3px}.histBars button{padding:0}.histBars time{font-size:9px}.analysis{padding:14px}.analysisTop .fileBtn{min-height:35px}.analysisTop .switch5 button svg{display:none}.analysis .analyticsSource{font-size:12px}}

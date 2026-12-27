@@ -6,6 +6,13 @@ type T=Labels['t']
 const values=(form:HTMLFormElement)=>Object.fromEntries(new FormData(form).entries())
 function reason(code:string,t:T){
  return ({
+  otp_required:t('Nhập mã từ ứng dụng xác thực.','Enter your authenticator code.'),
+  otp_invalid:t('Mã hết hạn hoặc đã dùng. Hãy dùng mã mới.','Use a fresh authenticator code.'),
+  receipt_required:t('Cần JSON biên nhận từ nguồn độc lập.','A separate JSON receipt is required.'),
+  receipt_format:t('Sai cấu trúc biên nhận.','Invalid receipt format.'),
+  receipt_mismatch:t('Mã hoặc thời gian không khớp chứng từ.','Reference or timestamp mismatch.'),
+  receipt_scope:t('Biên nhận thuộc phạm vi khác.','Receipt scope mismatch.'),
+  receipt_outcome:t('Kết quả chứng từ không phù hợp.','Incompatible receipt outcome.'),
   login:t('Kiểm tra mã nhóm, tên và mật khẩu.','Check the team, name and password.'),
   password_length:t('Cần ít nhất 12 ký tự.','Use at least 12 characters.'),
   team_exists:t('Mã nhóm đã tồn tại. Hãy đăng nhập.','Team exists. Sign in instead.'),
@@ -24,7 +31,8 @@ function reason(code:string,t:T){
   identifier:t('Mã dùng chữ không dấu và số, không có khoảng trắng.','Use an ASCII code without spaces.')
  } as Record<string,string>)[code]||t('Chưa thể thực hiện','Could not complete')+' · '+code
 }
-export function Team({me,t}:{me?:Any;t:T}){
+export function Team({me,t,change}:{me?:Any;t:T;change:(v:Any)=>void}){
+ const [seed,setup]=useState(''),[recovery,save]=useState('')
  const [tab,set]=useState(me?'members':'signin'),[list,fill]=useState<Any[]>([]),[error,fail]=useState(''),[busy,run]=useState(false)
  const admin=me?.role==='admin',create=tab==='create'
  const title=(role:string)=>({admin:t('Quản trị','Admin'),lead:t('Trưởng ca','Lead'),operator:t('Trực ca','Operator'),viewer:t('Chỉ xem','Viewer')} as Any)[role]
@@ -38,19 +46,31 @@ export function Team({me,t}:{me?:Any;t:T}){
  <p>{t('Tách riêng dữ liệu từng nhóm trên máy này. Kho dùng DPAPI của tài khoản Windows hiện tại. Mỗi người sử dụng một tài khoản riêng.','Each group has a separate vault on this computer, protected with Windows DPAPI. Use an individual account per person.')}</p>
  <form id="access" onSubmit={e=>{e.preventDefault();const v=values(e.currentTarget);action(async()=>{const r=await api('team/login',{...v,create});switchSpace(r.token)})}}>
  <label>{t('Mã nhóm','Team ID')}<input name="team" placeholder="noc-east" minLength={2} maxLength={40} required/></label>
- {credentials}{problem}<button className="primary" disabled={busy}><KeyRound/>{create?t('Tạo kho và tài khoản quản trị','Create vault and admin'):t('Vào nhóm','Sign in')}</button></form>
+ {credentials}{!create&&<label>{t('Mã xác thực hoặc mã khôi phục nếu đã bật','Authenticator or recovery code if enabled')}<input name="otp" maxLength={32} autoComplete="one-time-code"/></label>}{problem}<button className="primary" disabled={busy}><KeyRound/>{create?t('Tạo kho và tài khoản quản trị','Create vault and admin'):t('Vào nhóm','Sign in')}</button></form>
  <p className="muted">{t('Chế độ mô phỏng dùng dữ liệu riêng và không cần đăng nhập. Không nhập dữ liệu sản xuất.','The public demo uses a separate store. Use synthetic data only.')}</p></>
  return <><div className="line"><ShieldCheck/><strong>{me.name} · {me.team}</strong><span>{title(me.role)}</span>
  <button className="link push" id="logout" onClick={()=>action(async()=>{await api('team/logout',{});switchSpace()})}><LogOut/>{t('Đăng xuất','Sign out')}</button></div>
  <p>{t('Phiên hết hạn sau 30 phút không hoạt động hoặc tối đa 8 giờ. Kho chỉ mở được trong cùng tài khoản Windows.','Session ends after 30 idle minutes or 8 hours. The vault is bound to this Windows user.')}</p>
+ <details className="conditional" id="securityFactor"><summary>{t('Xác thực hai bước','Two-step verification')} · {me.mfa?t('Đã bật','Enabled'):t('Chưa bật','Off')}</summary>
+ {recovery?<><p>{t('Cất riêng mã khôi phục dùng một lần. Dùng mã này khi đăng nhập sẽ tắt xác thực hai bước.','Store this one-time recovery code securely. Signing in with it disables two-step verification.')}</p><code className="secret">{recovery}</code>
+ <button className="link" onClick={()=>save('')}>{t('Tôi đã lưu mã','I saved the code')}</button></>:<>
+ {!me.mfa&&!seed&&<button id="beginOtp" className="link" onClick={()=>action(async()=>setup((await api('team/seed',{})).seed))}>{t('Tạo khóa cho ứng dụng xác thực','Set up authenticator')}</button>}
+ {seed&&<><p>{t('Nhập khóa này vào ứng dụng xác thực. Chọn TOTP, 6 số, 30 giây. Không gửi khóa cho người khác.','Enter this key into an authenticator app. Use TOTP, 6 digits, 30 seconds. Keep this key private.')}</p><code className="secret">{seed}</code></>}
+ {(seed||me.mfa)&&<form id="factor" onSubmit={e=>{e.preventDefault();const el=e.currentTarget;const v=values(el);action(async()=>{const r=await api('team/factor',{...v,seed});el.reset();setup('');save(r.recovery||'');change({...me,mfa:!!r.recovery,recovered:false})})}}>
+ <label>{t('Mật khẩu hiện tại','Password')}<input required name="password" type="password" autoComplete="current-password"/></label>
+ <label>{t('Mã mới từ ứng dụng','Fresh authenticator code')}<input name="otp" required pattern="[0-9]{6}" inputMode="numeric" autoComplete="one-time-code"/></label>
+ <button className="outline" disabled={busy}>{me.mfa?t('Tắt xác thực hai bước','Disable two-step verification'):t('Xác nhận bật','Enable')}</button>
+ </form>}</>}
+ </details>
  <details className="conditional"><summary>{t('Đổi mật khẩu','Change password')}</summary>
  <form id="passwordChange" onSubmit={e=>{e.preventDefault();const v=values(e.currentTarget);action(async()=>{await api('team/password',v);switchSpace()})}}>
  <label>{t('Mật khẩu hiện tại','Current password')}<input name="current" autoComplete="current-password" required minLength={12} type="password"/></label>
  <label>{t('Mật khẩu mới · tối thiểu 12 ký tự','New password · min 12 characters')}<input name="password" autoComplete="new-password" type="password" required minLength={12} maxLength={256}/></label>
  <button className="outline" disabled={busy}>{t('Lưu và đăng xuất mọi phiên','Save and sign out all sessions')}</button></form></details>
  {(admin||me.role==='lead')&&<div className="seg">{admin&&<button onClick={()=>set('members')} aria-pressed={tab==='members'}>{t('Thành viên','Members')}</button>}<button onClick={()=>set('activity')} aria-pressed={tab==='activity'}>{t('Nhật ký','Activity')}</button></div>}
+ {admin&&tab==='activity'&&<button className="link" onClick={()=>action(()=>download('/api/team/audit','audit.json'))}>{t('Tải nhật ký nội bộ','Export internal log')}</button>}
  {tab==='activity'?list.map((r,i)=><div key={i} className="log">{clock(r.stamp,true)} · {r.actor} · {r.action} {r.sid&&'#'+r.sid} {r.eid&&' / '+r.eid}</div>):admin&&<>
- {list.map(r=><div className="line log" key={r.name}><b>{r.name}</b><span>{title(r.role)}</span>{r.role!=='admin'&&(r.active?<button className="link push" onClick={()=>{if(confirm(t('Khóa tài khoản và hủy phiên?','Disable account and end sessions?')))action(async()=>{await api('team/disable',{name:r.name});read()})}}>{t('Khóa','Disable')}</button>:<small>{t('Đã khóa','Disabled')}</small>)}</div>)}
+ {list.map(r=><div className="line log" key={r.name}><b>{r.name}{!!r.mfa&&<ShieldCheck className="ok"/>}</b>{r.role!=='admin'&&r.active?<select className="rolePick" aria-label={r.name} value={r.role} disabled={busy} onChange={e=>{const role=e.target.value;if(confirm(t('Đổi quyền và kết thúc các phiên của tài khoản này?','Change role and revoke all sessions for this account?')))action(async()=>{await api('team/role',{name:r.name,role});read()})}}>{['viewer','operator','lead'].map(k=><option key={k} value={k}>{title(k)}</option>)}</select>:<span>{title(r.role)}</span>}{r.role!=='admin'&&(r.active?<button className="link push" onClick={()=>{if(confirm(t('Khóa tài khoản và hủy phiên?','Disable account and end sessions?')))action(async()=>{await api('team/disable',{name:r.name});read()})}}>{t('Khóa','Disable')}</button>:<small>{t('Đã khóa','Disabled')}</small>)}</div>)}
  <form id="addUser" onSubmit={e=>{e.preventDefault();const el=e.currentTarget;action(async()=>{await api('team/add',values(el));el.reset();read()})}}>{credentials}
  <label>{t('Quyền','Role')}<select name="role">{['viewer','operator','lead'].map(k=><option key={k} value={k}>{title(k)}</option>)}</select></label>
  <div className="line"><button className="primary" disabled={busy}><UserRoundPlus/>{t('Thêm người','Add member')}</button><button type="button" className="link" onClick={()=>action(()=>download('/api/team/backup','team-'+me.team+'.klo'))}><LockKeyhole/>{t('Sao lưu kho','Back up vault')}</button></div></form></>}{problem}</>
@@ -76,8 +96,8 @@ export function ProofDesk({d,info,me,t,label,refresh,visit}:Labels&{d:Detail|nul
  {error&&<p role="alert" className="error">{reason(error,t)}</p>}
  <h3>{t('Chứng từ trong ca','Shift references')} · {list.length}</h3>
  {!list.length&&<p>{t('Chưa có chứng từ bổ sung. Mở hồ sơ còn thiếu để nộp.','No supplements yet. Open a case with missing evidence to submit.')}</p>}
- {list.map(x=><section key={x.id} className="log"><button className="link" onClick={()=>visit(x.eid)}>#{x.eid} · {kinds[x.kind]} <ArrowUpRight/></button><p>{x.reference} · {clock(x.occurred,true)} ICT · {x.author}</p>
+ {list.map(x=><section key={x.id} className="log"><button className="link" onClick={()=>visit(x.eid)}>#{x.eid} · {kinds[x.kind]} <ArrowUpRight/></button><p>{x.reference} · {clock(x.occurred,true)} ICT · {x.author}</p>{x.digest&&<small>SHA-256 · {x.digest.slice(0,20)}</small>}
  {x.allowed===null?(!locked&&(!me||['lead','admin'].includes(me.role))&&me?.name!==x.author?<form className="verdict" onSubmit={e=>{e.preventDefault();send('review',{...values(e.currentTarget),submission:x.id,allowed:(e.nativeEvent as SubmitEvent).submitter?.id==='approve-'+x.id})}}>
- {person('reviewer')}<label className="check"><input type="checkbox" required/>{t('Đã đối chiếu chứng từ gốc','I checked the original reference')}</label>
+ {person('reviewer')}{info.family==='import'&&<label>{t('Dán JSON biên nhận v1 khi duyệt. Đối chiếu nguồn và nội dung trước khi gửi.','Paste v1 receipt JSON for approval. Check provenance before submitting.')}<textarea name="evidence" maxLength={12000} rows={4} autoComplete="off" placeholder="version, source, scope, eid, kind, reference, occurred, outcome"/></label>}<label className="check"><input type="checkbox" required/>{t('Đã đối chiếu chứng từ gốc','I checked the original reference')}</label>
  <div className="line"><button className="outline" disabled={busy}><X/>{t('Từ chối','Reject')}</button><button id={'approve-'+x.id} className="primary" disabled={busy}><Check/>{t('Duyệt','Approve')}</button></div></form>:<span className="warn">{t('Chờ người khác duyệt','Pending second review')}</span>):<b>{x.allowed?t('Đã duyệt','Approved'):t('Đã từ chối','Rejected')} · {x.reviewer} · {clock(x.stamp,true)}</b>}</section>)}</>
 }

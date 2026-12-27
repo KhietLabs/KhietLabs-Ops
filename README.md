@@ -1,19 +1,21 @@
-# KhietLabs Ops · Shift Review P4
+# KhietLabs Ops · Shift Review P5
 
 Công cụ cục bộ giúp người trực kiểm tra ngoại lệ khi bàn giao. Đối chiếu sự kiện, ticket, biên nhận bản xuất và nhật ký bổ sung. Có hai vùng dữ liệu tách biệt. Khu mô phỏng mặc định dùng bí danh và SQLite thông thường. Kho nhóm Windows có tài khoản riêng, bốn vai trò, duyệt chứng từ hai người và bảo vệ tệp bằng DPAPI. Nguồn xuất vẫn do con người xác minh. Chưa được dùng cho ca sản xuất.
 
 ![Ca NOC mô phỏng](ui/public/preview.png)
 
-## [Hướng dẫn bản P4](docs/P4.md)
+## [Hướng dẫn bản P5](docs/P5.md)
 
-Chọn **Đối chiếu** để ghép tối đa 8 hồ sơ trên cùng trục giờ. **Bản giao ca** cho lọc theo hạn, mức ảnh hưởng, người nhận và chứng cứ. Dùng **Nhóm** để tách ca và thực hành duyệt với hai tài khoản.
+Chọn **Đối chiếu** để ghép tối đa 8 hồ sơ trên cùng trục giờ. **Tổng hợp** cho lọc theo hạn, mức ảnh hưởng, người nhận và chứng cứ. Dùng **Nhóm** để tách ca và thực hành duyệt với hai tài khoản.
+
+Chọn **Phân tích** để xem 48 ngày sự cố công khai hoặc đối chiếu thời gian theo cặp ca. Kho nhóm có xác thực hai bước. Công cụ capture.cmd đọc nguồn theo cấu hình riêng do người vận hành xác nhận. Xem docs/P5.md trước khi dùng.
 
 ## Mở bản Windows
 
 Giải nén đầy đủ vào thư mục riêng. Chạy **Shift Review.cmd**, giữ cửa sổ lệnh mở, dùng Ctrl+C ở cửa sổ đó để dừng. Nếu trình duyệt chưa mở, dùng địa chỉ cục bộ hiện trong cửa sổ. Mỗi bản sử dụng local/shifts.db của chính thư mục đó. Không gửi lại thư mục đã chạy. Chi tiết trong [hướng dẫn](docs/HUONG_DAN.md).
 
 - Chọn #106, xem lại 20 giờ 50 rồi dùng phím phải qua hạn. Đối chiếu biên nhận trước khi ghi quyết định.
-- Chọn #117 để kiểm tra thời điểm áp dụng lệnh. Chọn #121 để kiểm tra lần thấy gần nhất. Chọn **Bản giao ca** để đọc việc tồn theo hạn.
+- Chọn #117 để kiểm tra thời điểm áp dụng lệnh. Chọn #121 để kiểm tra lần thấy gần nhất. Chọn **Tổng hợp** để đọc việc tồn theo hạn.
 - **Bàn giao ca → Mở ca nhận** khóa bản giao. Khi thiếu bằng chứng, thử nhận trách nhiệm có điều kiện. Kịch bản SOC ba ca cho thử xác nhận đủ hồ sơ sau khi ghi quyết định cho AUTH-63. Thao tác chỉ lưu trên máy.
 - Mục **…** có nhập tệp, xuất PDF, chuyển bố cục A/B và bảng tính hòa vốn. Bản mặc định thay ID và lược ghi chú.
 
@@ -38,4 +40,4 @@ python -m shiftops.status --store local/shifts.db --sid 3
 
 Lệnh đầu chỉ đánh giá tệp. Ca NOC mẫu trả mã 3, có 11 ID ngoại lệ trên 21 ID. Lệnh thứ hai đọc trạng thái lưu của ca có ID chỉ định, gồm chủ việc và lý do nội bộ. Không chia sẻ đầu ra riêng tư. Wheel chỉ phục vụ CLI, không đóng gói máy chủ, font và giao diện tĩnh. Giữ công cụ đối soát cũ khi bỏ --strict để tương thích, không dùng nó quyết định bàn giao.
 
-Xem [phạm vi P4](docs/P4.md), [kết quả lịch sử P3](docs/P3.md), [pilot](docs/PILOT.md), [quyền công bố](docs/QUYEN.md) và [đánh giá thương mại](docs/THUONG_MAI.md). Tài liệu luyện tập và CV của các vòng cũ chỉ có giá trị lịch sử.
+Xem [phạm vi P5](docs/P5.md), [kết quả lịch sử P3](docs/P3.md), [pilot](docs/PILOT.md), [quyền công bố](docs/QUYEN.md) và [đánh giá thương mại](docs/THUONG_MAI.md). Tài liệu luyện tập và CV của các vòng cũ chỉ có giá trị lịch sử.

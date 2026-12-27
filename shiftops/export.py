@@ -57,6 +57,7 @@ def report(db,info,en,private=False):
         for v in additions:
             note=t('Đã duyệt','Approved') if v['allowed'] else t('Từ chối','Rejected') if v['allowed']==0 else t('Chờ duyệt','Pending review')
             lines.append(('decision',t('Bổ sung','Supplement')+' · '+label(v['kind'])+' / '+note+' / '+stamp(v['occurred'])+' ICT'))
+            if v.get('digest'):lines.append(('muted','SHA-256 '+v['digest'][:20]))
             if private:lines.append(('muted',v['reference']+' · '+v['author']+' → '+(v['reviewer'] or '—')))
         ref=', '.join(tic['ticket_id'] for tic in r['tickets'][:5]) if private else str(len(r['tickets']))
         lines.append(('muted',t('Sự kiện','Event')+'  '+((t('Phục hồi','Recovered') if r['event']['closed'] else t('Đang mở','Active')) if r['event'] else t('Không có trong tệp','Absent from file'))+'   /   Ticket  '+ref+'   /   '+t('Ghi nhận','Observed')+'  '+stamp(f.get('opened'))))

@@ -1,4 +1,6 @@
-# Thiết kế phòng trực P4
+# Thiết kế phòng trực P5
+
+Bốn đích điều hướng là Điều tra, Tổng hợp, Đối chiếu và Phân tích. Tách tình hình cả kỳ khỏi biểu đồ theo ngày. Thiết kế giữ tên chủ việc và giờ ở màn hình rộng, đưa hành động phụ vào trình đơn khi hẹp. Hàng đợi tách số ngoại lệ chờ quyết định và số hồ sơ thiếu bằng chứng.
 
 Câu hỏi chính của ca sau là việc gì có thể bị bỏ sót, bằng chứng nào đã đến và ai tiếp tục. Trục thời gian tách hạn dự kiến khỏi sự kiện đã ghi nhận. Đoạn gạch đỏ có độ dài theo thời gian quá hạn thật tại mốc chốt. Ảnh chụp ban đầu và chứng từ được duyệt sau đó có nhãn riêng.
 

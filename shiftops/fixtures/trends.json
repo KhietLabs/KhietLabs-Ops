@@ -1,0 +1,1188 @@
+{
+  "days": [
+    {
+      "day": "2026-10-28",
+      "opened": 2,
+      "closed": 2,
+      "updates": 9,
+      "peak": 1,
+      "cuts": [
+        {
+          "at": "2026-10-28T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-10-28T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-10-29T00:00:00+07:00",
+          "open": 0,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-10-29",
+      "opened": 1,
+      "closed": 1,
+      "updates": 6,
+      "peak": 1,
+      "cuts": [
+        {
+          "at": "2026-10-29T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-10-29T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-10-30T00:00:00+07:00",
+          "open": 0,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-10-30",
+      "opened": 1,
+      "closed": 1,
+      "updates": 8,
+      "peak": 1,
+      "cuts": [
+        {
+          "at": "2026-10-30T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-10-30T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-10-31T00:00:00+07:00",
+          "open": 0,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-10-31",
+      "opened": 2,
+      "closed": 2,
+      "updates": 12,
+      "peak": 1,
+      "cuts": [
+        {
+          "at": "2026-10-31T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-10-31T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-01T00:00:00+07:00",
+          "open": 0,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-11-01",
+      "opened": 0,
+      "closed": 0,
+      "updates": 0,
+      "peak": 0,
+      "cuts": [
+        {
+          "at": "2026-11-01T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-01T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-02T00:00:00+07:00",
+          "open": 0,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-11-02",
+      "opened": 0,
+      "closed": 0,
+      "updates": 0,
+      "peak": 0,
+      "cuts": [
+        {
+          "at": "2026-11-02T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-02T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-03T00:00:00+07:00",
+          "open": 0,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-11-03",
+      "opened": 2,
+      "closed": 2,
+      "updates": 12,
+      "peak": 1,
+      "cuts": [
+        {
+          "at": "2026-11-03T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-03T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-04T00:00:00+07:00",
+          "open": 0,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-11-04",
+      "opened": 4,
+      "closed": 3,
+      "updates": 29,
+      "peak": 2,
+      "cuts": [
+        {
+          "at": "2026-11-04T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-04T16:00:00+07:00",
+          "open": 1,
+          "complete": true
+        },
+        {
+          "at": "2026-11-05T00:00:00+07:00",
+          "open": 1,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-11-05",
+      "opened": 2,
+      "closed": 2,
+      "updates": 7,
+      "peak": 1,
+      "cuts": [
+        {
+          "at": "2026-11-05T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-05T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-06T00:00:00+07:00",
+          "open": 1,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-11-06",
+      "opened": 1,
+      "closed": 2,
+      "updates": 10,
+      "peak": 1,
+      "cuts": [
+        {
+          "at": "2026-11-06T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-06T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-07T00:00:00+07:00",
+          "open": 0,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-11-07",
+      "opened": 0,
+      "closed": 0,
+      "updates": 0,
+      "peak": 0,
+      "cuts": [
+        {
+          "at": "2026-11-07T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-07T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-08T00:00:00+07:00",
+          "open": 0,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-11-08",
+      "opened": 1,
+      "closed": 1,
+      "updates": 7,
+      "peak": 1,
+      "cuts": [
+        {
+          "at": "2026-11-08T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-08T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-09T00:00:00+07:00",
+          "open": 0,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-11-09",
+      "opened": 2,
+      "closed": 2,
+      "updates": 18,
+      "peak": 1,
+      "cuts": [
+        {
+          "at": "2026-11-09T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-09T16:00:00+07:00",
+          "open": 1,
+          "complete": true
+        },
+        {
+          "at": "2026-11-10T00:00:00+07:00",
+          "open": 0,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-11-10",
+      "opened": 3,
+      "closed": 2,
+      "updates": 18,
+      "peak": 1,
+      "cuts": [
+        {
+          "at": "2026-11-10T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-10T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-11T00:00:00+07:00",
+          "open": 1,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-11-11",
+      "opened": 0,
+      "closed": 1,
+      "updates": 5,
+      "peak": 1,
+      "cuts": [
+        {
+          "at": "2026-11-11T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-11T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-12T00:00:00+07:00",
+          "open": 0,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-11-12",
+      "opened": 2,
+      "closed": 2,
+      "updates": 13,
+      "peak": 1,
+      "cuts": [
+        {
+          "at": "2026-11-12T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-12T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-13T00:00:00+07:00",
+          "open": 0,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-11-13",
+      "opened": 3,
+      "closed": 2,
+      "updates": 18,
+      "peak": 1,
+      "cuts": [
+        {
+          "at": "2026-11-13T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-13T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-14T00:00:00+07:00",
+          "open": 1,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-11-14",
+      "opened": 1,
+      "closed": 2,
+      "updates": 8,
+      "peak": 1,
+      "cuts": [
+        {
+          "at": "2026-11-14T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-14T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-15T00:00:00+07:00",
+          "open": 0,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-11-15",
+      "opened": 0,
+      "closed": 0,
+      "updates": 0,
+      "peak": 0,
+      "cuts": [
+        {
+          "at": "2026-11-15T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-15T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-16T00:00:00+07:00",
+          "open": 0,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-11-16",
+      "opened": 1,
+      "closed": 1,
+      "updates": 12,
+      "peak": 1,
+      "cuts": [
+        {
+          "at": "2026-11-16T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-16T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-17T00:00:00+07:00",
+          "open": 0,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-11-17",
+      "opened": 0,
+      "closed": 0,
+      "updates": 0,
+      "peak": 0,
+      "cuts": [
+        {
+          "at": "2026-11-17T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-17T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-18T00:00:00+07:00",
+          "open": 0,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-11-18",
+      "opened": 1,
+      "closed": 1,
+      "updates": 6,
+      "peak": 1,
+      "cuts": [
+        {
+          "at": "2026-11-18T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-18T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-19T00:00:00+07:00",
+          "open": 0,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-11-19",
+      "opened": 1,
+      "closed": 1,
+      "updates": 4,
+      "peak": 1,
+      "cuts": [
+        {
+          "at": "2026-11-19T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-19T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-20T00:00:00+07:00",
+          "open": 0,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-11-20",
+      "opened": 1,
+      "closed": 1,
+      "updates": 4,
+      "peak": 1,
+      "cuts": [
+        {
+          "at": "2026-11-20T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-20T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-21T00:00:00+07:00",
+          "open": 0,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-11-21",
+      "opened": 0,
+      "closed": 0,
+      "updates": 0,
+      "peak": 0,
+      "cuts": [
+        {
+          "at": "2026-11-21T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-21T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-22T00:00:00+07:00",
+          "open": 0,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-11-22",
+      "opened": 0,
+      "closed": 0,
+      "updates": 0,
+      "peak": 0,
+      "cuts": [
+        {
+          "at": "2026-11-22T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-22T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-23T00:00:00+07:00",
+          "open": 0,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-11-23",
+      "opened": 0,
+      "closed": 0,
+      "updates": 0,
+      "peak": 0,
+      "cuts": [
+        {
+          "at": "2026-11-23T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-23T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-24T00:00:00+07:00",
+          "open": 0,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-11-24",
+      "opened": 1,
+      "closed": 1,
+      "updates": 6,
+      "peak": 1,
+      "cuts": [
+        {
+          "at": "2026-11-24T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-24T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-25T00:00:00+07:00",
+          "open": 0,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-11-25",
+      "opened": 3,
+      "closed": 3,
+      "updates": 35,
+      "peak": 1,
+      "cuts": [
+        {
+          "at": "2026-11-25T08:00:00+07:00",
+          "open": 1,
+          "complete": true
+        },
+        {
+          "at": "2026-11-25T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-26T00:00:00+07:00",
+          "open": 0,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-11-26",
+      "opened": 1,
+      "closed": 1,
+      "updates": 6,
+      "peak": 1,
+      "cuts": [
+        {
+          "at": "2026-11-26T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-26T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-27T00:00:00+07:00",
+          "open": 0,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-11-27",
+      "opened": 0,
+      "closed": 0,
+      "updates": 0,
+      "peak": 0,
+      "cuts": [
+        {
+          "at": "2026-11-27T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-27T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-28T00:00:00+07:00",
+          "open": 0,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-11-28",
+      "opened": 0,
+      "closed": 0,
+      "updates": 0,
+      "peak": 0,
+      "cuts": [
+        {
+          "at": "2026-11-28T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-28T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-29T00:00:00+07:00",
+          "open": 0,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-11-29",
+      "opened": 1,
+      "closed": 1,
+      "updates": 4,
+      "peak": 1,
+      "cuts": [
+        {
+          "at": "2026-11-29T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-29T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-30T00:00:00+07:00",
+          "open": 0,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-11-30",
+      "opened": 0,
+      "closed": 0,
+      "updates": 0,
+      "peak": 0,
+      "cuts": [
+        {
+          "at": "2026-11-30T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-11-30T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-12-01T00:00:00+07:00",
+          "open": 0,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-12-01",
+      "opened": 1,
+      "closed": 1,
+      "updates": 4,
+      "peak": 1,
+      "cuts": [
+        {
+          "at": "2026-12-01T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-12-01T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-12-02T00:00:00+07:00",
+          "open": 0,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-12-02",
+      "opened": 4,
+      "closed": 3,
+      "updates": 21,
+      "peak": 1,
+      "cuts": [
+        {
+          "at": "2026-12-02T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-12-02T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-12-03T00:00:00+07:00",
+          "open": 1,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-12-03",
+      "opened": 2,
+      "closed": 3,
+      "updates": 23,
+      "peak": 1,
+      "cuts": [
+        {
+          "at": "2026-12-03T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-12-03T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-12-04T00:00:00+07:00",
+          "open": 0,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-12-04",
+      "opened": 1,
+      "closed": 1,
+      "updates": 7,
+      "peak": 1,
+      "cuts": [
+        {
+          "at": "2026-12-04T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-12-04T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-12-05T00:00:00+07:00",
+          "open": 0,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-12-05",
+      "opened": 0,
+      "closed": 0,
+      "updates": 0,
+      "peak": 0,
+      "cuts": [
+        {
+          "at": "2026-12-05T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-12-05T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-12-06T00:00:00+07:00",
+          "open": 0,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-12-06",
+      "opened": 0,
+      "closed": 0,
+      "updates": 0,
+      "peak": 0,
+      "cuts": [
+        {
+          "at": "2026-12-06T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-12-06T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-12-07T00:00:00+07:00",
+          "open": 0,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-12-07",
+      "opened": 0,
+      "closed": 0,
+      "updates": 0,
+      "peak": 0,
+      "cuts": [
+        {
+          "at": "2026-12-07T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-12-07T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-12-08T00:00:00+07:00",
+          "open": 0,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-12-08",
+      "opened": 1,
+      "closed": 1,
+      "updates": 7,
+      "peak": 1,
+      "cuts": [
+        {
+          "at": "2026-12-08T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-12-08T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-12-09T00:00:00+07:00",
+          "open": 0,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-12-09",
+      "opened": 0,
+      "closed": 0,
+      "updates": 0,
+      "peak": 0,
+      "cuts": [
+        {
+          "at": "2026-12-09T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-12-09T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-12-10T00:00:00+07:00",
+          "open": 0,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-12-10",
+      "opened": 1,
+      "closed": 1,
+      "updates": 1,
+      "peak": 0,
+      "cuts": [
+        {
+          "at": "2026-12-10T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-12-10T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-12-11T00:00:00+07:00",
+          "open": 0,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-12-11",
+      "opened": 2,
+      "closed": 2,
+      "updates": 14,
+      "peak": 1,
+      "cuts": [
+        {
+          "at": "2026-12-11T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-12-11T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-12-12T00:00:00+07:00",
+          "open": 0,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-12-12",
+      "opened": 0,
+      "closed": 0,
+      "updates": 0,
+      "peak": 0,
+      "cuts": [
+        {
+          "at": "2026-12-12T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-12-12T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-12-13T00:00:00+07:00",
+          "open": 0,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-12-13",
+      "opened": 0,
+      "closed": 0,
+      "updates": 0,
+      "peak": 0,
+      "cuts": [
+        {
+          "at": "2026-12-13T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-12-13T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-12-14T00:00:00+07:00",
+          "open": 0,
+          "complete": true
+        }
+      ]
+    },
+    {
+      "day": "2026-12-14",
+      "opened": 1,
+      "closed": 1,
+      "updates": 4,
+      "peak": 1,
+      "cuts": [
+        {
+          "at": "2026-12-14T08:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-12-14T16:00:00+07:00",
+          "open": 0,
+          "complete": true
+        },
+        {
+          "at": "2026-12-14T19:04:36.721000+07:00",
+          "open": 0,
+          "complete": false
+        }
+      ]
+    }
+  ],
+  "peak": 2,
+  "open_cuts": 8,
+  "count": 50,
+  "updates": 338,
+  "states": {
+    "resolved": 50,
+    "investigating": 219,
+    "monitoring": 69
+  },
+  "impact": {
+    "critical": 11,
+    "major": 8,
+    "minor": 29,
+    "none": 2,
+    "other": 0
+  },
+  "open": 0,
+  "conflicts": 2,
+  "delayed": 0,
+  "reopened": 0,
+  "first_closed": 2,
+  "durations": {
+    "n": 48,
+    "median": 57.8,
+    "p90": 149.9
+  },
+  "lag": {
+    "n": 50,
+    "median": 0.0,
+    "p90": 0.0
+  },
+  "at": "2026-12-14T19:04:36.721000+07:00"
+}

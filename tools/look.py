@@ -16,7 +16,7 @@ def snap(page,name):
     page.screenshot(path=e/(name+'.png'))
 def stats(page):
     return page.evaluate("""()=>({wide:document.documentElement.scrollWidth-innerWidth, clipped:[...document.querySelectorAll('header,nav,.app,main,aside,.sheet,.decision,.evidence,.datarow,.rowMain,.sub,.trace,.pair,.tag,.queueRow,.tick,.rowRight,button,.lead,h1')].filter(e=>e.clientWidth && e.scrollWidth>e.clientWidth+2).map(e=>e.tagName+'.'+e.className),vertical:[...document.querySelectorAll('.evidence,.decision,.sheet')].map(e=>e.scrollHeight-e.clientHeight)})""")
-def browser(pw):return pw.chromium.launch(args=['--disable-gpu','--renderer-process-limit=2'])
+def browser(pw):return pw.chromium.launch(channel=os.environ.get('SR_BROWSER','msedge'),args=['--disable-gpu','--renderer-process-limit=2'])
 if __name__=='__main__':
     proc,u,_=start(s/'preview.db')
     try:
@@ -38,4 +38,3 @@ if __name__=='__main__':
             b.close()
     finally:
         proc.terminate();proc.wait()
-

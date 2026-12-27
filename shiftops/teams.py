@@ -6,6 +6,7 @@ from contextlib import contextmanager
 from .inputs import check,identifier,Invalid
 from .store import Store,DDL,now
 from .sequence import upgrade
+from . import factors
 
 viewer=ContextVar('viewer',default=None)
 request_info=ContextVar('request_info',default=('',None,None))
@@ -70,6 +71,8 @@ class Vault(Store):
                 upgrade(path,self.conn,DDL)
                 self.conn.execute('CREATE TABLE member(name TEXT PRIMARY KEY,role TEXT, salt BLOB, digest BLOB, active INTEGER DEFAULT 1)')
                 self.conn.commit()
+            factors.enroll(self.conn)
+            self.conn.commit()
             self.conn.execute('PRAGMA temp_store=MEMORY')
         except BaseException:
             self.guard.close()
@@ -116,6 +119,16 @@ class Vault(Store):
             check(db.execute('INSERT OR IGNORE INTO member(name,role,salt,digest) VALUES(?,?,?,?)',
                         (name.lower(),role,salt,secret)).rowcount,'member_exists')
 
+    def factor(self,name,password,seed,otp):
+        with self.session(True) as db:
+            row=db.execute('SELECT salt,digest FROM member WHERE name=? AND active=1',(name,)).fetchone()
+            check(row and hmac.compare_digest(derive(password,row[0]),row[1]),'login')
+            if seed:return factors.enable(db,name,seed,otp)
+            check(db.execute('SELECT 1 FROM factor WHERE name=?',(name,)).fetchone(),'otp_required')
+            factors.consume(db,name,otp)
+            db.execute('DELETE FROM factor WHERE name=?',(name,))
+            return None
+
     def rotate(self,name,current,password):
         with self.session() as db:
             row=db.execute('SELECT salt,digest FROM member WHERE name=? AND active=1',(name,)).fetchone()
@@ -152,7 +165,7 @@ class Teams:
         self.open[team]=obj
         return obj
 
-    def login(self,team,name,password,create=False):
+    def login(self,team,name,password,create=False,otp=''):
         team=team.lower()
         identifier(name)
         name=name.lower()
@@ -168,14 +181,28 @@ class Teams:
                 except Exception:
                     self.open.pop(team).close()
                     raise
+            recovered=False
             with obj.session() as db:
                 row=db.execute('SELECT role,salt,digest FROM member WHERE name=? AND active=1',(name,)).fetchone()
-                check(row and hmac.compare_digest(derive(password,row[1]),row[2]),'login')
+                digest=derive(password,row[1] if row else bytes(16))
+                check(row and hmac.compare_digest(digest,row[2]),'login')
+                enabled=bool(db.execute('SELECT 1 FROM factor WHERE name=?',(name,)).fetchone())
+            identity=dict(name=name,role=row[0],team=team)
+            actor=viewer.set(identity)
+            try:
+                with obj.session(True) as db:
+                    check(db.execute('SELECT 1 FROM member WHERE name=? AND digest=? AND active=1',(name,digest)).fetchone(),'login')
+                    if enabled:
+                        recovered=factors.consume(db,name,otp)
+                        if recovered:
+                            self.revoke(team,name)
+                            request_info.set(('recover',None,None))
+            finally:viewer.reset(actor)
             self.failures.pop()
             token=secrets.token_urlsafe(36)
             for k,v in list(self.sessions.items()):
                 if ts-v[1]>1800 or ts-v[2]>28800:self.sessions.pop(k,None)
-            self.sessions[token]=[dict(name=name,role=row[0],team=team),ts,ts]
+            self.sessions[token]=[dict(identity,mfa=enabled and not recovered,recovered=recovered),ts,ts]
             return dict(token=token,identity=self.sessions[token][0])
 
     def get(self,token):
@@ -203,11 +230,12 @@ class Scoped:
 
 def access(role,method,path):
     if role=='admin':return True
-    if path in ('/api/team/logout','/api/team/password'):return True
+    if path in ('/api/team/logout','/api/team/password','/api/team/factor','/api/team/seed'):return True
     if path.startswith('/api/team/'):return path=='/api/team/activity' and role=='lead'
     if method=='GET':return '/export/' not in path or role=='lead'
     if path.startswith('/api/demo/'):return role!='viewer'
-    if path=='/api/import':return role in ('operator','lead')
+    if path in ('/api/archive/analyze','/api/pilot'):return True
+    if path in ('/api/import','/api/archive/open','/api/import/inspect'):return role in ('operator','lead')
     if not re.fullmatch(r'/api/[0-9]+/[a-z]+',path):return False
     action=path.rsplit('/',1)[1]
     return ((action in ('save','group','draft','submit') and role in ('operator','lead')) or

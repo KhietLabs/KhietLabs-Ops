@@ -7,24 +7,6 @@ export function Impact({value,t}:{value?:string;t:Labels['t']}){
  const levels:Any={critical:t('Nghiêm trọng','Critical'),high:t('Cao','High'),medium:t('Vừa','Medium'),low:t('Thấp','Low')}
  return value?<span className={'impact '+value} title={t('Ảnh hưởng','Impact')}><i/><i/><i/>{levels[value]}</span>:null
 }
-export function Rail({t,popup,mode,change,soc,me,count}:{t:Labels['t'];popup:(k:string)=>void;mode:string;change:(k:string)=>void;soc:()=>void;me?:Any;count:number}){
- const nav=(name:string,label:string,I:any,fn?:()=>void)=><button key={name} aria-label={label} title={label} className={'nav-'+name} aria-current={mode===name} onClick={fn||(()=>popup(name))}><I/>{name==='proofs'&&count>0&&<span/>}<small>{label}</small></button>
- return <nav className="rail">
- <a className="monogram" href="/overview.html" title="KhietLabs Ops"><Fold/></a>
- {nav('room',t('Điều tra','Investigate'),Layers3,()=>change('room'))}
- {nav('brief',t('Giao ca','Brief'),BookOpen,()=>change('brief'))}
- {nav('cross',t('Đối chiếu','Compare'),GitCompareArrows,()=>change('cross'))}
- {nav('proofs',t('Duyệt','Review'),ShieldCheck)}
- <hr/>{me?.role!=='viewer'&&nav('soc','SOC',Network,soc)}
- {nav('coverage',t('Nguồn','Sources'),Database)}
- {me?.role!=='viewer'&&nav('import',t('Nhập','Import'),FileInput)}
- {(!me||['lead','admin'].includes(me.role))&&nav('export',t('Xuất','Export'),Download)}
- <div className="railEnd"/>
- {nav('commands',t('Lệnh','Commands'),Command)}
- {nav('team',me?.name||t('Nhóm','Team'),UsersRound)}
- </nav>
-}
-
 export function Comparison({info,items,current,t,label,visit}:Labels&{info:Any;items:Row[];current:string;visit:(id:string)=>void}){
  const [chosen,set]=useState<string[]>(()=>Array.from(new Set([current,...items.map(r=>r.id)].filter(Boolean))).slice(0,4))
  const [rows,fill]=useState<Detail[]>([]),[range,scale]=useState(80),[error,fail]=useState(''),[at,seek]=useState(0)
@@ -82,9 +64,9 @@ export function Stream({d,info,t,label,visit,open}:Labels&{d:Detail;info:Any;vis
 }
 export function Palette({t,open,change,items,visit,label}:Labels&{open:(v:string)=>void;change:(v:string)=>void;items:Row[];visit:(v:string)=>void}){
  const [q,set]=useState('')
- const commands=[['room',t('Điều tra','Investigate')],['cross',t('Đối chiếu nhiều hồ sơ','Compare records')],['brief',t('Bản giao ca','Briefing')],['proofs',t('Duyệt chứng từ','Review evidence')],['team',t('Tài khoản và nhóm','Accounts and teams')],['handoff',t('Bàn giao ca','Hand over')],['import',t('Nhập dữ liệu','Import')],['export',t('Xuất báo cáo','Export')],...items.map(v=>['#'+v.id,'#'+v.id+' · '+label(keyOf(v))])]
+ const commands=[['analysis',t('Phân tích & đo thử','Analytics & pilot')],['room',t('Điều tra','Investigate')],['cross',t('Đối chiếu nhiều hồ sơ','Compare records')],['brief',t('Bản giao ca','Briefing')],['proofs',t('Duyệt chứng từ','Review evidence')],['team',t('Tài khoản và nhóm','Accounts and teams')],['handoff',t('Bàn giao ca','Hand over')],['import',t('Nhập dữ liệu','Import')],['export',t('Xuất báo cáo','Export')],...items.map(v=>['#'+v.id,'#'+v.id+' · '+label(keyOf(v))])]
  const filtered=commands.filter(r=>r[1].toLowerCase().includes(q.toLowerCase()))
- const launch=(k:string)=>k.startsWith('#')?visit(k.slice(1)):['room','cross','brief'].includes(k)?change(k):open(k)
+ const launch=(k:string)=>k.startsWith('#')?visit(k.slice(1)):['room','cross','brief','analysis'].includes(k)?change(k):open(k)
  return <><input autoFocus id="commandField" aria-label={t('Tìm lệnh','Find command')} placeholder={t('Nhập lệnh hoặc ID trong trang…','Find command or ID on this page…')} value={q} onChange={e=>set(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&filtered.length)launch(filtered[0][0])}}/>
  {filtered.map(([k,v])=><button className="choice" key={k} onClick={()=>launch(k)}>{v}<ChevronRight className="push"/></button>)}{!filtered.length&&<p>{t('Không có kết quả','No matches')}</p>}</>
 }

@@ -2,8 +2,8 @@
 import os,sys,hashlib,time,json
 from pathlib import Path
 tag=sys.argv[1]
-assert tag in ('P3','P4')
-sys.path.insert(0,os.environ['KL_BASE' if tag=='P3' else 'SR_PROJECT'])
+assert tag in ('P4','P5')
+sys.path.insert(0,os.environ['KL_BASE' if tag=='P4' else 'SR_PROJECT'])
 from shiftops import policy
 from shiftops.store import Store
 from shiftops.scenarios import payload
@@ -31,11 +31,11 @@ def run(extra):
             from shiftops import attest
             attest.submit(db,sid,k,'classification','REF-'+k,case['at'],'ops-a')
             ref=db.detail(sid,k)['submissions'][0]['id']
-            attest.decide(db,sid,ref,True,'lead-b')
+            attest.decide(db,sid,ref,True,'lead-b',json.dumps(dict(version=1,source='lab',scope=case['scope'],eid=k,kind='classification',reference='REF-'+k,occurred=case['at'],outcome='routine')))
         out.append(db.page(db.next(sid))['info']['can_confirm'])
     return out
 pred=dict(direct=[policy.related(a,b,x,y) for x,a,y,b in data('pairs')],confirm=run(False))
-if tag=='P4':pred['confirm_with_simulated_routine_references']=run(True)
+if tag=='P5':pred['confirm_with_simulated_routine_references']=run(True)
 scores={k:score('truth' if k=='direct' else 'labels',v) for k,v in pred.items()}
 print(tag,scores)
 (e/(tag+'-audit4.json')).write_text(json.dumps(dict(tag=tag,version=policy.VERSION,scores=scores,predictions=pred),indent=2))

@@ -1,6 +1,6 @@
 """Only direct relationships within the same administrative scope."""
 from .inputs import instant
-VERSION='KL-2026.4'
+VERSION='KL-2026.5'
 MANDATORY={'carrier':{'notice'},'login':set(),'transfer':{'assignment'},'followup':{'follow'}}
 def required(f):
     need=set(f.get('required',[]))|MANDATORY.get(f.get('kind'),set())
