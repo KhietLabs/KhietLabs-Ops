@@ -1,0 +1,159 @@
+"""SQLite is local to the selected installation. Each command commits once."""
+import sqlite3, json, hashlib
+from datetime import datetime, timezone
+from contextlib import contextmanager
+from .inputs import check,identifier,instant
+from .core import review
+
+DDL="""
+CREATE TABLE IF NOT EXISTS shift(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, family TEXT, signature TEXT UNIQUE, meta TEXT, parent INTEGER UNIQUE, ack TEXT, created TEXT);
+CREATE TABLE IF NOT EXISTS item(sid INTEGER, eid TEXT, pos INTEGER, state TEXT, query TEXT, body TEXT, PRIMARY KEY(sid,eid));
+CREATE INDEX IF NOT EXISTS by_state ON item(sid,state,pos);
+CREATE INDEX IF NOT EXISTS by_pos ON item(sid,pos);
+CREATE TABLE IF NOT EXISTS decision(sid INTEGER, eid TEXT, revision INTEGER, payload TEXT, stamp TEXT, PRIMARY KEY(sid,eid));
+CREATE TABLE IF NOT EXISTS history(id INTEGER PRIMARY KEY, sid INTEGER, eid TEXT, stamp TEXT, payload TEXT, op TEXT UNIQUE);
+"""
+def dump(x):return json.dumps(x,separators=(',',':'),ensure_ascii=False,sort_keys=True)
+def now():return datetime.now(timezone.utc).isoformat()
+def database(path):
+    db=sqlite3.connect(path,timeout=5)
+    db.row_factory=sqlite3.Row
+    return db
+
+class Store:
+    def __init__(self,path):
+        self.path=path
+        with self.session() as db:db.executescript(DDL)
+    @contextmanager
+    def session(self,write=False):
+        db=database(self.path)
+        try:
+            db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
+            yield db
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise
+        finally: db.close()
+    def ingest(self,name,family,parts,config):
+        identifier(name)
+        signature=hashlib.sha256(dump([family,config,[hashlib.sha256(x).hexdigest() if x is not None else None for x in parts]]).encode()).hexdigest()
+        with self.session() as db:
+            row=db.execute('SELECT id FROM shift WHERE signature=?',(signature,)).fetchone()
+            if row:return row[0]
+        meta=review(*parts,**config)
+        rows=meta.pop('rows')
+        meta['unknown_count']=len(meta.pop('unresolved'))
+        meta.pop('findings')
+        def records():
+            for i,row in enumerate(rows):
+                row['alias']=f'R{i+1:05}'
+                terms=[row['id'],row['alias'],*row['reasons'],*row['needs'],*row['proof']]
+                for ticket in row['tickets']:terms.extend([ticket['owner'],ticket['ticket_id']])
+                yield (sid,row['id'],i,row['status'],' '.join(terms).lower(),dump(row))
+        with self.session(True) as db:
+            c=db.execute('INSERT OR IGNORE INTO shift(name,family,signature,meta,created) VALUES (?,?,?,?,?)',(name,family,signature,dump(meta),now()))
+            if not c.rowcount:return db.execute('SELECT id FROM shift WHERE signature=?',(signature,)).fetchone()[0]
+            sid=c.lastrowid
+            db.executemany('INSERT INTO item VALUES(?,?,?,?,?,?)',records())
+            return sid
+    def list(self):
+        with self.session() as db:
+            return [dict(x) for x in db.execute('SELECT id,name,family,parent,created FROM shift ORDER BY id DESC')]
+    def info(self,db,sid):
+        shift=db.execute('SELECT * FROM shift WHERE id=?',(sid,)).fetchone()
+        check(shift is not None,'shift_missing')
+        r=json.loads(shift['meta'])
+        counts=dict(db.execute('SELECT state,count(*) FROM item WHERE sid=? GROUP BY state',(sid,)))
+        declared=db.execute("SELECT count(*) FROM item i JOIN decision d USING(sid,eid) WHERE sid=? AND state!='clear'",(sid,)).fetchone()[0]
+        pending=counts.get('verify',0)+counts.get('action',0)-declared
+        child=db.execute('SELECT id FROM shift WHERE parent=?',(sid,)).fetchone()
+        return dict(r,id=sid,name=shift['name'],family=shift['family'],parent=shift['parent'],child=child[0] if child else None,
+            ack=json.loads(shift['ack']) if shift['ack'] else None,pending=pending,counts=counts,
+            can_confirm=bool(r['eligible_for_review'] and not pending and shift['parent'] and not shift['ack']))
+    def page(self,sid,state='',q='',offset=0):
+        with self.session() as db:
+            info=self.info(db,sid)
+            sql=' FROM item i LEFT JOIN decision d USING(sid,eid) WHERE i.sid=?'
+            args=[sid]
+            if state=='pending':sql+=" AND state!='clear' AND payload IS NULL"
+            elif state=='open':sql+=" AND state!='clear'"
+            elif state=='verify':sql+=" AND json_array_length(i.body,'$.needs')>0"
+            elif state:sql+=' AND i.state=?';args.append(state)
+            if q:
+                sql+=" AND (instr(i.query,?)>0 OR instr(lower(json_extract(d.payload,'$.owner')),?)>0)"
+                args.extend([q.lower(),q.lower()])
+            count=db.execute('SELECT count(*)'+sql,args).fetchone()[0]
+            items=[]
+            for x in db.execute('SELECT body,payload,revision'+sql+' ORDER BY i.pos LIMIT 40 OFFSET ?',args+[offset]):
+                row=json.loads(x['body'])
+                tickets=row.pop('tickets')
+                t=next((v for v in tickets if v['state']=='open'),tickets[0] if tickets else {})
+                row.update(ticket=t.get('ticket_id'),owner=t.get('owner'),due=t.get('next_check_utc'),saved=bool(x['revision']),ticket_count=len(tickets))
+                facts=row['facts']
+                row['facts']={k:facts[k] for k in ['notice_due','opened','kind','prior'] if k in facts}
+                row.pop('event')
+                row.pop('issues')
+                items.append(row)
+            return dict(info=info,items=items,count=count)
+    def detail(self,sid,eid,offset=0):
+        with self.session() as db:
+            x=db.execute('SELECT body,payload,revision FROM item LEFT JOIN decision USING(sid,eid) WHERE sid=? AND eid=?',(sid,eid)).fetchone()
+            check(x is not None,'unknown_event')
+            r=json.loads(x[0])
+            count=len(r['tickets'])
+            r['tickets']=r['tickets'][offset:offset+20]
+            r['issues']=[i for i in r['issues'] if not i['ticket'] or i['ticket'] in {t['ticket_id'] for t in r['tickets']}]
+            if 'roles' in r['facts']:
+                roles=r['facts']['roles']
+                r['facts']['roles']={t['ticket_id']:roles[t['ticket_id']] for t in r['tickets'] if t['ticket_id'] in roles}
+            log=[dict(when=d[0],**json.loads(d[1])) for d in db.execute('SELECT stamp,payload FROM history WHERE sid=? AND eid=? ORDER BY id DESC LIMIT 50',(sid,eid))]
+            return dict(r,ticket_count=count,decision=json.loads(x[1]) if x[1] else None,revision=x[2] or 0,history=log)
+    def save(self,sid,eid,op,revision,payload):
+        identifier(op)
+        identifier(payload['owner'])
+        check(payload['choice'] in ['handover','verify','escalate','resolved'],'choice')
+        check(bool(payload['note'].strip()) and len(payload['note'])<=1000,'note')
+        with self.session(True) as db:
+            info=self.info(db,sid)
+            check(instant(payload['due'])>instant(info['cutoff']),'due')
+            prior=db.execute('SELECT sid,eid,payload FROM history WHERE op=?',(op,)).fetchone()
+            if prior:
+                check(tuple(prior)==(sid,eid,dump(payload)),'duplicate_op')
+                return
+            check(not info['ack'] and not info['child'],'locked')
+            x=db.execute('SELECT revision,payload,state FROM item LEFT JOIN decision USING(sid,eid) WHERE sid=? AND eid=?',(sid,eid)).fetchone()
+            check(x is not None,'unknown_event')
+            check((x[0] or 0)==revision,'conflict')
+            if payload['choice']=='resolved':check(info['eligible_for_review'],'incomplete')
+            if x[1]==dump(payload):return
+            time=now()
+            db.execute('INSERT INTO history(sid,eid,stamp,payload,op) VALUES(?,?,?,?,?)',(sid,eid,time,dump(payload),op))
+            db.execute('INSERT OR REPLACE INTO decision VALUES(?,?,?,?,?)',(sid,eid,revision+1,dump(payload),time))
+    def next(self,sid):
+        with self.session(True) as db:
+            info=self.info(db,sid)
+            if info['child']:return info['child']
+            check(not info['parent'],'already_received')
+            meta=db.execute('SELECT meta FROM shift WHERE id=?',(sid,)).fetchone()[0]
+            child=db.execute("INSERT INTO shift(name,family,signature,meta,parent,created) VALUES(?,?,?,?,?,?)",
+                 (info['name'],info['family'],f'next-{sid}',meta,sid,now())).lastrowid
+            db.execute('INSERT INTO item SELECT ?,eid,pos,state,query,body FROM item WHERE sid=?',(child,sid))
+            db.execute('INSERT INTO decision SELECT ?,eid,revision,payload,stamp FROM decision WHERE sid=?',(child,sid))
+            db.execute("INSERT INTO history(sid,eid,stamp,payload) SELECT ?,eid,stamp,payload FROM history WHERE sid=?",(child,sid))
+            return child
+    def accept(self,sid,owner):
+        identifier(owner)
+        with self.session(True) as db:
+            info=self.info(db,sid)
+            check(info['can_confirm'],'incomplete')
+            db.execute("UPDATE shift SET ack=? WHERE id=?",(dump({'owner':owner,'at':now(),'local':True}),sid))
+    def reset(self,sid):
+        with self.session(True) as db:
+            info=self.info(db,sid)
+            check(info['family'] in ('noc','soc','base'),'import_protected')
+            for table in ['decision','history','item']:
+                db.execute('DELETE FROM '+table+' WHERE sid IN (SELECT id FROM shift WHERE family=?)',(info['family'],))
+            db.execute('DELETE FROM shift WHERE family=?',(info['family'],))
+            return info['family']
+

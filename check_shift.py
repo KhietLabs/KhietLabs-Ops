@@ -19,8 +19,25 @@ def main():
     p.add_argument("--ticket-source", help="Expected ticket register identity for the receipt")
     p.add_argument("--filter-id", help="Expected versioned coverage definition shared by both exports")
     p.add_argument("--limit", type=int, default=200, help="Maximum detail rows (0 for counts only)")
+    p.add_argument("--strict", action="store_true", help="P1 evidence checks, JSON v2. Exit 3 on incomplete evidence.")
+    p.add_argument("--context", help="Supplementary shift evidence JSON (strict)")
+    p.add_argument("--replay-at", help="Simulated cutoff with offset (strict)")
     a = p.parse_args()
+    if not a.strict and (a.context or a.replay_at):
+        p.error("Use --strict for a fixed replay clock or context.")
     try:
+        if a.strict:
+            from shiftops.core import review
+            from shiftops.inputs import read_bytes
+            def payload(f):
+                if not f: return None
+                return read_bytes(f)
+            report = review(payload(a.source),payload(a.register),payload(a.receipt),payload(a.context),
+                 adapter=a.adapter,scope=a.scope,observed=a.observed,ticket_time=a.ticket_time,
+                 event_source=a.event_source,ticket_source=a.ticket_source,filter_id=a.filter_id,replay=a.replay_at)
+            json.dump(report, sys.stdout, ensure_ascii=True, separators=(',',':'))
+            print()
+            return report['exit_code']
         report = snapshot(a.source, a.adapter, a.scope, a.observed,
                           register=a.register, ticket_time=a.ticket_time, limit=a.limit,
                           receipt=a.receipt, event_source=a.event_source,

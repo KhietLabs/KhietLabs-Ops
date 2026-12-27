@@ -1,0 +1,18 @@
+{
+ "version":1,"scope":"lab","facts":{
+ "101":{"opened":"2026-12-14T13:50:00Z","kind":"voice"},
+ "102":{"roles":{"T02a":["desk","restore"],"T02b":["desk","restore"]},"required":["roles"]},
+ "103":{"opened":"2026-12-14T13:40:00Z","grace_seconds":120,"required":["grace"]},
+ "104":{"opened":"2026-12-14T13:48:00Z"},
+ "105":{"recovered":"2026-12-14T13:43:00Z"},
+ "106":{"opened":"2026-12-14T13:42:00Z","kind":"carrier","notice_due":"2026-12-14T13:55:00Z","notice_record":true,"required":["notice"]},
+ "108":{"parent":"107","parent_accept":"2026-12-14T13:45:00Z","parent_until":"2026-12-14T14:30:00Z","required":["parent"]},
+ "109":{"recovered":"2026-12-14T13:20:00Z","approval":"lead","reason":"carrier","approved_at":"2026-12-14T13:30:00Z","follow_until":"2026-12-14T14:20:00Z","required":["follow"]},
+ "110":{"recovered":"2026-12-14T13:20:00Z"},
+ "113":{"opened":"2026-12-14T13:59:00Z","grace_seconds":120,"required":["grace"]},
+ "114":{"roles":{"T14a":["desk","restore"],"T14b":["carrier","line"]},"required":["roles"]},
+ "117":{"assignments":[{"owner":"desk-a","at":"2026-12-14T13:41:00Z","applied":"2026-12-14T13:52:00Z"},{"owner":"desk-b","at":"2026-12-14T13:48:00Z","applied":"2026-12-14T13:48:00Z"}],"accepted":"desk-b","accepted_at":"2026-12-14T13:48:00Z","required":["assignment"]},
+ "118":{"notice_due":"2026-12-14T13:55:00Z","notice_record":true,"ack":"2026-12-14T13:53:00Z","required":["notice"]},
+ "121":{"prior":true,"opened":"2026-12-14T13:20:00Z","required":["carry"]}
+ }
+}
