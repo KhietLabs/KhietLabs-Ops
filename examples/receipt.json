@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "events": {
+    "source_id": "monitor.gen1", "format": "zabbix", "export_id": "ev42",
+    "scope": "demo", "filter_id": "handoff.v1", "extracted_at": "2026-12-14T14:00:00Z",
+    "sha256": "60ff00b26fb028a6927ca2cc2dcc922c761327d7f64472308f9b6c21b736ef11",
+    "completeness": "complete", "expected_rows": 2,
+    "pages": [
+      {"number": 1, "id": "ep1", "export_id": "ev42", "captured_at": "2026-12-14T13:59:50Z", "rows": 1, "rows_sha256": "dca65a0318778377fe0c30dc675d769c6eee678f027ff8919d93d33582e5b9f6", "last": false},
+      {"number": 2, "id": "ep2", "export_id": "ev42", "captured_at": "2026-12-14T14:00:00Z", "rows": 1, "rows_sha256": "017dc42c1ad9823ec47b64d8601bcc40d7d7665ee989aa092fa1126f3726ac7a", "last": true}
+    ]
+  },
+  "tickets": {
+    "source_id": "register.gen1", "event_source_id": "monitor.gen1", "format": "ticket-csv-v1", "export_id": "tk42",
+    "scope": "demo", "filter_id": "handoff.v1", "extracted_at": "2026-12-14T14:00:00Z",
+    "sha256": "b2392fa3e4e0f452f27779202afe3efdf78673af8ed7448641df4751fe7e19c9",
+    "completeness": "complete", "expected_rows": 2,
+    "pages": [
+      {"number": 1, "id": "tp1", "export_id": "tk42", "captured_at": "2026-12-14T13:59:55Z", "rows": 2, "rows_sha256": "dd3240b5d6b9f0149fc5ac2982902953a501e938e86597d51b3d76553d15b78d", "last": true}
+    ]
+  }
+}
