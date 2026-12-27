@@ -229,6 +229,8 @@ class Store:
             db.execute('INSERT INTO decision SELECT ?,eid,revision,payload,stamp FROM decision WHERE sid=?',(child,sid))
             db.execute("INSERT INTO history(sid,eid,stamp,payload) SELECT ?,eid,stamp,payload FROM history WHERE sid=?",(child,sid))
             db.execute('INSERT INTO grouping SELECT ?,eid,isolated,stamp FROM grouping WHERE sid=?',(child,sid))
+            if db.execute("SELECT 1 FROM sqlite_master WHERE name='triage'").fetchone():
+                db.execute("INSERT INTO triage SELECT ?,a,b,decision,actor,stamp FROM triage WHERE sid=?",(child,sid))
             for v in reversed(attest.trail(db,sid)):
                 new=db.execute('INSERT INTO submission(sid,eid,kind,reference,occurred,author,created) VALUES(?,?,?,?,?,?,?)',(child,*(v[k] for k in ['eid','kind','reference','occurred','author','created']))).lastrowid
                 db.execute('INSERT INTO verdict VALUES(?,?,?,?)',(new,v['allowed'],v['reviewer'],v['stamp']))
@@ -251,9 +253,11 @@ class Store:
     def reset(self,sid):
         with self.session(True) as db:
             info=self.info(db,sid)
-            check(info['family'] in ('noc','soc','base','security','connector'),'import_protected')
+            check(info['family'] in ('noc','soc','base','security','connector','triage'),'import_protected')
             if db.execute("SELECT 1 FROM sqlite_master WHERE name='verification'").fetchone():
                 db.execute('DELETE FROM verification WHERE submission IN (SELECT id FROM submission WHERE sid IN (SELECT id FROM shift WHERE family=?))',(info['family'],))
+            if db.execute("SELECT 1 FROM sqlite_master WHERE name='triage'").fetchone():
+                db.execute('DELETE FROM triage WHERE sid IN (SELECT id FROM shift WHERE family=?)',(info['family'],))
             db.execute('DELETE FROM verdict WHERE submission IN (SELECT id FROM submission WHERE sid IN (SELECT id FROM shift WHERE family=?))',(info['family'],))
             for table in ['submission','responsibility','draft','grouping','cut','decision','history','item']:
                 db.execute('DELETE FROM '+table+' WHERE sid IN (SELECT id FROM shift WHERE family=?)',(info['family'],))

@@ -2,8 +2,8 @@
 import os,sys,hashlib,time,json
 from pathlib import Path
 tag=sys.argv[1]
-assert tag in ('P4','P5')
-sys.path.insert(0,os.environ['KL_BASE' if tag=='P4' else 'SR_PROJECT'])
+assert tag in ('P5','P6')
+sys.path.insert(0,os.environ['KL_BASE' if tag=='P5' else 'SR_PROJECT'])
 from shiftops import policy
 from shiftops.store import Store
 from shiftops.scenarios import payload
@@ -35,7 +35,7 @@ def run(extra):
         out.append(db.page(db.next(sid))['info']['can_confirm'])
     return out
 pred=dict(direct=[policy.related(a,b,x,y) for x,a,y,b in data('pairs')],confirm=run(False))
-if tag=='P5':pred['confirm_with_simulated_routine_references']=run(True)
+if tag=='P6':pred['confirm_with_simulated_routine_references']=run(True)
 scores={k:score('truth' if k=='direct' else 'labels',v) for k,v in pred.items()}
 print(tag,scores)
 (e/(tag+'-audit4.json')).write_text(json.dumps(dict(tag=tag,version=policy.VERSION,scores=scores,predictions=pred),indent=2))

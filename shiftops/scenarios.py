@@ -18,6 +18,20 @@ def seed(store,name):
             ds=payload('lab',[(i,'0') for i in ids],[(i,'T'+i[1:],'open','desk-a','2026-12-14T14:20:00Z') for i in ids],
                   {'121':{'opened':'2026-12-14T13:20:00Z'}} if n else {},'2026-12-14T'+stamp+':00Z')
             store.ingest('NOC-'+str(n+1),name,*ds)
+    if name=='triage':
+        scope='triage'
+        points=[('vpn',1,'device-1','a','ref1'),('sso',8,'device-1','a',None),
+                ('vpn',10,'device-2','b','ref2'),('sso',13,'device-2','b','ref2'),
+                ('vpn',15,'device-3','c','ref3'),('sso',17,'device-3','c','ref4'),
+                ('vpn',21,'device-4','d',None),('vpn',23,'device-4','d',None)]
+        facts={}
+        for n,(service,minute,device,actor,trace) in enumerate(points):
+            f=dict(kind='login',actor='lab-'+actor,device_ref=device,service=service,opened=f'2026-12-14T13:{minute:02d}:00Z')
+            if trace:f['trace_ref']=trace
+            facts['AUTH-'+str(n+10)]=f
+        return store.ingest('SOC-LAB',name,*payload(scope,[(k,'investigating') for k in facts],
+            [(k,'T-'+k,'open','desk-a','2026-12-14T15:30:00Z') for k in facts],facts,
+            '2026-12-14T14:00:00Z',adapter='statuspage'))
     if name=='security':
         def at(h):return '2026-12-15T'+h+':00Z'
         ids=['AUTH-63','AUTH-64','AUTH-75']

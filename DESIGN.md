@@ -1,4 +1,6 @@
-# Thiết kế phòng trực P5
+# Thiết kế phòng trực P6
+
+GNOC là khu vực riêng tải theo yêu cầu. Lịch trực dùng trục UTC đồng nhất, giờ địa phương và trạng thái bằng chữ. Số liệu ticket dùng giờ của bản xuất. Tách nhóm cần xác minh khỏi liên hệ trực tiếp, chỉ chuyển bản tin khi trạm đích đã được đăng ký.
 
 Bốn đích điều hướng là Điều tra, Tổng hợp, Đối chiếu và Phân tích. Tách tình hình cả kỳ khỏi biểu đồ theo ngày. Thiết kế giữ tên chủ việc và giờ ở màn hình rộng, đưa hành động phụ vào trình đơn khi hẹp. Hàng đợi tách số ngoại lệ chờ quyết định và số hồ sơ thiếu bằng chứng.
 

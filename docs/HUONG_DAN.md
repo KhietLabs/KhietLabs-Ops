@@ -6,7 +6,7 @@
 2. Lần đầu hiện ca NOC mô phỏng. Chọn tên ca phía trên để xem ca SOC, NOC hai nguồn hoặc ca đã lưu. Giao diện dùng giờ ICT (UTC+7). Ngày trong ô chọn hạn theo thiết lập trình duyệt. Nhập giờ 24 tiếng HH:mm.
 3. Kết thúc bằng Ctrl+C ở đúng cửa sổ Shift Review, xác nhận dừng nếu Windows hỏi. Mở lại từ cùng thư mục. Cổng có thể đổi nên trình duyệt có thể quên ngôn ngữ và giao diện. Dữ liệu ca ở `local/shifts.db`. Nếu ca gần nhất không phải ca cần xem, dùng mục **Ca đã lưu trên máy**.
 
-Dùng một máy chủ cho một thư mục. Xem [P5](P5.md) để thao tác với kho nhóm. Cơ sở dữ liệu mô phỏng mặc định chứa mã thật, ghi chú, lịch sử và dữ kiện đã chọn, chưa mã hóa. Chỉ dùng dữ liệu giả lập hoặc dữ liệu rút gọn đã được phép trên máy tin cậy. Không nhập nhật ký thô, mật khẩu hoặc token. Không chia sẻ cả thư mục đã chạy. Sao lưu thư mục local sau khi đã dừng ứng dụng.
+Dùng một máy chủ cho một thư mục. Xem [P6](P6.md) và [P5](P5.md) để thao tác với kho nhóm. Cơ sở dữ liệu mô phỏng mặc định chứa mã thật, ghi chú, lịch sử và dữ kiện đã chọn, chưa mã hóa. Chỉ dùng dữ liệu giả lập hoặc dữ liệu rút gọn đã được phép trên máy tin cậy. Không nhập nhật ký thô, mật khẩu hoặc token. Không chia sẻ cả thư mục đã chạy. Sao lưu thư mục local sau khi đã dừng ứng dụng.
 
 ## Quy trình ca
 

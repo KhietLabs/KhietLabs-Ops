@@ -85,6 +85,23 @@ class Password(Body):
     password:str
 class Disable(Body):
     name:str
+class Roster(Body):
+    version:int
+    sites:list[dict[str,str]]
+class ReviewLink(Body):
+    left:str
+    right:str
+    decision:Literal['linked','separate']
+class Station(Body):
+    site:str
+class Peer(Station):
+    pub:str
+    active:bool
+class Ref(Body):
+    ref:str
+class Offer(Body):
+    sid:int
+    peer:str
 class Submission(Body):
     eid:str
     kind:str
@@ -111,7 +128,7 @@ def make_app(path,host):
             if req.headers.get('origin')!='http://'+host or req.headers.get('x-shift')!='1':
                 return JSONResponse({'error':'origin'},403)
             size=req.headers.get('content-length','')
-            cap=90*1024*1024 if req.url.path in ('/api/import','/api/import/inspect','/api/archive/analyze','/api/archive/open','/api/pilot') else 16384
+            cap=90*1024*1024 if req.url.path in ('/api/import','/api/import/inspect','/api/archive/analyze','/api/archive/open','/api/pilot','/api/tickets/analyze') else 270000 if req.url.path=='/api/team/receive' else 16384
             if not size.isdecimal() or len(size)>10 or int(size)>cap or req.headers.get('transfer-encoding'):
                 return JSONResponse({'error':'file_size'},413)
             if req.headers.get('content-type')!='application/json':
@@ -239,7 +256,7 @@ def make_app(path,host):
     def start():
         return {'shifts':store.list(),'terms':TERMS,'identity':viewer.get()}
     @app.post('/api/demo/{name}')
-    def demo(name:Literal['noc','soc','base','security','connector']):
+    def demo(name:Literal['noc','soc','base','security','connector','triage']):
         from .scenarios import seed
         return {'id':seed(store,name)}
     def checked(fn):
@@ -247,6 +264,62 @@ def make_app(path,host):
         except Invalid:raise
         except (ValueError,TypeError,RecursionError,OverflowError,csv.Error,KeyError,AttributeError,IndexError):
             raise Invalid('format') from None
+
+    from . import operations,exchange,workload
+    from threading import BoundedSemaphore
+    analysis_lock=BoundedSemaphore(1)
+    @app.get('/api/tickets')
+    def ticket_sample():
+        return json.loads((Path(__file__).parent/'fixtures/workload.json').read_bytes())
+    @app.post('/api/tickets/analyze')
+    def ticket_replay(d:FileData):
+        check(analysis_lock.acquire(False),'analysis_busy')
+        try:return checked(lambda:workload.analyze(intake.decode(d.data)))
+        finally:analysis_lock.release()
+
+    @app.get('/api/{sid}/triage')
+    def security(sid:int):
+        return operations.assess(store,sid)
+    @app.post('/api/{sid}/triage')
+    def review_pair(sid:int,d:ReviewLink):
+        user=viewer.get()
+        request_info.set(('pair.'+d.decision,sid,d.left))
+        return operations.adjudicate(store,sid,d.left,d.right,d.decision,user['name'] if user else 'demo')
+    @app.get('/api/{sid}/rota')
+    def roster(sid:int,delta:int=Query(0,ge=-10080,le=10080),live:bool=False):
+        with store.session() as db:
+            info=store.info(db,sid)
+            version,rows=operations.roster(db)
+        from datetime import datetime,timedelta,timezone
+        from .inputs import instant
+        at=datetime.now(timezone.utc) if live else instant(info['cutoff'])
+        check(1902<=at.year<=9997,'schedule_time')
+        return dict(version=version,**operations.coverage(rows,(at+timedelta(minutes=delta)).isoformat()))
+    @app.post('/api/rota')
+    def save_roster(d:Roster):
+        return operations.save_roster(store,d.sites,d.version)
+    @app.get('/api/team/relay')
+    def relay():
+        return exchange.snapshot(store)
+    @app.post('/api/team/station')
+    def configure(d:Station):
+        return exchange.init(store,d.site)
+    @app.post('/api/team/trust')
+    def trust(d:Peer):
+        return exchange.trust(store,**d.model_dump())
+    @app.post('/api/team/offer')
+    def issue(d:Offer):
+        request_info.set(('relay.issue',d.sid,d.peer))
+        return exchange.issue(store,d.sid,d.peer,viewer.get()['name'])
+    @app.post('/api/team/receive')
+    def receive(d:FileData):
+        return exchange.receive(store,d.data)
+    @app.post('/api/team/confirm')
+    def confirm(d:Ref):
+        return exchange.accept(store,d.ref,viewer.get()['name'])
+    @app.post('/api/team/repeat')
+    def repeat(d:Ref):
+        return exchange.repeat(store,d.ref)
 
     @app.get('/api/archive')
     def public_summary():

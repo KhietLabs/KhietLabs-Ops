@@ -13,9 +13,11 @@ import '@fontsource/be-vietnam-pro/600.css'
 import './style.css'
 import './brief.css'
 import './studio.css'
+const Operations=React.lazy(()=>import('./Operations'))
 import {Analysis} from './Analysis'
 import {BarChart3} from 'lucide-react'
 import './console.css'
+import './operations.css'
 import {Stream,Comparison,Palette,Impact} from './Desk'
 import {Team,ProofDesk} from './Access'
 import {Command,GitCompareArrows,FilePlus2,PanelRight,ShieldCheck,Users,KeyRound} from 'lucide-react'
@@ -106,7 +108,7 @@ function App(){
  const err=error&&<div className="error" role="alert">{errMsg} <button className="link" onClick={()=>{close();sid?refresh(n=>n+1):init().catch(e=>fail(e.message))}}><RefreshCw size={14}/>{t('Tải lại','Retry')}</button></div>
  const captions:Record<string,string>={commands:t('Tìm lệnh','Command menu'),proofs:t('Chứng từ bổ sung','Supplemental evidence'),team:t('Không gian nhóm','Team workspace'),actions:t('Thao tác','Actions'),sort:t('Thứ tự ưu tiên','Priority order'),compare:t('Đối chiếu hai lần nhập','Compare snapshots'),assign:t('Lịch sử phân công','Assignment history'),receipt:t('Kiểm tra biên nhận','Check receipt'),points:t('Mốc đã biết','Known records'),shift:t('Chọn ca trực','Select shift'),raw:t('Bản ghi nguồn đã lược dữ liệu','Minimized source records'),history:t('Nhật ký xử lý','Decision history'),coverage:t('Chất lượng dữ liệu','Source coverage'),export:t('Xuất biên bản','Export report'),import:t('Nhập ca trực','Import shift'),handoff:t('Bàn giao ca','Shift handover'),reset:t('Đặt lại ca mẫu?','Reset this demo?')}
  useEffect(()=>{notify('')},[selected,en,sid])
- const [mode,view]=useState(location.hash.startsWith('#analysis')?'analysis':location.hash.includes('brief')?'brief':location.hash.includes('cross')?'cross':'room')
+ const [mode,view]=useState(['gnoc','tickets','triage','relay'].includes(location.hash.slice(1).split('/')[0])?location.hash.slice(1).split('/')[0]:location.hash.startsWith('#analysis')?'analysis':location.hash.includes('brief')?'brief':location.hash.includes('cross')?'cross':'room')
  const [dense,compact]=useState(false),[pinned,pin]=useState(false),[panel,expand]=useState(false),[choice,choose]=useState('')
  const [replay,seek]=useState<number|null>(null),[inline,unfold]=useState(''),[fold,collapse]=useState(false)
  const reviewing=replay!==null
@@ -142,7 +144,7 @@ function App(){
  const filters=<div className="filters"><select id="filter" value={state} onChange={e=>switchTab(e.target.value)} aria-label={t('Lọc hồ sơ','Filter records')}>{[['',t('Tất cả','All')],['open',t('Việc tồn','Open')],['pending',t('Chưa lưu','Undecided')],['action',t('Xử lý','Act')],['verify',t('Xác minh','Verify')],['gaps',t('Thiếu hồ sơ','Gaps')],['clear',t('Theo dõi','Monitor')]].map(([k,v])=><option key={k} value={k}>{v}</option>)}</select><button className="tool" id="compact" title={t('Thu gọn','Compact')} aria-pressed={dense} onClick={()=>compact(!dense)}><ListFilter/></button></div>
  const empty=<div className="blank"><Inbox/>{t('Không có kết quả','No results')}<button className="link" onClick={()=>{query('');switchTab('')}}>{t('Xóa bộ lọc','Clear filters')}</button></div>
  const panelContent=panel&&cur&&info&&!reviewing&&<Panel key={sid+':'+cur.id+':'+cur.revision} {...props} d={cur} info={info} pin={pinned} toggle={()=>pin(!pinned)} close={hidePanel} choice={choice} done={()=>{markSaved(cur.id);choose('');if(!pinned)hidePanel();refresh(n=>n+1);notify(t('Đã lưu quyết định tại máy','Decision saved locally'))}}/>
- const brief=mode!=='room',analytics=mode==='analysis'
+ const brief=mode!=='room',analytics=mode==='analysis',globalMode=['gnoc','tickets','triage','relay'].includes(mode)
  const admin=!me||me.role==='admin',lead=admin||me?.role==='lead',readOnly=me?.role==='viewer'
  const changeMode=(v:string)=>{close();view(v);expand(false);pin(false);if(v==='room')back()}
  const visit=(id:string)=>action(async()=>{const other=await api(sid+'/item?eid='+encodeURIComponent(id));close();remember(selected);query('');find('');filter('');skip(other.page_offset);select(id);view('room');openMobile(true);refresh(v=>v+1)})
@@ -187,12 +189,13 @@ function App(){
  <button id="brief" className="tab" aria-current={mode==='brief'} onClick={()=>{view('brief');expand(false);pin(false)}}><BookOpen/>{t('Tổng hợp','Briefing')}</button>
  <button id="cross" className="tab" aria-current={mode==='cross'} onClick={()=>changeMode('cross')}><GitCompareArrows/>{t('Đối chiếu','Compare')}</button>
  <button id="analytics" className="tab" aria-current={analytics} onClick={()=>changeMode('analysis')}><BarChart3/>{t('Phân tích','Analytics')}</button>
+ <button id="gnoc" className="tab" aria-current={globalMode} onClick={()=>changeMode('gnoc')}><Globe2/>GNOC</button>
  <button id="proofs" className="tab" onClick={()=>popup('proofs')}><ShieldCheck/>{t('Chứng từ','Proofs')}{info.submitted>0&&<b>{info.submitted}</b>}</button>
  <button className="gate push" onClick={()=>popup('handoff')}><span className={info.ack?'ok':!info.eligible_for_review?'warn':''}>{!info.current_policy?t('Hồ sơ cũ','Historical'):info.ack?t('Đã nhận','Accepted'):info.responsibility?t('Nhận có điều kiện','Conditional'):info.evidence_complete?(info.pending?t('Chờ quyết định','Pending review'):t('Đủ hồ sơ','Evidence complete')):t('Thiếu chứng cứ','Evidence gap')}</span> · {info.pending} {t('chờ quyết định','pending')}</button>
  <button className="outline" id="handoff" onClick={()=>popup('handoff')}><ArrowRightLeft/>{info.ack?t('Đã nhận','Received'):t('Bàn giao ca','Hand over')}</button>
  {!brief&&<button className="tool" id="stream" aria-pressed={stream} title={t('Bản ghi','Records')} onClick={()=>toggleStream(!stream)}><PanelRight/></button>}
  </div>}
- {analytics?<Analysis t={t} en={en} readOnly={readOnly} visit={async id=>{view('room');await init(id)}}/>:mode==='cross'?<Comparison key={sid} {...props} info={info} items={page.items} current={selected} visit={visit}/>:brief?<Brief info={info} {...props} fail={fail} review={()=>popup('handoff')} jump={r=>{query('');find('');filter('');skip(r.offset);select(r.id);openMobile(true);view('room');refresh(v=>v+1)}}/>:
+ {globalMode?<React.Suspense fallback={<div className="blank">…</div>}><Operations {...props} info={info} me={me} screen={mode} show={changeMode} visit={visit} team={()=>popup('team')} demo={async()=>{await init((await api('demo/triage',{})).id);view('triage')}}/></React.Suspense>:analytics?<Analysis t={t} en={en} readOnly={readOnly} visit={async id=>{view('room');await init(id)}}/>:mode==='cross'?<Comparison key={sid} {...props} info={info} items={page.items} current={selected} visit={visit}/>:brief?<Brief info={info} {...props} fail={fail} review={()=>popup('handoff')} jump={r=>{query('');find('');filter('');skip(r.offset);select(r.id);openMobile(true);view('room');refresh(v=>v+1)}}/>:
  <div className="desk"><div className="sheet" ref={sheet} tabIndex={-1}>
  {!reviewing&&<button className="link mobileBack" onClick={back}><ArrowLeft/>{t('Danh sách','Queue')}</button>}
  {cur?<Evidence readOnly={readOnly} visit={visit} key={sid+':'+selected} {...props} d={cur} info={info} replay={replay} seek={seek} open={popup} decide={showPanel} show={panel} canBack={!!previous&&previous!==cur.id&&page.items.some(x=>x.id===previous)} back={()=>{select(previous);remember(cur.id)}} after={!!cur.decision&&info.pending>0&&!info.child&&!info.ack} jump={jump} group={()=>action(async()=>{await api(sid+'/group',{eid:cur.id,split:!cur.split});refresh(n=>n+1)})}/>:<div className="blank">{selected||busy?t('Đang tải…','Loading…'):t('Chưa chọn hồ sơ','No selection')}</div>}</div>
@@ -206,6 +209,7 @@ function App(){
  {modal==='commands'&&<Palette {...props} open={popup} change={changeMode} items={page?.items||[]} visit={visit}/>}
  {modal==='proofs'&&info&&<ProofDesk {...props} d={cur||null} info={info} me={me} refresh={()=>refresh(v=>v+1)} visit={visit}/>}
  {modal==='actions'&&<>
+ <button className="choice" onClick={()=>changeMode('gnoc')}><Globe2/>GNOC · {t('Lịch trực và chuyển ca','Duty and exchange')}</button>
  <button className="choice" onClick={()=>changeMode('analysis')}><BarChart3/>{t('Phân tích & đo thử','Analytics & pilot')}</button>
  <button className="choice" onClick={()=>popup('commands')}><Command/>{captions.commands}<kbd className="push">Ctrl Shift P</kbd></button>
  <button className="choice" onClick={()=>popup('team')}><Users/>{captions.team}</button>

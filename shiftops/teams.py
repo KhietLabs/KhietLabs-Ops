@@ -231,12 +231,14 @@ class Scoped:
 def access(role,method,path):
     if role=='admin':return True
     if path in ('/api/team/logout','/api/team/password','/api/team/factor','/api/team/seed'):return True
-    if path.startswith('/api/team/'):return path=='/api/team/activity' and role=='lead'
+    if path.startswith('/api/team/'):
+        return role=='lead' and path in ('/api/team/activity','/api/team/relay','/api/team/offer','/api/team/receive','/api/team/confirm','/api/team/repeat')
+    if path=='/api/rota':return role=='lead'
     if method=='GET':return '/export/' not in path or role=='lead'
     if path.startswith('/api/demo/'):return role!='viewer'
-    if path in ('/api/archive/analyze','/api/pilot'):return True
+    if path in ('/api/archive/analyze','/api/pilot','/api/tickets/analyze'):return True
     if path in ('/api/import','/api/archive/open','/api/import/inspect'):return role in ('operator','lead')
     if not re.fullmatch(r'/api/[0-9]+/[a-z]+',path):return False
     action=path.rsplit('/',1)[1]
     return ((action in ('save','group','draft','submit') and role in ('operator','lead')) or
-            (action in ('accept','assume','next','review') and role=='lead'))
+            (action in ('accept','assume','next','review','triage') and role=='lead'))
