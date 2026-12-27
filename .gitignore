@@ -42,6 +42,7 @@
 !/ui/public/
 !/ui/public/*.html
 !/ui/public/pilot.csv
+!/ui/public/cases.json
 !/ui/public/*.png
 !/ui/public/*.svg
 !/ui/public/*.css

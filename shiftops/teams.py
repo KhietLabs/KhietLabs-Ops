@@ -78,6 +78,19 @@ class Vault(Store):
             self.guard.close()
             raise
 
+    def sensitive_mfa(self):
+        with self.lock:
+            if not self.conn.execute("SELECT 1 FROM sqlite_master WHERE name='controls'").fetchone():return False
+            row=self.conn.execute('SELECT enabled FROM controls ORDER BY rev DESC LIMIT 1').fetchone()
+            return bool(row and row[0])
+
+    def secure(self,enabled):
+        check(viewer.get() and viewer.get().get('mfa') and viewer.get()['role']=='admin','otp_required')
+        with self.session(True) as db:
+            db.execute('CREATE TABLE IF NOT EXISTS controls(rev INTEGER PRIMARY KEY,enabled INTEGER,stamp TEXT)')
+            db.execute('INSERT INTO controls(enabled,stamp) VALUES(?,?)',(enabled,now()))
+        return dict(enabled=enabled)
+
     def persist(self):
         data=encode_database(self.conn.serialize())
         tmp=self.path.with_suffix('.saving')
@@ -233,7 +246,8 @@ def access(role,method,path):
     if path in ('/api/team/logout','/api/team/password','/api/team/factor','/api/team/seed'):return True
     if path.startswith('/api/team/'):
         return role=='lead' and path in ('/api/team/activity','/api/team/relay','/api/team/offer','/api/team/receive','/api/team/confirm','/api/team/repeat')
-    if path=='/api/rota':return role=='lead'
+    if path in ('/api/cases/inspect','/api/cases/register'):return role in ('operator','lead')
+    if path in ('/api/rota','/api/exceptions','/api/cases/decide'):return role=='lead'
     if method=='GET':return '/export/' not in path or role=='lead'
     if path.startswith('/api/demo/'):return role!='viewer'
     if path in ('/api/archive/analyze','/api/pilot','/api/tickets/analyze'):return True

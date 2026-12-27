@@ -3,6 +3,10 @@ from .policy import VERSION
 
 
 def gaps(event, active, facts, flags, needs, proof):
+    if not facts:
+        # With no journal the only generated gate for active work is classification.
+        if not flags or all(i['reason'] not in ('notice_overdue','carry_missing') for i in flags):
+            return ['classification'] if active or event and not event['closed'] else []
     out=[]
     active_work=bool(active or event and not event['closed'])
     category=facts.get('kind')

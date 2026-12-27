@@ -56,16 +56,25 @@ def replay(stream):
     totals=collections.Counter()
     anchors=[]
     order=0
+    status=collections.Counter()
+    urgent=0
     while start<=last:
         edge=start+timedelta(hours=8)
         end=min(last,edge)
         new=updates=0
+        # Touch only rows changed this period. Freeze prior membership before applying updates.
+        before={}
         moved=set()
         opened_again=set()
         while order<len(events) and events[order][0]<=end:
             ev=events[order]
             order+=1
             stamp,rev,_,key,state,group,owner,priority,hops,opens=ev
+            if key not in before:
+                old=before[key]=active.get(key)
+                if old:
+                    status[old]-=1
+                    urgent-=int(prior[key][7] in ('1','2'))
             if key in prior and prior[key][:2]==ev[:2]:
                 if prior[key][4:]!=ev[4:]:
                     ambiguous+=1
@@ -89,10 +98,20 @@ def replay(stream):
             else:
                 active[key]=('unassigned' if not owner else 'assigned') if state in ('Active','New') or state.startswith('Awaiting ') else 'uncertain'
             totals[state]+=1
-        status=collections.Counter(active.values())
+        exited=assigned=0
+        for key,old in before.items():
+            current=active.get(key)
+            if current:
+                status[current]+=1
+                urgent+=int(prior[key][7] in ('1','2'))
+            elif old:exited+=1
+            if old=='unassigned' and current=='assigned':assigned+=1
+        if anchors and edge<=last:
+            prev=anchors[-1]
+            prev['after8']=dict(still=prev['work']-exited,out=exited,gained=assigned)
         anchors.append(dict(time=end.strftime('%Y-%m-%dT%H:%M'),complete=edge<=last,first=new,updates=updates,
                     work=len(active),unowned=status['unassigned'],uncertain=status['uncertain'],changed=len(moved),
-                    urgent=sum(prior[k][7] in ('1','2') for k in active)))
+                    urgent=urgent))
         if end==last:break
         start=edge
     return dict(rows=len(events),tickets=len(seen),rerouted=len(routed),reopened=len(reopened),

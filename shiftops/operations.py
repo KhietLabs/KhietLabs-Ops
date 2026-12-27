@@ -41,10 +41,12 @@ def save_roster(store,rows,version):
     with store.session(True) as db:
         db.execute('CREATE TABLE IF NOT EXISTS rota(version INTEGER PRIMARY KEY,body TEXT,stamp TEXT)')
         check(roster(db)[0]==version,'conflict')
+        from .overrides import load
+        check({r['site'] for r in load(db)[1]}<={r['site'].upper() for r in rows},'override_site')
         db.execute('INSERT INTO rota VALUES(?,?,?)',(version+1,dump(rows),now()))
     return dict(version=version+1)
 
-def coverage(rows,at):
+def coverage(rows,at,exceptions=()):
     base=instant(at).replace(second=0,microsecond=0)
     check(1901<=base.year<=9998,'schedule_time')
     origin=base-timedelta(hours=6)
@@ -60,13 +62,20 @@ def coverage(rows,at):
     result=[]
     for row,(site,(zone,left,right)) in zip(rows,zones(rows).items()):
         flags=[]
+        changes={}
+        for entry in exceptions:
+            if entry['site']!=site:continue
+            begin=max(0,int((instant(entry['start'])-origin).total_seconds()//60))
+            end=min(1440,int((instant(entry['stop'])-origin).total_seconds()//60))
+            changes.update(dict.fromkeys(range(begin,end),entry['kind']=='on'))
         for i,stamp in enumerate(minutes):
             local=stamp.astimezone(zone)
             m=local.hour*60+local.minute
             duty=(left<=m<right) if left<right else (m>=left or m<right)
+            duty=changes.get(i,duty)
             flags.append(duty)
             active[i]+=int(duty)
-        result.append(dict(**row,local=base.astimezone(zone).isoformat(),spans=list(ranges(flags)),on=flags[360]))
+        result.append(dict(**row,local=base.astimezone(zone).isoformat(),spans=list(ranges(flags)),adjusted=bool(changes),on=flags[360]))
     return dict(at=base.isoformat(),origin=origin.isoformat(),sites=result,on=active[360],
                 overlap=sum(n>=2 for n in active),uncovered=active.count(0),
                 gaps=list(ranges([not n for n in active])),shared=list(ranges([n>=2 for n in active])))

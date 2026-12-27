@@ -105,7 +105,7 @@ if __name__=='__main__':
         b=browser(pw)
         p2=False
         for historical in ([False,True] if os.environ.get('KL_RUN')=='2' else [True,False]):
-            tag='P5' if historical else 'P6'
+            tag='P6' if historical else 'P7'
             if len(sys.argv)>1 and tag not in sys.argv:continue
             proc,u,_=start(s/('paired'+str(time.time_ns())+'.db'),cwd=Path(os.environ['KL_BASE']) if historical else p)
             page=b.new_page(viewport=dict(width=1366,height=768))

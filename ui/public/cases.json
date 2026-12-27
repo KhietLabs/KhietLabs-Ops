@@ -1,0 +1,158 @@
+{
+  "org": "lab",
+  "at": "2026-12-24T14:00:00Z",
+  "cases": [
+    {
+      "id": "SOC-418",
+      "site": "HAN",
+      "cve": "CVE-2026-125615",
+      "due": "2026-12-24T12:35:00Z"
+    },
+    {
+      "id": "SOC-419",
+      "site": "TYO",
+      "cve": "CVE-2026-145459",
+      "due": "2026-12-24T13:08:00Z"
+    },
+    {
+      "id": "SOC-420",
+      "site": "LON",
+      "cve": "CVE-2026-900002",
+      "due": "2026-12-24T13:42:00Z"
+    },
+    {
+      "id": "SOC-421",
+      "site": "NYC",
+      "cve": "CVE-2026-156442",
+      "due": "2026-12-24T14:15:00Z"
+    },
+    {
+      "id": "SOC-422",
+      "site": "HAN",
+      "cve": "CVE-2026-152070",
+      "due": "2026-12-24T14:44:00Z"
+    },
+    {
+      "id": "SOC-423",
+      "site": "LON",
+      "cve": "CVE-2026-900005",
+      "due": "2026-12-24T15:45:00Z"
+    },
+    {
+      "id": "SOC-424",
+      "site": "TYO",
+      "cve": "CVE-2026-138442",
+      "due": "2026-12-24T16:35:00Z"
+    },
+    {
+      "id": "SOC-425",
+      "site": "NYC",
+      "cve": "CVE-2026-900007",
+      "due": "2026-12-24T17:56:00Z"
+    },
+    {
+      "id": "SOC-426",
+      "site": "HAN",
+      "cve": "CVE-2026-155112",
+      "due": "2026-12-24T22:10:00Z"
+    },
+    {
+      "id": "SOC-427",
+      "site": "TYO",
+      "cve": "CVE-2026-900009",
+      "due": "2026-12-25T00:10:00Z"
+    }
+  ],
+  "tickets": [
+    {
+      "id": "IT-3024",
+      "case": "SOC-418",
+      "owner": "desk-han",
+      "state": "open",
+      "assigned": "2026-12-24T12:00:00Z"
+    },
+    {
+      "id": "IT-3026",
+      "case": "SOC-420",
+      "owner": "",
+      "state": "open",
+      "assigned": "2026-12-24T12:00:00Z"
+    },
+    {
+      "id": "IT-3027",
+      "case": "SOC-421",
+      "owner": "desk-nyc",
+      "state": "closed",
+      "assigned": "2026-12-24T12:00:00Z"
+    },
+    {
+      "id": "IT-3028",
+      "case": "SOC-422",
+      "owner": "desk-han",
+      "state": "open",
+      "assigned": "2026-12-24T12:00:00Z"
+    },
+    {
+      "id": "IT-3029",
+      "case": "SOC-423",
+      "owner": "desk-lon",
+      "state": "open",
+      "assigned": "2026-12-24T12:00:00Z"
+    },
+    {
+      "id": "IT-3030",
+      "case": "SOC-424",
+      "owner": "desk-tyo",
+      "state": "open",
+      "assigned": "2026-12-24T12:00:00Z"
+    },
+    {
+      "id": "IT-3031",
+      "case": "SOC-425",
+      "owner": "desk-nyc",
+      "state": "open",
+      "assigned": "2026-12-24T12:00:00Z"
+    },
+    {
+      "id": "IT-3032",
+      "case": "SOC-426",
+      "owner": "desk-han",
+      "state": "open",
+      "assigned": "2026-12-24T12:00:00Z"
+    },
+    {
+      "id": "IT-3033",
+      "case": "SOC-427",
+      "owner": "desk-tyo",
+      "state": "open",
+      "assigned": "2026-12-24T12:00:00Z"
+    }
+  ],
+  "receipts": [
+    {
+      "ticket": "IT-3024",
+      "by": "desk-tyo",
+      "at": "2026-12-24T12:27:00Z"
+    },
+    {
+      "ticket": "IT-3030",
+      "by": "desk-tyo",
+      "at": "2026-12-24T12:27:00Z"
+    },
+    {
+      "ticket": "IT-3031",
+      "by": "desk-nyc",
+      "at": "2026-12-24T12:27:00Z"
+    },
+    {
+      "ticket": "IT-3032",
+      "by": "desk-han",
+      "at": "2026-12-24T12:27:00Z"
+    },
+    {
+      "ticket": "IT-3033",
+      "by": "desk-tyo",
+      "at": "2026-12-24T12:27:00Z"
+    }
+  ]
+}

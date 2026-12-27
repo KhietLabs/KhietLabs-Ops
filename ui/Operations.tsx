@@ -2,6 +2,9 @@ import React,{useState,useEffect} from 'react'
 import {Globe2,ChevronLeft,ChevronRight,Clock3,Sun,Moon,RotateCcw,ArrowRight,ArrowUpRight,Signal,SlidersHorizontal,Plus,Trash2,Check,MapPin,ArrowRightLeft,ShieldCheck,Database,FileInput,Network,Download,CalendarDays,Info,Upload} from 'lucide-react'
 import {Any,api,clock,readPart} from './types'
 import {Dialog} from './Forms'
+import {Cases} from './Cases'
+import {Adjust,Week} from './Continuity'
+import './p7.css'
 import {Relay} from './Relay'
 type Text=(vi:string,en:string)=>string
 type Props={t:Text,info:Any,me?:Any,label:(x:string)=>string,visit:(key:string)=>void,demo:()=>Promise<void>,team:()=>void,screen:string,show:(s:string)=>void}
@@ -12,12 +15,13 @@ function Metrics({rows}:{rows:any[][]}){
  return <div className="opsNumbers">{rows.map(([name,val,hint])=><div key={name}><span>{name}</span><strong>{val}</strong><small>{hint}</small></div>)}</div>
 }
 function Rota({t,info,me,show}:Props){
+ const [weekly,week]=useState(false),[adjust,adjusting]=useState(false)
  const [data,set]=useState<Any>(),[delta,shift]=useState(0),[live,toggle]=useState(false),[tick,reload]=useState(0)
  const [error,fail]=useState(''),[draft,edit]=useState<Any[]>(),[saving,save]=useState(false)
  useEffect(()=>{if(!live)return;const id=setInterval(()=>reload(n=>n+1),60000);return()=>clearInterval(id)},[live])
  useEffect(()=>{let keep=true;fail('')
- api(info.id+'/rota?delta='+delta+'&live='+live).then(res=>{if(keep)set(res)}).catch(e=>{if(keep)fail(e.message)})
- return()=>{keep=false}},[info.id,delta,live,tick])
+ api(info.id+'/rota?delta='+delta+'&live='+live+'&week='+weekly).then(res=>{if(keep)set(res)}).catch(e=>{if(keep)fail(e.message)})
+ return()=>{keep=false}},[info.id,delta,live,tick,weekly])
  const patch=(i:number,k:string,v:string)=>edit(draft!.map((r,j)=>i===j?{...r,[k]:v}:r))
  const savePlan=async()=>{save(true)
  try{await api('rota',{sites:draft,version:data!.version});edit(undefined);reload(x=>x+1)}
@@ -32,37 +36,43 @@ function Rota({t,info,me,show}:Props){
  <div className="opsTitle"><div><h1>{t('Điều phối liên vùng','Regional coverage')}</h1>
  <div className="opsMeta"><CalendarDays/>{fmt(data.at)} UTC · {live?t('Theo giờ máy','System time'):t('Theo giờ chốt','At shift cutoff')} {delta!==0&&' · '+(delta>0?'+':'−')+min(Math.abs(delta))}</div></div>
  <div className="opsToolbar"><div className="switch5"><button aria-pressed={!live} onClick={()=>{toggle(false);shift(0)}}>{t('Mốc chốt','Cutoff')}</button><button aria-pressed={live} onClick={()=>{toggle(true);shift(0)}}>{t('Hiện tại','Now')}</button></div>
- {(!me||['admin','lead'].includes(me.role))&&<button id="plan" className="outline" onClick={()=>edit(data.sites.map(({site,start,stop,zone}:Any)=>({site,start,stop,zone})))}><SlidersHorizontal/>{t('Chỉnh lịch','Edit schedule')}</button>}</div></div>
+ <button className="outline" id="week7" aria-pressed={weekly} onClick={()=>{if(!weekly)shift(0);week(!weekly)}}><CalendarDays/>{weekly?t('24 giờ','24 hours'):t('7 ngày','7 days')}</button>
+ {(!me||['admin','lead'].includes(me.role))&&<><button className="outline" id="adjust7" onClick={()=>adjusting(true)}><Clock3/>{t('Đổi ca','Override')}{data.exceptions.length?' · '+data.exceptions.length:''}</button><button id="plan" className="outline" onClick={()=>edit(data.sites.map(({site,start,stop,zone}:Any)=>({site,start,stop,zone})))}><SlidersHorizontal/>{t('Chỉnh lịch','Edit schedule')}</button></>}</div></div>
  {error&&!draft&&<p role="alert">{error}</p>}
- <Metrics rows={[
+ {weekly&&data.week.length>0?<Metrics rows={[
+ [t('Trạm tham gia','Sites'),data.sites.length,t('Lịch theo UTC','UTC schedule')],
+ [t('Ngày thiếu kíp','Days with gaps'),data.week.filter((d:Any)=>d.uncovered).length+' / 7',t('Có ít nhất một khoảng trống','At least one uncovered minute')],
+ [t('Giờ giao nhau','Overlap'),min(data.week.reduce((n:number,d:Any)=>n+d.overlap,0)),t('Trong 7 ngày','Over 7 days')],
+ [t('Giờ trống','Uncovered'),min(data.week.reduce((n:number,d:Any)=>n+d.uncovered,0)),t('Trong 7 ngày','Over 7 days')]]}/>:<Metrics rows={[
  [t('Đang trong ca','On duty'),online.length+' / '+data.sites.length,online.map((r:Any)=>r.site).join(' · ')||t('Không có kíp','No coverage')],
  [t('Bắt đầu tiếp theo','Next shift'),next?next[0]:'—',next?fmt(local(next[1]))+' UTC':'—'],
  [t('Giờ giao nhau','Overlapping shifts'),min(data.overlap),t('Ít nhất hai kíp','At least two teams')],
- [t('Chưa có kíp trực','Uncovered'),<span className={data.uncovered?'warn':'ok'}>{min(data.uncovered)}</span>,t('Trong 24 giờ hiển thị','Over the visible 24 hours')]]}/>
- <section className="scheduleBox">
+ [t('Chưa có kíp trực','Uncovered'),<span className={data.uncovered?'warn':'ok'}>{min(data.uncovered)}</span>,t('Trong 24 giờ hiển thị','Over the visible 24 hours')]]}/>}
+ {adjust&&<Adjust data={data} t={t} close={()=>{adjusting(false);reload(x=>x+1)}}/>}
+ {weekly?<Week data={data} t={t} jump={minutes=>{shift(Math.min(10080,Math.max(-10080,delta+minutes)));week(false)}}/>:<section className="scheduleBox">
  <div className="schedHead"><h2>{t('Lịch trực 24 giờ','24-hour roster')}</h2><div className="stepper">
- <button className="tool" disabled={delta<=-10080} onClick={()=>shift(delta-60)} aria-label="−1h"><ChevronLeft/></button>
+ <button className="tool" disabled={delta<=-10080} onClick={()=>shift(Math.max(-10080,delta-60))} aria-label="−1h"><ChevronLeft/></button>
  <button className="link" onClick={()=>shift(0)}><RotateCcw/>{t('Đặt lại','Reset')}</button>
- <button className="tool" disabled={delta>=10080} onClick={()=>shift(delta+60)} aria-label="+1h"><ChevronRight/></button></div></div>
+ <button className="tool" disabled={delta>=10080} onClick={()=>shift(Math.min(10080,delta+60))} aria-label="+1h"><ChevronRight/></button></div></div>
  <div className="schedule">
  <div className="schedRow axis"><small>{t('ĐỊA ĐIỂM · GIỜ ĐỊA PHƯƠNG','SITE · LOCAL TIME')}</small><div className="zoneTrack">{Array.from({length:9},(_,i)=><button key={i} onClick={()=>shift(Math.min(10080,Math.max(-10080,delta+i*180-360)))} className={i===2?'axisNow':''} style={{left:size(i*180)}}>{local(i*180).slice(11,16)}</button>)}</div><small>UTC</small></div>
  {data.sites.map((r:Any,i:number)=><div key={r.site} className={'schedRow '+colors[i%4]}>
- <div className="city"><span className="siteSymbol">{Number(r.local.slice(11,13))>=6&&Number(r.local.slice(11,13))<18?<Sun/>:<Moon/>}</span><div><b>{r.site}</b><small>{r.zone==='Asia/Ho_Chi_Minh'?t('Việt Nam','Vietnam'):r.zone.split('/').at(-1).replaceAll('_',' ')}</small></div><div className="cityClock"><b>{r.local.slice(11,16)}</b><small>{r.local.slice(8,10)}/{r.local.slice(5,7)}</small></div></div>
+ <div className="city"><span className="siteSymbol">{Number(r.local.slice(11,13))>=6&&Number(r.local.slice(11,13))<18?<Sun/>:<Moon/>}</span><div><b>{r.site}{r.adjusted?' *':''}</b><small>{r.zone==='Asia/Ho_Chi_Minh'?t('Việt Nam','Vietnam'):r.zone.split('/').at(-1).replaceAll('_',' ')}</small></div><div className="cityClock"><b>{r.local.slice(11,16)}</b><small>{r.local.slice(8,10)}/{r.local.slice(5,7)}</small></div></div>
  <div className="zoneTrack" aria-label={r.zone+' '+r.start+' – '+r.stop} title={r.zone+' · '+r.start+' – '+r.stop}>
  {data.gaps.map(([x,y]:number[])=><i key={x} className="slotGap" style={{left:size(x),width:size(y-x)}}/>)}
- {r.spans.map(([x,y]:number[])=><i className={'slot '+(r.on?'active':'')} key={x} style={{left:size(x),width:size(y-x)}}>{y-x>300?<span>{r.start+' – '+r.stop}</span>:''}</i>)}
+ {r.spans.map(([x,y]:number[])=><i className={'slot '+(r.on?'active':'')} key={x} style={{left:size(x),width:size(y-x)}}>{y-x>300?<span>{r.adjusted?t('Đã điều chỉnh','Adjusted'):r.start+' – '+r.stop}</span>:''}</i>)}
  <i className="zoneMark"/></div>
  <div className={'siteFlag '+(r.on?'ok':'muted')}><i/>{r.on?t('Trong ca','On duty'):t('Ngoài ca','Off duty')}</div></div>)}
  <div className="schedRow overlap"><span>{t('Giao ca','Overlap')}</span><div className="zoneTrack">{data.shared.map(([x,y]:number[])=><i key={x} className="slot" style={{left:size(x),width:size(y-x)}} title={fmt(local(x))+' – '+fmt(local(y))+' UTC'}/>)}<i className="zoneMark"/></div><small>≥ 2</small></div>
  </div>
- <div className="rosterNote"><Clock3/>{data.version===0?t('Lịch mẫu','Sample schedule'):t('Lịch nội bộ','Saved plan')} · {t('Giờ trên dải màu là giờ địa phương. Trục chung dùng UTC.','Colored labels use local hours. The shared axis uses UTC.')} {data.gaps.length>0&&<b className="warn">{t('Khoảng trống','Gap')} {data.gaps.map(([a,b]:number[])=>fmt(local(a))+' – '+fmt(local(b))).join(', ')} UTC</b>}</div>
- </section>
+ <div className="rosterNote"><Clock3/>{data.exceptions.length>0&&t('* Có điều chỉnh · ','* Includes overrides · ')}{data.version===0?t('Lịch mẫu','Sample schedule'):t('Lịch nội bộ','Saved plan')} · {t('Giờ trên dải màu là giờ địa phương. Trục chung dùng UTC.','Colored labels use local hours. The shared axis uses UTC.')} {data.gaps.length>0&&<b className="warn">{t('Khoảng trống','Gap')} {data.gaps.map(([a,b]:number[])=>fmt(local(a))+' – '+fmt(local(b))).join(', ')} UTC</b>}</div>
+ </section>}
  <div className="opsBottom"><div><span className="muted">{t('Ca đang xem','Current shift')}</span><b>{info.name} · {clock(info.cutoff)} ICT</b></div><div><span className="muted">{t('Việc chưa quyết định','Undecided')}</span><b>{info.pending}</b></div><div><span className="muted">{t('Thiếu chứng cứ','Gaps')}</span><b>{info.gap_ids}</b></div>
  <button className="primary" onClick={()=>show('relay')}><ArrowRightLeft/>{t('Chuyển bản tin','Transfer briefing')}</button></div>
  {draft&&<Dialog title={t('Lịch trực hằng ngày','Daily coverage')} close={()=>{edit(undefined);fail('');reload(n=>n+1)}}>
  <p>{t('Mỗi dòng là một kíp. Dùng tên múi giờ IANA và giờ địa phương. Giờ kết thúc nhỏ hơn giờ bắt đầu nghĩa là qua đêm.','Use IANA time zones and local hours. Earlier end times indicate overnight shifts.')}</p>
  <div className="editRows">{draft.map((r,i)=><div key={i}>{['site','zone','start','stop'].map((k,j)=><label key={k}>{[t('Mã','Site'),t('Múi giờ','Time zone'),t('Vào','Start'),t('Ra','End')][j]}<input type={j<2?'text':'time'} value={r[k]} maxLength={j===0?14:72} onChange={e=>patch(i,k,e.target.value)}/></label>)}<button disabled={draft.length===1} className="tool" onClick={()=>edit(draft.filter((_,j)=>j!==i))} aria-label={t('Bỏ kíp','Remove shift')}><Trash2/></button></div>)}</div>
- {error&&<p className="error" role="alert">{error==='conflict'?t('Lịch đã thay đổi. Đóng và mở lại để cập nhật.','Schedule changed. Close and reopen to refresh.'):t('Kiểm tra mã kíp, múi giờ và giờ trực.','Check site codes, zones and hours.')} · {error}</p>}
+ {error&&<p className="error" role="alert">{error==='conflict'?t('Lịch đã thay đổi. Đóng và mở lại để cập nhật.','Schedule changed. Close and reopen to refresh.'):error==='override_site'?t('Hủy điều chỉnh trước khi bỏ kíp.','Undo overrides before removing a site.'):t('Kiểm tra mã kíp, múi giờ và giờ trực.','Check site codes, zones and hours.')} · {error}</p>}
  <div className="line"><button className="outline" disabled={draft.length>=16} onClick={()=>edit([...draft,{site:'',zone:'Asia/Tokyo',start:'09:00',stop:'17:00'}])}><Plus/>{t('Thêm kíp','Add shift')}</button><button className="push primary" id="saveRoster" onClick={savePlan} disabled={saving}><Check/>{t('Lưu lịch','Save schedule')}</button></div>
  </Dialog>}
  </>
@@ -99,6 +109,10 @@ function Workload({t}:Props){
  <section className="scheduleBox workCut"><div className="schedHead"><h2>{fmt(current.time)} · {current.time.slice(0,4)}</h2><button className="tool" disabled={!selection} onClick={()=>pick(selection-1)} aria-label="−8h"><ChevronLeft/></button><button className="tool" disabled={selection===cuts.length-1} onClick={()=>pick(selection+1)} aria-label="+8h"><ChevronRight/></button></div>
  <small>{t('Giờ nguồn · Chưa rõ múi giờ','Source time · Zone unknown')} {!current.complete&&t('· Mốc lẻ','· Partial')}</small>
  {Object.entries({work:t('Chưa xử lý xong','Unresolved'),unowned:t('Chưa rõ người nhận','Owner unknown'),urgent:t('Ưu tiên 1–2','Priority 1–2'),uncertain:t('Trạng thái chưa rõ','Unknown state'),changed:t('Đổi nhóm trong kỳ','Group changed'),first:t('Ghi nhận mới','Newly seen'),updates:t('Cập nhật trong kỳ','Updates')}).map(([k,v])=><p key={k}>{v}<b className={k===metric?'ok':''}>{num(current[k])}</b></p>)}</section></div>
+ {current.after8?<section className="outcome7"><div><h2>{t('Sau 8 giờ','Eight hours later')}</h2><small>{t('Cùng nhóm ticket tại hai mốc','Same cohort at two cutoffs')}</small></div>
+ <div><b>{num(current.after8.still)} / {num(current.work)}</b><small>{t('Vẫn tồn','Still open')}</small></div>
+ <div><b>{num(current.after8.out)}</b><small>{t('Ra khỏi tồn','No longer open')}</small></div>
+ <div><b>{num(current.after8.gained)} / {num(current.unowned)}</b><small>{t('Từ chưa rõ sang có người nhận, còn mở','Newly assigned, still open')}</small></div></section>:<p className="rosterNote">{t('Chưa đủ 8 giờ tiếp theo để đối chiếu.','Less than eight hours of follow-up.')}</p>}
  <p className="rosterNote"><Info/>{t('Mỗi 8 giờ, lấy trạng thái cuối đã biết. Loại các ticket đã giải quyết hoặc đã đóng. Quay về nhóm cũ cần đối chiếu thêm.','Every 8 hours, take the last known state. Resolved and closed records are excluded. Group returns require context.')}</p>
  {!user&&<small>Amaral, Fantinato & Peres · UCI Machine Learning Repository · DOI 10.24432/C57S4H · CC BY 4.0 · {t('Đã tổng hợp','Aggregated')}</small>}
  </>}
@@ -132,7 +146,7 @@ function Triage({info,t,me,visit,demo}:Props){
 export default function Operations(props:Props){
  const {t,show,screen}=props
  return <article className="analysis ops6"><div className="opsContent">
- <nav className="opsNav">{[['gnoc',t('Lịch trực','Roster')],['tickets',t('Ticket','Tickets')],['triage',t('Liên hệ SOC','SOC triage')],['relay',t('Chuyển ca','Exchange')]].map(([key,name],i)=>{const Icon=[Globe2,Database,Network,ArrowRightLeft][i];return <button key={key} id={'ops-'+key} aria-pressed={screen===key} onClick={()=>show(key)}><Icon/>{name}</button>})}</nav>
- {screen==='tickets'?<Workload {...props}/>:screen==='triage'?<Triage key={props.info.id} {...props}/>:screen==='relay'?<Relay {...props}/>:<Rota {...props}/>}
+ <nav className="opsNav">{[['gnoc',t('Lịch trực','Roster')],['tickets',t('Ticket','Tickets')],['triage',t('Liên hệ SOC','SOC triage')],['cases',t('Khắc phục SOC','Remediation')],['relay',t('Chuyển ca','Exchange')]].map(([key,name],i)=>{const Icon=[Globe2,Database,Network,ShieldCheck,ArrowRightLeft][i];return <button key={key} id={'ops-'+key} aria-pressed={screen===key} onClick={()=>show(key)}><Icon/>{name}</button>})}</nav>
+ {screen==='cases'?<Cases {...props}/>:screen==='tickets'?<Workload {...props}/>:screen==='triage'?<Triage key={props.info.id} {...props}/>:screen==='relay'?<Relay {...props}/>:<Rota {...props}/>}
  </div></article>
 }

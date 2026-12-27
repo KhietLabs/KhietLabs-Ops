@@ -57,7 +57,7 @@ def validate(raw, scope, cut):
                 if field=='parent': check(value!=key,'parent_cycle')
     return facts
 
-def assess(key,event,active,group,register,f,cut,trusted):
+def assess(key,event,active,group,register,f,cut,trusted,parse_stamp=instant):
     findings=[]
     unknown=[]
     cleared=[]
@@ -141,5 +141,5 @@ def assess(key,event,active,group,register,f,cut,trusted):
             else:need('events')
         if not t['owner']:flag('missing_owner',ticket)
         if not t['next_check_utc']:flag('missing_next_check',ticket)
-        elif instant(t['next_check_utc'])<=cut:flag('check_due',ticket)
+        elif parse_stamp(t['next_check_utc'])<=cut:flag('check_due',ticket)
     return findings,unknown,cleared

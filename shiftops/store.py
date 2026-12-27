@@ -61,7 +61,9 @@ class Store:
         def records():
             for i,row in enumerate(rows):
                 row['alias']=f'R{i+1:05}'
-                terms=[*(row['facts'].get(k,'') for k in ('site','service_name','service','impact')),row['id'],row['alias'],*row['reasons'],*row['needs'],*row['proof']]
+                f=row['facts']
+                terms=[f.get('site',''),f.get('service_name',''),f.get('service',''),f.get('impact',''),
+                       row['id'],row['alias'],*row['reasons'],*row['needs'],*row['proof']]
                 for ticket in row['tickets']:terms.extend([ticket['owner'],ticket['ticket_id']])
                 yield (sid,row['id'],i,row['status'],' '.join(terms).lower(),encode_item(row))
         with self.session(True) as db:
@@ -108,7 +110,7 @@ class Store:
             if q:
                 sql+=" AND (instr(i.query,?)>0 OR instr(lower(json_extract(d.payload,'$.owner')),?)>0)"
                 args.extend([q.lower(),q.lower()])
-            count=db.execute('SELECT count(*)'+sql,args).fetchone()[0]
+            count=sum(info['counts'].values()) if not state and not q else db.execute('SELECT count(*)'+sql,args).fetchone()[0]
             items=[]
             accepted={(r[0],r[1]) for r in attest.approvals(db,sid)}
             for x in db.execute('SELECT body,payload,revision'+sql+' ORDER BY i.pos LIMIT 40 OFFSET ?',args+[offset]):

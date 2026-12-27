@@ -1,4 +1,7 @@
 from .inputs import *
+from functools import lru_cache
+_EVENT_ID=re.compile(r'[1-9][0-9]*').fullmatch
+_RECOVERY_ID=re.compile(r'0|[1-9][0-9]*').fullmatch
 
 def events(text, adapter, page_rows=None, trace=None):
     raw = parse_json(text)
@@ -16,9 +19,9 @@ def events(text, adapter, page_rows=None, trace=None):
         check(isinstance(item, dict), "source_shape")
         if adapter == "zabbix":
             key = identifier(item.get("eventid"))
-            check(re.fullmatch(r"[1-9][0-9]*", key), "zabbix_eventid")
+            check(_EVENT_ID(key), "zabbix_eventid")
             state = identifier(item.get("r_eventid"))
-            check(re.fullmatch(r"0|[1-9][0-9]*", state), "zabbix_recovery")
+            check(_RECOVERY_ID(state), "zabbix_recovery")
             closed = state != "0"
         else:
             key = identifier(item.get("id"))
@@ -43,7 +46,8 @@ class Ticket:
     next_check: datetime | None
 
 
-def tickets(text, scope, page_rows=None, trace=None):
+def tickets(text, scope, page_rows=None, trace=None, *, trace_only=False, parse_stamp=None):
+    parse_stamp=parse_stamp or lru_cache(4096)(instant)
     rows = csv.reader(io.StringIO(text, newline=""), strict=True)
     check(next(rows, None) == COLUMNS, "csv_header")
     seen, out = set(), {}
@@ -60,10 +64,9 @@ def tickets(text, scope, page_rows=None, trace=None):
         seen.add(ticket)
         if trace is not None:
             trace.setdefault(event,[]).append(dict(zip(COLUMNS,row)))
-        out.setdefault(event, []).append(Ticket(ticket, state == "closed", bool(owner),
-                                               instant(due) if due else None))
+        next_check=parse_stamp(due) if due else None
+        if not trace_only:
+            out.setdefault(event, []).append(Ticket(ticket, state == "closed", bool(owner),next_check))
         if page_rows is not None:
             page_rows.append(("\t".join(row) + "\n").encode("ascii"))
     return out
-
-

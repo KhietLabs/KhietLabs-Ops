@@ -88,6 +88,24 @@ class Disable(Body):
 class Roster(Body):
     version:int
     sites:list[dict[str,str]]
+class Override(Body):
+    version:int
+    revision:int
+    site:str=''
+    start:str=''
+    stop:str=''
+    kind:str=''
+    cancel:int=0
+class Control(Body):
+    enabled:bool
+class Cases(Body):
+    data:str
+    feed:str|None=None
+    digest:str=''
+class CaseDecision(Body):
+    run:int
+    ref:str
+    action:Literal['escalate','verify','monitor']
 class ReviewLink(Body):
     left:str
     right:str
@@ -128,7 +146,7 @@ def make_app(path,host):
             if req.headers.get('origin')!='http://'+host or req.headers.get('x-shift')!='1':
                 return JSONResponse({'error':'origin'},403)
             size=req.headers.get('content-length','')
-            cap=90*1024*1024 if req.url.path in ('/api/import','/api/import/inspect','/api/archive/analyze','/api/archive/open','/api/pilot','/api/tickets/analyze') else 270000 if req.url.path=='/api/team/receive' else 16384
+            cap=90*1024*1024 if req.url.path in ('/api/import','/api/import/inspect','/api/archive/analyze','/api/archive/open','/api/pilot','/api/tickets/analyze') else 24*1024*1024 if req.url.path in ('/api/cases/inspect','/api/cases/register') else 270000 if req.url.path=='/api/team/receive' else 16384
             if not size.isdecimal() or len(size)>10 or int(size)>cap or req.headers.get('transfer-encoding'):
                 return JSONResponse({'error':'file_size'},413)
             if req.headers.get('content-type')!='application/json':
@@ -141,6 +159,10 @@ def make_app(path,host):
                 try:who=teams.get(token)
                 except Invalid:return JSONResponse({'error':'session_expired'},401)
                 if not access(who['role'],req.method,url):return JSONResponse({'error':'role'},403)
+                protected=(req.method!='GET' and url not in ('/api/team/logout','/api/team/password','/api/team/seed','/api/team/factor')
+                           or '/export/' in url or url in ('/api/team/backup','/api/team/audit','/api/team/seal','/api/team/repeat'))
+                if protected and not who.get('mfa') and await run_in_threadpool(teams.open[who['team']].sensitive_mfa):
+                    return JSONResponse({'error':'mfa_policy'},403)
             elif url.startswith('/api/team/'):
                 return JSONResponse({'error':'login'},401)
         parts=url.split('/')
@@ -265,9 +287,56 @@ def make_app(path,host):
         except (ValueError,TypeError,RecursionError,OverflowError,csv.Error,KeyError,AttributeError,IndexError):
             raise Invalid('format') from None
 
-    from . import operations,exchange,workload
+    from . import operations,exchange,workload,remediation,overrides,continuity
     from threading import BoundedSemaphore
     analysis_lock=BoundedSemaphore(1)
+    @app.get('/api/team/controls')
+    def controls():
+        return dict(enabled=store.sensitive_mfa())
+    @app.post('/api/team/controls')
+    def control(d:Control):
+        request_info.set(('mfa.enforced' if d.enabled else 'mfa.optional',None,None))
+        return store.secure(d.enabled)
+    @app.get('/api/team/seal')
+    def signed_log():
+        check(viewer.get().get('mfa'),'otp_required')
+        return continuity.seal(store)
+
+    @app.get('/api/cases')
+    def cases():
+        return remediation.inspect()
+    def parse_cases(d):
+        check(analysis_lock.acquire(False),'analysis_busy')
+        try:return checked(lambda:remediation.inspect(intake.decode(d.data),intake.decode(d.feed) if d.feed is not None else None))
+        finally:analysis_lock.release()
+    @app.post('/api/cases/inspect')
+    def examine(d:Cases):return parse_cases(d)
+    @app.post('/api/cases/register')
+    def register(d:Cases):
+        who=viewer.get()
+        check(who,'team_required')
+        result=parse_cases(d)
+        check(result['digest']==d.digest,'conflict')
+        request_info.set(('cases.register',None,result['digest'][:16]))
+        return remediation.register(store,result,who)
+    @app.get('/api/cases/runs')
+    def runs():
+        check(viewer.get(),'team_required')
+        return remediation.ledger(store)
+    @app.get('/api/cases/runs/{run}')
+    def retrieve(run:int):
+        check(viewer.get(),'team_required')
+        return remediation.retrieve(store,run)
+    @app.post('/api/cases/decide')
+    def decide(d:CaseDecision):
+        who=viewer.get()
+        check(who,'team_required')
+        request_info.set(('cases.'+d.action,None,str(d.run)+'/'+d.ref))
+        return remediation.decide(store,d.run,d.ref,d.action,who['name'])
+    @app.post('/api/exceptions')
+    def exception(d:Override):
+        return overrides.save(store,actor=(viewer.get() or {}).get('name','demo'),**d.model_dump())
+
     @app.get('/api/tickets')
     def ticket_sample():
         return json.loads((Path(__file__).parent/'fixtures/workload.json').read_bytes())
@@ -286,15 +355,18 @@ def make_app(path,host):
         request_info.set(('pair.'+d.decision,sid,d.left))
         return operations.adjudicate(store,sid,d.left,d.right,d.decision,user['name'] if user else 'demo')
     @app.get('/api/{sid}/rota')
-    def roster(sid:int,delta:int=Query(0,ge=-10080,le=10080),live:bool=False):
+    def roster(sid:int,delta:int=Query(0,ge=-10080,le=10080),live:bool=False,week:bool=False):
         with store.session() as db:
             info=store.info(db,sid)
             version,rows=operations.roster(db)
+            revision,items=overrides.load(db)
         from datetime import datetime,timedelta,timezone
         from .inputs import instant
         at=datetime.now(timezone.utc) if live else instant(info['cutoff'])
         check(1902<=at.year<=9997,'schedule_time')
-        return dict(version=version,**operations.coverage(rows,(at+timedelta(minutes=delta)).isoformat()))
+        point=(at+timedelta(minutes=delta)).isoformat()
+        return dict(version=version,revision=revision,exceptions=items,week=overrides.week(rows,point,items) if week else [],
+                    **operations.coverage(rows,point,items))
     @app.post('/api/rota')
     def save_roster(d:Roster):
         return operations.save_roster(store,d.sites,d.version)

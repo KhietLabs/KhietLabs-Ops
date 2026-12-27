@@ -2,16 +2,20 @@
 from .policy import VERSION
 from .gate import gaps, status as gate_status
 from collections import Counter
-from datetime import datetime,timezone
+from functools import lru_cache
 import re
+from datetime import datetime,timezone
 from .inputs import read,check,identifier,instant,parse_json,Invalid,MAX_AGE_SECONDS,MAX_SKEW_SECONDS
 from .sources import events,tickets
 from .receipt import check_receipt
 from .rules import validate,assess
 
+_CANONICAL=re.compile("[1-9][0-9]*").fullmatch
+
 def review(source=None,register=None,receipt=None,context=None,*,adapter='zabbix',scope='lab',
            observed=None,ticket_time=None,event_source=None,ticket_source=None,filter_id=None,replay=None):
     cut=instant(replay) if replay else datetime.now(timezone.utc)
+    parse_stamp=lru_cache(4096)(instant)
     identifier(scope)
     for value in (event_source,ticket_source,filter_id):
         if value is not None:identifier(value)
@@ -32,7 +36,7 @@ def review(source=None,register=None,receipt=None,context=None,*,adapter='zabbix
         if side=='events':
             n=len(events(text,adapter,rows,trace))
         else:
-            tickets(text,scope,rows,groups)
+            tickets(text,scope,rows,groups,trace_only=True,parse_stamp=parse_stamp)
             n=sum(map(len,groups.values()))
         bounds[side]=n
         bounds[prefix+'_snapshot']=clock.isoformat()
@@ -75,7 +79,7 @@ def review(source=None,register=None,receipt=None,context=None,*,adapter='zabbix
     ambiguous=set()
     if adapter=='zabbix':
         for k in keys:
-            if not re.fullmatch('[1-9][0-9]*',k):
+            if not _CANONICAL(k):
                 ambiguous.add(k)
                 if k.isascii() and k.isdecimal() and k.lstrip('0') in keys:ambiguous.add(k.lstrip('0'))
     rows,findings,missing=[],[],[]
@@ -85,11 +89,11 @@ def review(source=None,register=None,receipt=None,context=None,*,adapter='zabbix
         group=groups.get(key,[])
         active=[t for t in group if t['state']=='open']
         f=facts.get(key,{})
-        flags,need,proof=assess(key,event,active,group,groups,f,cut,not errors)
+        flags,need,proof=assess(key,event,active,group,groups,f,cut,not errors,parse_stamp)
         if key in ambiguous:need.append('identity')
         if need:missing.append({'event':key,'needs':need})
         findings.extend({'event':key,**issue} for issue in flags)
-        reasons=list(dict.fromkeys(i['reason'] for i in flags))
+        reasons=([flags[0]['reason']] if flags else []) if len(flags)<2 else list(dict.fromkeys(i['reason'] for i in flags))
         lacks=gaps(event,active,f,flags,need,proof)
         if lacks:blocks.update(lacks)
         rows.append(dict(id=key,gaps=lacks,event=event,tickets=group,facts=f,issues=flags,reasons=reasons,

@@ -1,10 +1,12 @@
-# KhietLabs Ops · Shift Review P6
+# KhietLabs Ops · Shift Review P7
 
 Công cụ cục bộ giúp người trực kiểm tra ngoại lệ khi bàn giao. Đối chiếu sự kiện, ticket, biên nhận bản xuất và nhật ký bổ sung. Có hai vùng dữ liệu tách biệt. Khu mô phỏng mặc định dùng bí danh và SQLite thông thường. Kho nhóm Windows có tài khoản riêng, bốn vai trò, duyệt chứng từ hai người và bảo vệ tệp bằng DPAPI. Nguồn xuất vẫn do con người xác minh. Chưa được dùng cho ca sản xuất.
 
 ![Ca NOC mô phỏng](ui/public/preview.png)
 
-## [Hướng dẫn bản P6](docs/P6.md)
+## [Hướng dẫn bản P7](docs/P7.md)
+
+**Khắc phục SOC** đối chiếu hồ sơ đã có, ticket và xác nhận theo người nhận. Dữ liệu danh mục là tập trường tối thiểu từ CISA KEV ngày 23/12/2026 theo CC0. Ca minh họa dùng dữ liệu mô phỏng. **GNOC** bổ sung lịch bảy ngày, điều chỉnh một lần theo UTC và theo dõi cùng nhóm ticket sau tám giờ. Quản trị có thể yêu cầu MFA cho thao tác ghi và xuất nhật ký ký theo trạm. Xem [hướng dẫn nền P6](docs/P6.md) cho tệp chuyển ca.
 
 **GNOC** gồm lịch trực theo IANA, phân tích ticket, kiểm tra cặp đăng nhập và chuyển bản tin giữa kho nhóm bằng tệp mã hóa có chữ ký. Dữ liệu ticket kèm theo là số liệu tổng hợp từ UCI 498, Incident management process enriched event log, Amaral, Fantinato và Peres. DOI 10.24432/C57S4H. Giấy phép CC BY 4.0. Xem docs/P6.md để biết phương pháp và giới hạn.
 
