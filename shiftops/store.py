@@ -4,6 +4,8 @@ from datetime import datetime, timezone
 from contextlib import contextmanager
 from .inputs import check,identifier,instant
 from .core import review
+from .sequence import upgrade,stream_key,link,getdraft,series,peers
+from .policy import VERSION
 
 DDL="""
 CREATE TABLE IF NOT EXISTS shift(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, family TEXT, signature TEXT UNIQUE, meta TEXT, parent INTEGER UNIQUE, ack TEXT, created TEXT);
@@ -23,7 +25,9 @@ def database(path):
 class Store:
     def __init__(self,path):
         self.path=path
-        with self.session() as db:db.executescript(DDL)
+        db=database(path)
+        try:upgrade(path,db,DDL)
+        finally:db.close()
     @contextmanager
     def session(self,write=False):
         db=database(self.path)
@@ -35,31 +39,43 @@ class Store:
             db.rollback()
             raise
         finally: db.close()
-    def ingest(self,name,family,parts,config):
+    def ingest(self,name,family,parts,config,org="local",connector=None):
         identifier(name)
-        signature=hashlib.sha256(dump([family,config,[hashlib.sha256(x).hexdigest() if x is not None else None for x in parts]]).encode()).hexdigest()
+        identifier(org)
+        config=dict(config)
+        config.setdefault('adapter','zabbix')
+        stream=stream_key(org,family,config)
+        signature=hashlib.sha256(dump([VERSION,org,family,config,[hashlib.sha256(x).hexdigest() if x is not None else None for x in parts]]).encode()).hexdigest()
         with self.session() as db:
             row=db.execute('SELECT id FROM shift WHERE signature=?',(signature,)).fetchone()
             if row:return row[0]
         meta=review(*parts,**config)
+        if connector:meta['connector']=connector
         rows=meta.pop('rows')
         meta['unknown_count']=len(meta.pop('unresolved'))
         meta.pop('findings')
+        # Only signatures and commands need canonical key ordering.
+        encode_item=json.JSONEncoder(ensure_ascii=False,separators=(',',':')).encode
         def records():
             for i,row in enumerate(rows):
                 row['alias']=f'R{i+1:05}'
                 terms=[row['id'],row['alias'],*row['reasons'],*row['needs'],*row['proof']]
                 for ticket in row['tickets']:terms.extend([ticket['owner'],ticket['ticket_id']])
-                yield (sid,row['id'],i,row['status'],' '.join(terms).lower(),dump(row))
+                yield (sid,row['id'],i,row['status'],' '.join(terms).lower(),encode_item(row))
         with self.session(True) as db:
+            exists=db.execute('SELECT id FROM shift WHERE signature=?',(signature,)).fetchone()
+            if exists:return exists[0]
+            arrived=now()
+            link(db,meta,rows,stream,org,arrived)
             c=db.execute('INSERT OR IGNORE INTO shift(name,family,signature,meta,created) VALUES (?,?,?,?,?)',(name,family,signature,dump(meta),now()))
             if not c.rowcount:return db.execute('SELECT id FROM shift WHERE signature=?',(signature,)).fetchone()[0]
             sid=c.lastrowid
+            if stream:db.execute('INSERT INTO cut VALUES(?,?,?,?,?)',(sid,stream,meta['previous'],meta['cutoff'],arrived))
             db.executemany('INSERT INTO item VALUES(?,?,?,?,?,?)',records())
             return sid
     def list(self):
         with self.session() as db:
-            return [dict(x) for x in db.execute('SELECT id,name,family,parent,created FROM shift ORDER BY id DESC')]
+            return [dict(x) for x in db.execute("SELECT id,name,family,parent,created,json_extract(meta,'$.cutoff') AS cutoff,json_extract(meta,'$.org') AS org FROM shift ORDER BY id DESC")]
     def info(self,db,sid):
         shift=db.execute('SELECT * FROM shift WHERE id=?',(sid,)).fetchone()
         check(shift is not None,'shift_missing')
@@ -68,6 +84,8 @@ class Store:
         declared=db.execute("SELECT count(*) FROM item i JOIN decision d USING(sid,eid) WHERE sid=? AND state!='clear'",(sid,)).fetchone()[0]
         pending=counts.get('verify',0)+counts.get('action',0)-declared
         child=db.execute('SELECT id FROM shift WHERE parent=?',(sid,)).fetchone()
+        r.setdefault('policy','P1')
+        r.setdefault('arrived',shift['created'])
         return dict(r,id=sid,name=shift['name'],family=shift['family'],parent=shift['parent'],child=child[0] if child else None,
             ack=json.loads(shift['ack']) if shift['ack'] else None,pending=pending,counts=counts,
             can_confirm=bool(r['eligible_for_review'] and not pending and shift['parent'] and not shift['ack']))
@@ -90,15 +108,17 @@ class Store:
                 tickets=row.pop('tickets')
                 t=next((v for v in tickets if v['state']=='open'),tickets[0] if tickets else {})
                 row.update(ticket=t.get('ticket_id'),owner=t.get('owner'),due=t.get('next_check_utc'),saved=bool(x['revision']),ticket_count=len(tickets))
+                row['decision']=json.loads(x['payload']) if x['payload'] else None
+                if row['decision']:row['decision'].pop('note',None)
                 facts=row['facts']
-                row['facts']={k:facts[k] for k in ['notice_due','opened','kind','prior'] if k in facts}
+                row['facts']={k:facts[k] for k in ['notice_due','opened','kind','prior','service'] if k in facts}
                 row.pop('event')
                 row.pop('issues')
                 items.append(row)
             return dict(info=info,items=items,count=count)
     def detail(self,sid,eid,offset=0):
         with self.session() as db:
-            x=db.execute('SELECT body,payload,revision FROM item LEFT JOIN decision USING(sid,eid) WHERE sid=? AND eid=?',(sid,eid)).fetchone()
+            x=db.execute('SELECT body,payload,revision,pos FROM item LEFT JOIN decision USING(sid,eid) WHERE sid=? AND eid=?',(sid,eid)).fetchone()
             check(x is not None,'unknown_event')
             r=json.loads(x[0])
             count=len(r['tickets'])
@@ -108,8 +128,29 @@ class Store:
                 roles=r['facts']['roles']
                 r['facts']['roles']={t['ticket_id']:roles[t['ticket_id']] for t in r['tickets'] if t['ticket_id'] in roles}
             log=[dict(when=d[0],**json.loads(d[1])) for d in db.execute('SELECT stamp,payload FROM history WHERE sid=? AND eid=? ORDER BY id DESC LIMIT 50',(sid,eid))]
-            return dict(r,ticket_count=count,decision=json.loads(x[1]) if x[1] else None,revision=x[2] or 0,history=log)
-    def save(self,sid,eid,op,revision,payload):
+            links,split=peers(db,sid,eid,r['facts'])
+            return dict(r,page_offset=(x[3]//40)*40,draft=getdraft(db,sid,eid,x[2] or 0),series=series(db,sid,eid),peers=links,split=split,ticket_count=count,decision=json.loads(x[1]) if x[1] else None,revision=x[2] or 0,history=log)
+    def draft(self,sid,eid,revision,version,values):
+        with self.session(True) as db:
+            info=self.info(db,sid)
+            check(not info['child'] and not info['ack'],'locked')
+            row=db.execute('SELECT coalesce(revision,0) FROM item LEFT JOIN decision USING(sid,eid) WHERE sid=? AND eid=?',(sid,eid)).fetchone()
+            check(row and row[0]==revision,'conflict')
+            current=getdraft(db,sid,eid,revision)
+            check((current['version'] if current else 0)==version,'conflict')
+            check(set(values)<={'owner','choice','note','date','time'} and all(isinstance(v,str) and len(v)<=1000 for v in values.values()),'draft')
+            db.execute('INSERT OR REPLACE INTO draft VALUES(?,?,?,?,?,?)',(sid,eid,revision,version+1,dump(values),now()))
+            return getdraft(db,sid,eid,revision)
+    def group(self,sid,eid,split):
+        with self.session(True) as db:
+            info=self.info(db,sid)
+            check(not info['child'] and not info['ack'],'locked')
+            row=db.execute('SELECT body FROM item WHERE sid=? AND eid=?',(sid,eid)).fetchone()
+            check(row,'unknown_event')
+            links,prior=peers(db,sid,eid,json.loads(row[0])['facts'])
+            check((links or prior) and split!=prior,'conflict')
+            db.execute('INSERT INTO grouping VALUES(?,?,?,?)',(sid,eid,1 if split else -1,now()))
+    def save(self,sid,eid,op,revision,payload,draft_version=None):
         identifier(op)
         identifier(payload['owner'])
         check(payload['choice'] in ['handover','verify','escalate','resolved'],'choice')
@@ -125,6 +166,9 @@ class Store:
             x=db.execute('SELECT revision,payload,state FROM item LEFT JOIN decision USING(sid,eid) WHERE sid=? AND eid=?',(sid,eid)).fetchone()
             check(x is not None,'unknown_event')
             check((x[0] or 0)==revision,'conflict')
+            dr=getdraft(db,sid,eid,revision)
+            if dr or draft_version is not None:check((dr['version'] if dr else 0)==draft_version,'conflict')
+            if dr:db.execute('DELETE FROM draft WHERE sid=? AND eid=? AND rev=?',(sid,eid,revision))
             if payload['choice']=='resolved':check(info['eligible_for_review'],'incomplete')
             if x[1]==dump(payload):return
             time=now()
@@ -141,6 +185,7 @@ class Store:
             db.execute('INSERT INTO item SELECT ?,eid,pos,state,query,body FROM item WHERE sid=?',(child,sid))
             db.execute('INSERT INTO decision SELECT ?,eid,revision,payload,stamp FROM decision WHERE sid=?',(child,sid))
             db.execute("INSERT INTO history(sid,eid,stamp,payload) SELECT ?,eid,stamp,payload FROM history WHERE sid=?",(child,sid))
+            db.execute('INSERT INTO grouping SELECT ?,eid,isolated,stamp FROM grouping WHERE sid=?',(child,sid))
             return child
     def accept(self,sid,owner):
         identifier(owner)
@@ -151,8 +196,8 @@ class Store:
     def reset(self,sid):
         with self.session(True) as db:
             info=self.info(db,sid)
-            check(info['family'] in ('noc','soc','base'),'import_protected')
-            for table in ['decision','history','item']:
+            check(info['family'] in ('noc','soc','base','security','connector'),'import_protected')
+            for table in ['draft','grouping','cut','decision','history','item']:
                 db.execute('DELETE FROM '+table+' WHERE sid IN (SELECT id FROM shift WHERE family=?)',(info['family'],))
             db.execute('DELETE FROM shift WHERE family=?',(info['family'],))
             return info['family']

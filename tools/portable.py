@@ -32,7 +32,13 @@ with sync_playwright() as pw:
                     page.wait_for_timeout(350)
                     res['zoom']=zoom
                     res['viewport']=page.evaluate('[innerWidth,innerHeight,devicePixelRatio]')
-                    res['layout']=stats(page)
+                    res['layout']=page.evaluate("""()=>({wide:document.documentElement.scrollWidth-innerWidth,clipped:[...document.querySelectorAll('header,main,footer,.row,.panel,.sheet,button:not(.point)')].filter(el=>el.clientWidth && el.scrollWidth>el.clientWidth+2).map(x=>x.className)})""")
+                    page.click('#decide')
+                    page.wait_for_timeout(280)
+                    res['drawer']=page.evaluate("document.querySelector('.panel').getBoundingClientRect().right<=innerWidth")
+                    page.keyboard.press('Escape')
+                    page.wait_for_timeout(220)
+                    assert res['drawer'] and res['layout']==dict(wide=0,clipped=[])
                     print(res)
                     snap(page,'native-zoom')
                     assert zoom==1.25 and res['viewport'][0]==1152

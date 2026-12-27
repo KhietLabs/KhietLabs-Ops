@@ -1,0 +1,10 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KhietLabs Ops · Bảng tính pilot</title><link rel="stylesheet" href="welcome.css"><link rel="icon" href="symbol.svg"><script defer src="cost.js"></script></head>
+<body class="cost"><nav><a href="overview.html" class="brand"><img src="symbol.svg" width="30" alt="">KhietLabs Ops</a><a href="overview.html">Giới thiệu</a></nav>
+<section><small>ĐÁNH GIÁ PILOT　 /　 VND</small><h1>Chi phí bàn giao ca</h1>
+<p>Nhập dữ liệu đã đo hoặc giả định của chính bạn. Ô trống là chưa biết. Mỗi lần nhập sẽ tính lại cả hai mô hình trên cùng một phạm vi. Dữ liệu chỉ ở trang này, mất khi tải lại. Dùng Ctrl + P để lưu bản tính.</p></section>
+<article><section><h2>Đội vận hành</h2><table id="use"></table></section><section><h2>Nhà cung cấp</h2><table id="vendor"></table></section></article>
+<section><h2>Kết quả mỗi tháng</h2><table id="result"></table>
+<p id="explain" role="status"></p>
+<p>Gọi N là số ca mỗi tháng của toàn bộ đội. Giá trị thời gian V = N × phút tiết kiệm mỗi ca × chi phí giờ ÷ 60. Phí F = số nhóm hoặc số điểm triển khai × đơn giá tương ứng. Chi phí nội bộ C = phí triển khai nội bộ ÷ số tháng phân bổ. Lợi ích ròng = V − F − C.</p>
+<p>Hòa vốn phía mua khi V ≥ F + C. Số phút cần tiết kiệm mỗi ca = 60 × (F + C) ÷ (N × chi phí giờ). Phía cung cấp cần F ≥ hạ tầng + hỗ trợ + chi phí triển khai phía cung cấp ÷ số tháng phân bổ. Chưa tính thuế, bán hàng, rủi ro và vốn. Thời gian giải phóng chỉ có giá trị khi dùng được. Số phút âm là mất thêm thời gian.</p></section></body></html>

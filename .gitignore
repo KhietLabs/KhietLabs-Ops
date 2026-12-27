@@ -35,6 +35,15 @@
 !/docs/
 !/docs/*.md
 !/requirements.txt
+!/DESIGN.md
+!/PRODUCT.md
+!/Build.cmd
+!/ui/public/
+!/ui/public/*.html
+!/ui/public/*.png
+!/ui/public/*.svg
+!/ui/public/*.css
+!/ui/public/*.js
 !/NEXT_TASK.md
 !/.gitattributes
 

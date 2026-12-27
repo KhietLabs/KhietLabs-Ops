@@ -15,6 +15,9 @@ def report(db,info,en,private=False):
     lines.append(('h',t('Biên bản bàn giao ca','Shift handover')))
     lines.append(('alert' if not ack else 'h2',t('ĐÃ NHẬN CỤC BỘ','ACKNOWLEDGED LOCALLY') if ack else t('BẢN NHÁP','DRAFT')))
     lines.append(('p',t('Mốc chốt','Cutoff')+'  '+stamp(info['cutoff'])+' ICT   /   '+(t('Mô phỏng','Simulation') if info['simulated'] else t('Bản nhập','Import'))+'   /   '+(t('Ca nhận','Incoming') if info['parent'] else t('Ca giao','Outgoing'))))
+    lines.append(('muted',t('Chính sách','Policy')+'  '+info['policy']+'    /    '+t('Nhập lúc','Ingested')+'  '+stamp(info['arrived'])+' ICT'))
+    if info.get('previous_at'):
+        lines.append(('p',t('Đối chiếu với ca chốt lúc','Compared to cutoff')+'  '+stamp(info['previous_at'])+' ICT'))
     if info['coverage_reasons']:
         lines.append(('alert',t('Chưa đủ bằng chứng. ','Incomplete evidence. ')+', '.join(' · '.join(t('Sự kiện','Events') if k=='events' else 'Ticket' if k=='tickets' else label(k) for k in s.split('.')) for s in info['coverage_reasons'])))
     if info['unknown_count'] or info['pending']:
@@ -40,10 +43,19 @@ def report(db,info,en,private=False):
         lines.append(('case',key+'   /   '+title))
         ref=', '.join(tic['ticket_id'] for tic in r['tickets'][:5]) if private else str(len(r['tickets']))
         lines.append(('muted',t('Sự kiện','Event')+'  '+((t('Phục hồi','Recovered') if r['event']['closed'] else t('Đang mở','Active')) if r['event'] else t('Không có trong tệp','Absent from file'))+'   /   Ticket  '+ref+'   /   '+t('Ghi nhận','Observed')+'  '+stamp(f.get('opened'))))
+        if r.get('delta'):
+            d=r['delta']
+            status={'absent':('Vắng mặt','Absent'),'continued':('Tiếp tục','Continued'),'changed':('Đổi người nhận','Owner changed'),'closed':('Đã đóng','Closed')}
+            prev=d['owner'] or '—'
+            if not private and prev!='—':prev=owners.setdefault(prev,f"OP-{len(owners)+1:02}")
+            lines.append(('muted',t(*status[d['state']])+'   /   '+t('Người nhận trước','Previous owner')+'  '+prev+'   /   '+stamp(d.get('seen'))))
+        for a in f.get('assignments',[]):
+            who=a['owner'] if private else owners.setdefault(a['owner'],f"OP-{len(owners)+1:02}")
+            lines.append(('muted',t('Phân công','Assignment')+'  '+stamp(a['at'])+'   →   '+stamp(a['applied'])+'   /   '+who))
         if f.get('notice_due'):lines.append(('p',t('Hạn thông báo','Notice due')+'  '+stamp(f['notice_due'])+'   /   '+t('Xác nhận','Acknowledgement')+'  '+stamp(f.get('ack'))))
         if len(r['tickets'])>5:lines.append(('muted',t('Chỉ in 5 ticket đầu. Tổng cộng ','Only the first 5 tickets are detailed. Total ')+str(len(r['tickets']))))
         for tic in r['tickets'][:5]:
-            if tic['state']=='open':lines.append(('muted',t('Hạn kỹ thuật','Technical check')+'  '+stamp(tic['next_check_utc'])))
+            if tic['state']=='open':lines.append(('muted',t('Hạn kỹ thuật','Technical check')+'  '+stamp(tic['next_check_utc'])+'   /   '+((tic['owner'] if private else owners.setdefault(tic['owner'],f"OP-{len(owners)+1:02}")) if tic['owner'] else '—')))
         codes=(['login'] if f.get('kind')=='login' else [])+r['reasons']+(['verify'] if r['needs'] else [])
         for code in (codes or r['proof'] or ['clear']):
             lines.append(('p',TERMS[code][2+int(en)]))
@@ -76,15 +88,26 @@ def pdf(lines,en):
         c.setAuthor('KhietLabs')
         w,h=A4
         def page():
-            c.setFillColor(HexColor('#085b53'))
+            c.setFillColor(HexColor('#204fd6'))
             c.setFont('SemiBold',11)
-            c.drawString(43,h-38,'KhietLabs Ops    /    Shift Review')
+            c.saveState()
+            c.translate(43,h-42)
+            c.scale(.52,.52)
+            c.roundRect(0,0,36,36,9,stroke=0,fill=1)
+            c.setStrokeColor(HexColor('#ffffff'))
+            c.setLineWidth(4)
+            c.setLineCap(1)
+            c.lines([(8,29,8,7),(8,15,12,15),(12,15,25,28),(25,28,28,28)])
+            c.setStrokeColor(HexColor('#a3dfff'))
+            c.lines([(17,16,21,16),(21,16,28,8),(28,8,29,8)])
+            c.restoreState()
+            c.drawString(70,h-38,'KhietLabs Ops    /    Shift Review')
             c.setFont('Regular',9)
             c.drawRightString(w-43,h-38,'ICT  +07:00')
-            c.setStrokeColor(HexColor('#bbd1cc'))
+            c.setStrokeColor(HexColor('#c3d2ef'))
             c.line(43,h-51,w-43,h-51)
             c.line(43,47,w-43,47)
-            c.drawString(43,30,'Local evidence   /   P1' if en else 'Hồ sơ cục bộ   /   P1')
+            c.drawString(43,30,'Local evidence   /   P2' if en else 'Hồ sơ cục bộ   /   P2')
             c.drawRightString(w-43,30,str(c.getPageNumber()))
             return h-76
         y=page()
@@ -106,7 +129,7 @@ def pdf(lines,en):
         for i,(kind,value) in enumerate(lines):
             font='Regular' if kind in ('p','muted') else 'SemiBold'
             size={'h':21,'h2':14,'case':12,'muted':8.5}.get(kind,10)
-            color={'muted':'#465d65','decision':'#096357','alert':'#a33a24','case':'#085b53'}.get(kind,'#172e3a')
+            color={'muted':'#465d65','decision':'#096357','alert':'#a33a24','case':'#204fd6'}.get(kind,'#132543')
             line=''
             if kind in ('case','h2','h'):y-=12
             need=112 if kind=='h2' else 70

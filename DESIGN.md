@@ -1,0 +1,2 @@
+# Phòng điều tra theo thời gian
+Màn thao tác tập trung vào lý do và một thời điểm. Thanh công cụ 56 px, danh sách 300 px, một thanh ngữ cảnh. Ba làn dữ kiện dùng chung thước thời gian, trục chốt xanh cobalt, vùng dự kiến nhạt, đoạn thiếu bằng nét đứt. Ngăn quyết định chỉ mở khi cần. Bản tin đổi ca dùng nhịp trang báo và xem tại dòng. Tiêu đề Be Vietnam Pro, thân Inter, mã monospace. Chuyển cảnh 180 ms và tắt khi giảm chuyển động.

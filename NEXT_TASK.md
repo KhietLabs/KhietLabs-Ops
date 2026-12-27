@@ -1,73 +1,34 @@
-# Tiếp quản Shift Review 1.0.0
+# KhietLabs Ops · Chuyển tiếp P2
 
-Làm việc trong kho Git P1 riêng, trên máy đã có bản sao và các phụ thuộc tại thư mục scratch cùng mã đợt. Mọi lệnh dưới đây dùng PowerShell từ gốc bản P1. Mỗi lần tạo thư mục thử mới, không ghi đè bằng chứng cũ.
+Dòng gốc a25acbcfeedece95803653e650d21df6c4480252. Mã hiện tại ở nhánh p2 của bản sao độc lập. Xem mã commit tại HEAD và tệp CHECKPOINT.txt đi cùng bằng chứng. Chưa có remote. Giữ P1, vùng sao lưu và dữ liệu cá nhân ngoài mọi thao tác kiểm thử.
 
-## Tái hiện trên máy hiện tại
+## Tái hiện từ gốc repo P2
 
-```powershell
-$project = (Get-Location).Path
-$workspace = Split-Path (Split-Path $project)
-$batch = Split-Path $project -Leaf
-$lab = Join-Path $workspace "scratch\$batch"
-$run = Join-Path $workspace ("scratch\review-" + (Get-Date -Format yyyyMMdd-HHmmss))
-New-Item -ItemType Directory -Path $run -ErrorAction Stop
-$env:SR_PROJECT = $project
-$env:SR_EVIDENCE = $run
-$env:SR_LAB = $run
-$env:TEMP = $run
-$env:TMP = $run
-$env:PYTHONPATH = Join-Path $lab 'lib'
-$env:PYTHONUTF8 = '1'
-$env:PYTHONDONTWRITEBYTECODE = '1'
-python -m unittest -v test_reconcile tests.test_p1
-python tools\exercise.py "$run\exercise"
-python tools\measure.py
-python tools\e2e.py
-python tools\review_reports.py
-```
-
-Lệnh đo tạo tệp 10.000 dòng cho E2E. Chạy tuần tự. Nếu bộ nhớ khả dụng dưới 1.400 MiB, phép đo hai lô 50.000 được bỏ qua. E2E cần Playwright, Chromium và ứng dụng đã build. Khi dùng bộ trình duyệt dùng chung đã có sẵn, chỉ trỏ PLAYWRIGHT_BROWSERS_PATH tới thư mục chứa chromium-1255 và đặt PLAYWRIGHT_SKIP_BROWSER_GC=1 cho tiến trình này. Không cài lại bộ dùng chung. Nếu dùng máy mới, tạo môi trường riêng và làm theo phần bên dưới.
-
-Đối chứng nội bộ dùng `python tools\measure.py compare`. Cần bản khôi phục đủ compare_handover.py, comparator, evidence/comparator.json và biến SR_NODE trỏ tới node.exe có @oai/artifact-tool. Các tệp nghiên cứu này nằm ngoài Git và gói phát hành. Không dùng chế độ ghi lại đối chứng cũ.
-
-Kiểm tra lệnh strict của [README](README.md) bằng `python check_shift.py`. Để chạy UI với DB riêng và tự mở URL in ra, dùng `python -m shiftops.server --store "$run\ca.db" --no-browser`. Ctrl+C tại cửa sổ đó để kết thúc.
-
-## Build độc lập
-
-Dùng Python 3.12 x64 và Node có npm. Cài phụ thuộc trong môi trường riêng có mạng khi được phép. Ví dụ dưới đây dành cho máy phát triển mới. Nếu có gói Windows thì chỉ giải nén và chạy theo [hướng dẫn](docs/HUONG_DAN.md).
+Mở PowerShell trong môi trường Python 3.12 và Node.js riêng. Chọn một thư mục thử mới. Lệnh dưới đây dành cho người phát triển, gói Windows chỉ cần giải nén và chạy Shift Review.cmd.
 
 ```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python -m pip install httpx==0.29.0 psutil==7.2.2 playwright==1.65.3 pymupdf==2.3 build setuptools wheel
-$env:PLAYWRIGHT_BROWSERS_PATH = Join-Path $PWD '.browser-test'
+python -m pip install -r requirements.txt httpx psutil playwright pymupdf
 python -m playwright install chromium
-Push-Location ui
-npm.cmd ci --ignore-scripts
-npm.cmd run build
-Pop-Location
-python -m unittest -v test_reconcile tests.test_p1
-python -m build --wheel --no-isolation --outdir dist
+.\Build.cmd
+python -m unittest -v test_reconcile tests.test_p1 tests.test_p2
+$env:SR_PROJECT = (Get-Location).Path
+$env:SR_LAB = Join-Path $env:TEMP ("kl-" + [guid]::NewGuid())
+$env:SR_EVIDENCE = Join-Path $env:SR_LAB "reports"
+New-Item -ItemType Directory -Path $env:SR_EVIDENCE
+python tools\e2e.py
+python tools\quality.py
+python tools\measure.py
+python tools\demo_video.py
 ```
 
-Gói CLI độc lập với thư viện web. Để đóng gói Windows trên máy đã có đủ phụ thuộc, dùng `python tools\windows.py "$lab\lib" "$lab\embedded.zip" "$run\release"`. Trình đóng gói kiểm tra SHA-256 bản Python nhúng 3.12.10 x64 và chỉ lấy các thư viện đã chọn. Thư mục đích phải mới. Trước khi chạy, kiểm tra phụ thuộc, nguồn tải, giấy phép, quyền phân phối và quét gói. Có thể đặt SR_EXCLUDE là các chuỗi đường dẫn cần chặn, phân tách bằng dấu |. Giải nén ZIP dưới `$run\Thử gói sạch` và chạy `python tools\portable.py` để đo ba lượt mở với hồ sơ Chromium mới. Script chỉ bật tiện ích zoom trong hồ sơ thử này.
+Video cần ffmpeg có libass và ffprobe trong PATH. Dùng thư mục trống. Để so P1, trỏ KL_BASE tới bản sao riêng của checkpoint đã build, sau đó chạy `python tools\paired.py`. So với bản dựng P2 trên cùng dữ liệu giả lập. Không dùng bản static của P1 trong P2. Khi thẩm định gói, giải nén Windows vào SR_LAB/Thử gói sạch và chạy `python tools\portable.py`. Nếu cần CLI wheel, cài build, setuptools từ 77 và wheel trong môi trường riêng rồi chạy `python -m build --wheel --no-isolation`.
 
-## Điều kiện còn thiếu
+Dữ liệu giữ lại được khóa trong holdout của bộ hồ sơ đánh giá. Muốn phát lại, sao chép các tệp đầu vào, nhãn, lock và baseline21.json sang SR_EVIDENCE/holdout mới rồi chạy `python tools\holdout.py p2-repeat`. Có thể chạy `python tools\holdout.py p1` nếu đã khai báo KL_BASE. Không dùng lại bộ này để chứng minh chính sách mới. Đăng ký một tập mới và người gán nhãn độc lập trước lần chỉnh luật tiếp theo.
 
-- **Prometheus**. Chưa có promtool trên PATH. Dùng phiên bản tin cậy được duyệt. Từ gốc P1, vào thư mục bằng chứng freshness của đợt này. Ghi lại phiên bản, stdout, stderr và mã thoát riêng vào thư mục thử mới. Hai tệp test phải chạy bằng công cụ gốc.
+## Phần tiếp theo theo thứ tự ưu tiên
 
-```powershell
-Push-Location "$workspace\evidence\$batch\freshness"
-promtool --version
-promtool check rules freshness.rules.yml
-promtool test rules baseline.test.yml
-promtool test rules changed.test.yml
-Pop-Location
-```
-
-- **Ưu tiên kế tiếp**. Thử trên laptop Windows thứ hai, cho người trực làm bài mù và đo thao tác, thời gian, quyết định thiếu. Cố định nhãn độc lập trước khi chạy thử. Đo lại trên nhiều ngày và nguồn. Kiểm tra bàn phím với trình đọc màn hình và Firefox.
-- **Chất lượng nghiệp vụ**. Bổ sung danh mục chính sách độc lập để phát hiện thiếu cả nhật ký. Giữ bản nháp chưa lưu khi đổi dòng. Nối ca mới với bản xuất mới, lưu nguồn phê duyệt, phân biệt đã theo dõi với tồn cần hành động. Đưa bằng chứng nhiều ticket và trang dài vào kiểm thử PDF. Kiểm tra chi phí nhập và xuất rất lớn.
-- **Trước phát hành**. Đưa dữ liệu so sánh đã duyệt vào bộ tái tạo độc lập, tách tài liệu nội bộ, chọn giấy phép, kiểm tra phụ thuộc và xuất danh mục thành phần, ký gói, khóa phiên bản bắc cầu. TestClient hiện cảnh báo sắp bỏ hỗ trợ httpx, cần chuyển khi đã kiểm chứng.
-- **Trước vận hành**. Bổ sung xác thực, quyền theo vai trò, bảo vệ dữ liệu tại chỗ, chính sách lưu và xóa, nhật ký chống sửa và diễn tập khôi phục DB trên ổ khác. Đánh giá rủi ro tác nhân cục bộ trước khi cho phép xử lý dữ liệu thật.
-
+1. Lấy sự đồng ý thử dữ liệu tối thiểu từ đội trực. Đối chiếu mã tổ chức, quyền xem, quy tắc bắt buộc theo phạm vi do quản trị viên sở hữu và thời điểm dữ liệu đến. Chưa có người dùng hoặc tenant được phép. Không kết nối thật khi chưa được cấp quyền.
+2. Bỏ giả định mặc định rằng không có loại nghiệp vụ thì không có yêu cầu ngoài hai tệp. Xác định tình huống phải chặn ngay cả khi chưa nhận nhật ký. Kiểm tra thêm sự cố biến mất sau khi mất nguồn liên tiếp và việc liên kết lại sau thay đổi bộ lọc.
+3. Tách thời điểm tạo, hiệu lực và thực nhận từng trường từ nguồn thật. Xử lý thay đổi đã xóa, phân trang không ổn định và lưu checkpoint bền sau commit. Chạy thử tắt giữa chừng, sau đó phục hồi trên môi trường được phép.
+4. Đánh giá lại các cặp khác dịch vụ và ngoài năm phút với người phân tích SOC. Giữ cơ chế không tự gộp hay tự đóng. Kiểm tra truy vấn liên kết ở tải cao, hành vi nhiều tab và dàn nhãn khi có nhiều mốc gần nhau.
+5. Tách quyền ghi, bảo vệ dữ liệu trên đĩa, quy định lưu giữ và audit, đối chiếu vai trò người nhận. Trước khi công khai cần chốt quyền phân phối, kiểm toán giấy phép phụ thuộc, quy trình vá, CI trên máy sạch và ký gói khi phù hợp. promtool chưa có trên máy kiểm tra. Không khẳng định đã kiểm quy tắc Prometheus.

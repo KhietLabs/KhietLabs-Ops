@@ -1,4 +1,5 @@
 """The strict report contract is shared by the CLI and the loopback application."""
+from .policy import VERSION
 from collections import Counter
 from datetime import datetime,timezone
 import re
@@ -68,6 +69,7 @@ def review(source=None,register=None,receipt=None,context=None,*,adapter='zabbix
     if context is not None:
         txt,context_sha=read(context)
         facts=validate(parse_json(txt),scope,cut)
+    if filter_id=='journal.v2' and context is None:errors.append('journal')
     keys=trace.keys()|groups.keys()|facts.keys()
     ambiguous=set()
     if adapter=='zabbix':
@@ -91,7 +93,7 @@ def review(source=None,register=None,receipt=None,context=None,*,adapter='zabbix
     order={'notice_overdue':0,'assignment_rollback':1,'carry_missing':2,'check_due':3,'missing_owner':4}
     rows.sort(key=lambda r: (['action','verify','clear'].index(r['status']),min((order.get(c,5) for c in r['reasons']),default=6),r['id']))
     status=3 if errors or missing else 1 if findings else 0
-    return dict(schema_version=2,cutoff=cut.isoformat(),simulated=bool(replay),scope=scope,adapter=adapter,
+    return dict(policy=VERSION,schema_version=2,cutoff=cut.isoformat(),simulated=bool(replay),scope=scope,adapter=adapter,
                 coverage=coverage,coverage_reasons=errors,receipt_sha256=bounds.get('receipt_sha256'),
                 context_sha256=context_sha if context is not None else None,filter_id=filter_id,
                 findings=findings,unique_ids=len({i['event'] for i in findings}),reason_count=len(findings),

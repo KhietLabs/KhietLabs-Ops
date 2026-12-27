@@ -1,20 +1,30 @@
-# KhietLabs Ops | Shift Review
+# KhietLabs Ops · Shift Review P2
 
-Local shift handover for a single operator on Windows. Review export coverage, compare alerts with tickets, record who will act next, and print a bilingual shift report. Bundled NOC and SOC exercises are synthetic. No network collection, SIEM connector, cloud account or update service is required.
+Công cụ rà soát trước lúc đổi ca cho một người trên Windows. Đối chiếu sự kiện với ticket và sổ giao ca, truy nguyên thời điểm, ghi quyết định, mở ca nhận rồi in biên bản. Bản thử dùng dữ liệu giả lập. Giao diện có tiếng Việt và tiếng Anh.
 
-## Run on Windows x64
+## Mở bản Windows x64
 
-Extract the entire portable zip to a writable folder. Double-click **Shift Review.cmd**. It starts a local server on a free IPv4 loopback port and opens the default browser. Keep the console open. Stop this instance with Ctrl+C in that console. Reuse the same extracted folder for the next shift. See [Vietnamese guide](docs/HUONG_DAN.md).
+Giải nén toàn bộ vào thư mục riêng có quyền ghi rồi bấm đúp **Shift Review.cmd**. Giữ cửa sổ lệnh mở. Ứng dụng chỉ nghe trên 127.0.0.1 với cổng tự chọn. Bấm dấu K để xem trang giới thiệu và bảng tính. Nhấn Ctrl+C ở đúng cửa sổ chạy để dừng. Xem [hướng dẫn tiếng Việt](docs/HUONG_DAN.md) và [kế hoạch thử với đội trực](docs/THUONG_MAI.md).
 
-- Choose a demo in the shift selector. Use Ctrl+K to find an ID, ticket or owner. Use arrows, Enter and Escape to navigate.
-- Compare source states, notice and technical deadlines in ICT (UTC+7). The two lanes share ordered timestamps. Spacing is categorical.
-- Save a disposition, owner code, next check and note. Opening the incoming copy locks the outgoing one. The receiver can acknowledge only after required evidence and decisions are present. This is a local record, with no identity verification or ticket write-back.
-- The default report replaces IDs and owners with aliases and omits notes. Private export is opt-in. Review even redacted files before sharing. Source codes and notes in the local UI and SQLite file are sensitive.
-- The local database lives under `local/shifts.db` and is unencrypted. Protect access to the folder. Use synthetic or approved minimized inputs on a trusted workstation. Opening the app in a new port may reset browser preferences. Saved shifts are independent of those preferences.
+- Thử #106, #117, #121. Bấm mốc, dùng phím mũi tên khi chọn thước thời gian, mở bản tin và quay lại điều tra.
+- Chọn SOC ba ca, xem lịch sử AUTH-63, tách rồi hoàn tác nhóm, ghi quyết định, mở ca nhận và xác nhận tại máy. Tên người nhận do người dùng tự nhập, chưa xác minh danh tính.
+- Nhập tệp chỉ sau khi có quyền. Chỉ thử kết nối mô phỏng trên máy. Không có dịch vụ đám mây hoặc lệnh sửa hệ thống nguồn.
+- Hồ sơ và nháp ở `local/shifts.db` chưa mã hóa. Không gửi thư mục đã chạy. Đóng ứng dụng trước khi sao lưu. Tùy chọn hiển thị có thể thay đổi khi cổng thay đổi. Khi thử nâng cấp, chỉ dùng bản sao dữ liệu. Ưu tiên thư mục trống cho P2.
 
-## Independent CLI
+## Từ mã nguồn
 
-Use Python 3.12 with the wheel installed, or replace `shift-review` with `python check_shift.py` from the project root. This example uses sample files from the source tree or the portable app. The CLI has no third-party runtime dependencies.
+Cần Windows, Python 3.12 và Node.js đáp ứng Vite 6. Dùng môi trường Python riêng, cài `python -m pip install -r requirements.txt`. Chạy một lệnh `.\Build.cmd` từ gốc dự án để cài theo `ui/package-lock.json` và dựng lại giao diện. Gói mã nguồn không mang theo `shiftops/static`. Bản Windows có sẵn giao diện và Python riêng.
+
+```powershell
+.\Build.cmd
+python -m shiftops.server
+```
+
+Khi đóng ứng dụng, cài thêm `httpx` để kiểm thử. Chạy `python -m unittest -v test_reconcile tests.test_p1 tests.test_p2` sau khi dựng giao diện. Các script UAT cần thư mục thử độc lập, xem NEXT_TASK.md trong mã nguồn.
+
+## CLI độc lập
+
+Cài wheel với `python -m pip install --no-deps .\khietlabs_shift_review-2.0.0-py3-none-any.whl`. CLI dùng thư viện chuẩn, chỉ kiểm một lần nhập. Chuỗi ca, tự lưu, giao diện và biên bản cần ứng dụng Windows hoặc bản dựng từ mã nguồn. Ví dụ chạy từ gốc bộ mã hoặc gói Windows có tệp mẫu.
 
 ```powershell
 $f = 'shiftops/fixtures'
@@ -22,15 +32,8 @@ $at = '2026-12-14T14:00:00Z'
 shift-review "$f/events.json" --adapter zabbix --scope lab --observed $at --register "$f/tickets.csv" --ticket-time $at --receipt "$f/receipt.json" --event-source monitor.lab --ticket-source register.lab --filter-id handover.v1 --strict --replay-at $at --context "$f/journal.json"
 ```
 
-Expected exit 1 with 11 flagged IDs. Remove `--context` to replay the two-source baseline. In a live review omit `--replay-at` and enter actual export times. Never restamp stale input.
+Kết quả mẫu là 11 ID có lý do trên 21 ID và mã thoát 1. Bỏ `--context` để thử hai nguồn. Lệnh cũ thiếu `--strict` giữ ngữ nghĩa v1, có thể trả 0 khi thiếu biên nhận. Giao diện dùng strict v2. Đọc coverage, coverage_reasons, unresolved, findings, unique_ids, reason_count và eligible_for_review. Bản đối soát không xác nhận thay trưởng ca.
 
-**Migration**. Existing calls without `--strict` retain v1 advisory semantics including `--limit`. In particular v1 can return 0 without a receipt. New integrations should request strict JSON v2, also used by the UI. Read `coverage`, `coverage_reasons`, `unresolved`, `findings`, `unique_ids`, `reason_count` and `eligible_for_review`. The full strict report ignores v1 sampling. Handle invalid input (2, stderr) first, incomplete evidence (3, retain valid findings) next, findings (1) and then a covered scope with no findings (0). No code signs off a shift. Optional context rules only apply when evidence or requirements are supplied. A matched pair cannot prove that the source included all incidents.
+## Phạm vi
 
-## Engineering
-
-Python 3.12, SQLite, FastAPI, React, TypeScript and Vite. Install `requirements.txt` in a private environment. Inside `ui` run `npm ci --ignore-scripts` then `npm run build`. From the project root run `python -m shiftops.server`. For tests install `httpx`, build the UI and run `python -m unittest -v test_reconcile tests.test_p1`. The portable build contains its own runtime and fonts. The wheel targets the CLI only.
-
-Each file is limited to 16 MiB and 50,000 data rows per source. Malformed IDs and ambiguous joins are rejected or flagged. Receipt checks compare bytes, scope, timestamps and declared pages. Exporter authority, upstream permissions and missing history require independent verification. The SOC example uses a synthetic incident envelope. One transfer per snapshot is supported. This build is for demonstration and evaluation.
-
-Historical correction for the previous 10,000-event run. The median was **229.99 ms** (Vietnamese notation **229,99 ms**), recorded in `evidence/run-20261214.json` in the private historical archive. It used an earlier pipeline. Keep that result separate from current strict measurements. Historical evidence is excluded from distributions.
-
+Mỗi nguồn tối đa 50.000 dòng và 16 MiB. Chỉ đối soát được trong phạm vi bằng chứng đã nhận. Thuật toán không thể suy ra mọi dữ liệu bị thiếu ở nguồn. Bản phát hành thử dùng nội bộ để đánh giá. Chưa chọn giấy phép phân phối công khai cho phần mã dự án. Giấy phép thành phần bên thứ ba nằm trong gói Windows.

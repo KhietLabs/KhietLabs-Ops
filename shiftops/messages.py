@@ -1,5 +1,8 @@
 """Reviewed operational vocabulary shared across UI and exports."""
 TERMS = {
+'prior_missing':('Tồn ca chưa đối chiếu','Carry-over unverified','Bổ sung bản xuất đầy đủ và bằng chứng đóng.','Get complete exports and closure evidence.'),
+'journal':('Cần nhật ký ca','Shift journal required','Nhập sổ bàn giao đã được duyệt.','Import the approved journal.'),
+'notice_policy':('Chưa xác minh thông báo','Notification not verified','Đối chiếu sổ thông báo nhà mạng.','Verify the carrier log.'),
 'notice_overdue':('Thông báo nhà mạng quá hạn','Carrier notice overdue','Liên hệ đầu mối nhà mạng và kiểm tra biên nhận gửi.','Contact the carrier liaison and verify delivery.'),
 'notice_late':('Gửi thông báo trễ','Late notice','Ghi lại độ trễ và xác minh ảnh hưởng.','Record the delay and confirm its impact.'),
 'assignment_rollback':('Phân công bị ghi đè','Assignment overwritten','Đối chiếu thứ tự cập nhật với người đã nhận việc.','Check update order with the accepting desk.'),

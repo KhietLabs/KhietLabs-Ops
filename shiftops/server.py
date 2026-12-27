@@ -16,7 +16,16 @@ from .export import report,markdown,pdf
 
 class Body(BaseModel):
     model_config=ConfigDict(extra='forbid',strict=True)
+class Draft(Body):
+    eid:str
+    revision:int
+    version:int
+    values:dict[str,str]
+class Group(Body):
+    eid:str
+    split:bool
 class Upload(Body):
+    org:str='local'
     name:str
     adapter:Literal['zabbix','statuspage']
     scope:str
@@ -31,6 +40,7 @@ class Decision(Body):
     eid:str
     revision:int
     op:str
+    draft_version:int|None=None
     choice:str
     due:str
     owner:str
@@ -73,9 +83,9 @@ def make_app(path,host):
     def start():
         return {'shifts':store.list(),'terms':TERMS}
     @app.post('/api/demo/{name}')
-    def demo(name:Literal['noc','soc','base']):
-        parts,cfg=datasets(name)
-        return {'id':store.ingest(name,name,parts,cfg)}
+    def demo(name:Literal['noc','soc','base','security','connector']):
+        from .scenarios import seed
+        return {'id':seed(store,name)}
     @app.post('/api/import')
     def upload(data:Upload):
         try:
@@ -87,7 +97,7 @@ def make_app(path,host):
                     binary=base64.b64decode(part,validate=True)
                     check(len(binary)<=MAX_BYTES,'file_size')
                     parts.append(binary)
-            return {'id':store.ingest(data.name,'import',parts,data.model_dump(exclude={'parts','name'}))}
+            return {'id':store.ingest(data.name,'import',parts,data.model_dump(exclude={'parts','name','org'}),data.org)}
         except Invalid:raise
         except (ValueError,TypeError,RecursionError,OverflowError,csv.Error):raise Invalid('format') from None
     @app.get('/api/{sid}/items')
@@ -96,9 +106,16 @@ def make_app(path,host):
     @app.get('/api/{sid}/item')
     def item(sid:int,eid:str,offset:int=Query(0,ge=0)):
         return store.detail(sid,eid,offset)
+    @app.post('/api/{sid}/draft')
+    def draft(sid:int,d:Draft):
+        return store.draft(sid,**d.model_dump())
+    @app.post('/api/{sid}/group')
+    def group(sid:int,d:Group):
+        store.group(sid,d.eid,d.split)
+        return {'ok':True}
     @app.post('/api/{sid}/save')
     def save(sid:int,d:Decision):
-        store.save(sid,d.eid,d.op,d.revision,d.model_dump(exclude={'eid','op','revision'}))
+        store.save(sid,d.eid,d.op,d.revision,d.model_dump(exclude={'eid','op','revision','draft_version'}),d.draft_version)
         return {'saved':True}
     @app.post('/api/{sid}/next')
     def next_shift(sid:int):

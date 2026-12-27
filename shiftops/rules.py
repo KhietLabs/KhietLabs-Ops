@@ -1,10 +1,11 @@
 """Policy decisions rely on evidence, never fixture keys. All times are instants."""
+from .policy import required
 from .inputs import check, identifier, instant, MAX_ROWS
 
 FIELDS = {
     'opened','notice_due','ack','notice_record','parent','parent_until','parent_accept',
     'prior','closed_at','recovered','approval','reason','follow_until','approved_at',
-    'roles','assignments','accepted','accepted_at','required','kind','grace_seconds'
+    'roles','assignments','accepted','accepted_at','required','kind','actor','service','grace_seconds'
 }
 POLICIES = {'notice','assignment','carry','parent','follow','roles','grace'}
 TIMES = {'opened','notice_due','ack','parent_accept','parent_until','closed_at',
@@ -50,7 +51,7 @@ def assess(key,event,active,group,register,f,cut,trusted):
     findings=[]
     unknown=[]
     cleared=[]
-    req=set(f.get('required',[]))
+    req=required(f)
     def flag(kind, ticket=None):
         findings.append({'reason':kind,'ticket':ticket})
     def need(field):
