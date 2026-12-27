@@ -1,5 +1,6 @@
 """The strict report contract is shared by the CLI and the loopback application."""
 from .policy import VERSION
+from .gate import gaps, status as gate_status
 from collections import Counter
 from datetime import datetime,timezone
 import re
@@ -78,6 +79,7 @@ def review(source=None,register=None,receipt=None,context=None,*,adapter='zabbix
                 ambiguous.add(k)
                 if k.isascii() and k.isdecimal() and k.lstrip('0') in keys:ambiguous.add(k.lstrip('0'))
     rows,findings,missing=[],[],[]
+    blocks=Counter()
     for key in sorted(keys):
         event=trace.get(key)
         group=groups.get(key,[])
@@ -88,16 +90,19 @@ def review(source=None,register=None,receipt=None,context=None,*,adapter='zabbix
         if need:missing.append({'event':key,'needs':need})
         findings.extend({'event':key,**issue} for issue in flags)
         reasons=list(dict.fromkeys(i['reason'] for i in flags))
-        rows.append(dict(id=key,event=event,tickets=group,facts=f,issues=flags,reasons=reasons,
+        lacks=gaps(event,active,f,flags,need,proof)
+        if lacks:blocks.update(lacks)
+        rows.append(dict(id=key,gaps=lacks,event=event,tickets=group,facts=f,issues=flags,reasons=reasons,
                          needs=need,proof=proof,status='action' if flags else 'verify' if need else 'clear'))
     order={'notice_overdue':0,'assignment_rollback':1,'carry_missing':2,'check_due':3,'missing_owner':4}
     rows.sort(key=lambda r: (['action','verify','clear'].index(r['status']),min((order.get(c,5) for c in r['reasons']),default=6),r['id']))
-    status=3 if errors or missing else 1 if findings else 0
-    return dict(policy=VERSION,schema_version=2,cutoff=cut.isoformat(),simulated=bool(replay),scope=scope,adapter=adapter,
+    status=3 if errors or missing or blocks else 1 if findings else 0
+    report=dict(gap_ids=sum(bool(r['needs'] or r['gaps']) for r in rows),policy=VERSION,gate_blocks=dict(blocks),schema_version=3,cutoff=cut.isoformat(),simulated=bool(replay),scope=scope,adapter=adapter,
                 coverage=coverage,coverage_reasons=errors,receipt_sha256=bounds.get('receipt_sha256'),
                 context_sha256=context_sha if context is not None else None,filter_id=filter_id,
                 findings=findings,unique_ids=len({i['event'] for i in findings}),reason_count=len(findings),
                 reasons=dict(Counter(i['reason'] for i in findings)),unresolved=missing,
-                eligible_for_review=not errors and not missing,human_confirmation=None,exit_code=status,
+                eligible_for_review=not errors and not missing and not blocks,human_confirmation=None,exit_code=status,
                 total_ids=len(rows),rows=rows)
-
+    report.update(gate_status(report,sum(r['status']!='clear' for r in rows)))
+    return report

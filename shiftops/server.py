@@ -47,6 +47,9 @@ class Decision(Body):
     note:str
 class Acceptance(Body):
     owner:str
+class Responsibility(Acceptance):
+    due:str
+    reason:str
 class Reset(Body):
     confirm:Literal['demo']
 
@@ -101,7 +104,7 @@ def make_app(path,host):
         except Invalid:raise
         except (ValueError,TypeError,RecursionError,OverflowError,csv.Error):raise Invalid('format') from None
     @app.get('/api/{sid}/items')
-    def items(sid:int,state:Literal['','open','action','clear','verify','pending']='',q:str=Query('',max_length=128),offset:int=Query(0,ge=0)):
+    def items(sid:int,state:Literal['','open','action','clear','verify','pending','gaps']='',q:str=Query('',max_length=128),offset:int=Query(0,ge=0)):
         return store.page(sid,state,q,offset)
     @app.get('/api/{sid}/item')
     def item(sid:int,eid:str,offset:int=Query(0,ge=0)):
@@ -120,6 +123,13 @@ def make_app(path,host):
     @app.post('/api/{sid}/next')
     def next_shift(sid:int):
         return {'id':store.next(sid)}
+    @app.post('/api/{sid}/assume')
+    def assume(sid:int,d:Responsibility):
+        store.assume(sid,**d.model_dump())
+        return {'saved':True}
+    @app.get('/api/{sid}/brief')
+    def brief(sid:int):
+        return store.brief(sid)
     @app.post('/api/{sid}/accept')
     def accept(sid:int,d:Acceptance):
         store.accept(sid,d.owner)
@@ -163,4 +173,3 @@ def launch():
         threading.Thread(target=ready,daemon=True).start()
         server.run(sockets=[sock])
 if __name__=='__main__':launch()
-

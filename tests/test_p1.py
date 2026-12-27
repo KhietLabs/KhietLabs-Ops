@@ -30,7 +30,7 @@ class Strict(unittest.TestCase):
             self.assertNotIn('open_ticket_outside_export',s['reasons'])
             if ticket:self.assertEqual(s['reasons']['missing_owner'],2)
     def test_empty(self):
-        for events,rows,code in [([],[],0),(['808'],[],1),([],[('32','T','a',at(20))],1)]:
+        for events,rows,code in [([],[],0),(['808'],[],3),([],[('32','T','a',at(20))],3)]:
             parts=files(events,rows)
             self.assertEqual(run(parts)['exit_code'],code)
             self.assertIsNone(run(parts)['human_confirmation'])
@@ -57,7 +57,7 @@ class Strict(unittest.TestCase):
             r=run(files(['77'],[('77','T','o',at(1))],{'77':dict(opened=at(-10),notice_due=at(-5),ack=at(ack))}))
             self.assertEqual(r['rows'][0]['status'],k)
     def test_clocks(self):
-        p=files(['91'],[])
+        p=files(['91'],[],{'91':dict(kind='routine',opened=at(-1))})
         self.assertEqual(run(p,replay=at(16))['exit_code'],3)
         self.assertEqual(run(p,replay='2026-12-14T21:00:00+07:00')['exit_code'],1)
         for value in [at(-1),'2026-12-14T21:00:00','bad']:
@@ -142,7 +142,7 @@ class Workflow(unittest.TestCase):
         self.path=Path(f.name)
         self.addCleanup(self.path.unlink,missing_ok=True)
         self.db=Store(self.path)
-        self.parts=files(['938'],[('938','NEW','',at(10))])
+        self.parts=files(['938'],[('938','NEW','',at(10))],{'938':dict(kind='routine',opened=at(-2))})
         self.sid=self.db.ingest('trial','import',self.parts,CONFIG)
         self.payload=dict(owner='private-agent',note='PRIVATE<do-not-export>',choice='handover',due=at(15))
     def test_restart_reimport_and_transfer(self):
@@ -204,4 +204,3 @@ class Workflow(unittest.TestCase):
             self.assertEqual(out['reasons'],res['info']['reasons'])
             self.assertEqual([(r['id'],r['status'],r['reasons'],r['needs']) for r in out['rows']],[(r['id'],r['status'],r['reasons'],r['needs']) for r in res['items']])
 if __name__=='__main__':unittest.main()
-

@@ -30,8 +30,9 @@ def read(port,path,data,stats,sleep=time.sleep):
             check(r.status==200,'connector_http')
             raw=r.read(1048577)
             check(len(raw)<=1048576,'page_size')
-            val=json.loads(raw)
-            check('error' not in val,'upstream')
+            try:val=json.loads(raw)
+            except (ValueError,UnicodeError):raise Invalid('upstream_json') from None
+            check(isinstance(val,dict) and 'error' not in val,'upstream')
             stats['pages_zabbix' if path==ZBX else 'pages_jira']+=1
             return val
         except (OSError,HTTPException):
@@ -51,6 +52,7 @@ def pull(db,port,at,stats):
             output=['eventid','r_eventid'],sortfield='eventid',sortorder='ASC',**params))
         reply=read(port,ZBX,request,stats)
         check(reply.get('id')==1 and reply.get('jsonrpc')=='2.0','rpc')
+        check(isinstance(reply.get('result'),list),'rpc')
         return reply['result']
     def upsert(r):
         key=r['eventid']
@@ -68,6 +70,9 @@ def pull(db,port,at,stats):
         rows=batch(dict(eventid_from=str(state['last']+1),limit=2))
         if not rows:break
         last=state['last']
+        ids=[int(row['eventid']) for row in rows]
+        check(ids==sorted(ids) and ids[0]>last and len(ids)<=2,'cursor')
+        check(len({r['eventid']:r['r_eventid'] for r in rows})==len({(r['eventid'],r['r_eventid']) for r in rows}),'inconsistent')
         for r in rows:upsert(r)
         state['last']=max(int(r['eventid']) for r in rows)
         check(state['last']>last,'cursor')
@@ -80,6 +85,7 @@ def pull(db,port,at,stats):
     tokens=set()
     for _ in range(100):
         data=read(port,JIRA,request,stats)
+        check(isinstance(data.get('issues'),list),'jira_page')
         for r in data['issues']:
             k=identifier(r['id'])
             f=r['fields']
@@ -94,9 +100,11 @@ def pull(db,port,at,stats):
                     continue
                 stats['refresh']+=1
             issues[k]=r
-        if data.get('isLast') is True:break
+        if data.get('isLast') is True:
+            check(not data.get('nextPageToken'),'cursor')
+            break
         token=data.get('nextPageToken')
-        check(bool(token) and token not in tokens,'cursor')
+        check(isinstance(token,str) and bool(token) and token not in tokens,'cursor')
         tokens.add(token)
         request['nextPageToken']=token
     else:raise Invalid('pagination')

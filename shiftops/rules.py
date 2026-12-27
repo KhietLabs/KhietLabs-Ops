@@ -5,7 +5,7 @@ from .inputs import check, identifier, instant, MAX_ROWS
 FIELDS = {
     'opened','notice_due','ack','notice_record','parent','parent_until','parent_accept',
     'prior','closed_at','recovered','approval','reason','follow_until','approved_at',
-    'roles','assignments','accepted','accepted_at','required','kind','actor','service','grace_seconds'
+    'roles','assignments','accepted','accepted_at','required','kind','actor','service','session_ref','grace_seconds'
 }
 POLICIES = {'notice','assignment','carry','parent','follow','roles','grace'}
 TIMES = {'opened','notice_due','ack','parent_accept','parent_until','closed_at',
@@ -133,5 +133,3 @@ def assess(key,event,active,group,register,f,cut,trusted):
         if not t['next_check_utc']:flag('missing_next_check',ticket)
         elif instant(t['next_check_utc'])<=cut:flag('check_due',ticket)
     return findings,unknown,cleared
-
-

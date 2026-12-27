@@ -13,16 +13,18 @@ CREATE INDEX IF NOT EXISTS groups_by_shift ON grouping(sid,eid);
 CREATE TRIGGER IF NOT EXISTS fixed_item BEFORE UPDATE ON item BEGIN SELECT RAISE(ABORT,'immutable'); END;
 CREATE TRIGGER IF NOT EXISTS fixed_meta BEFORE UPDATE OF meta,signature,parent ON shift BEGIN SELECT RAISE(ABORT,'immutable'); END;
 CREATE TRIGGER IF NOT EXISTS fixed_cut BEFORE UPDATE ON cut BEGIN SELECT RAISE(ABORT,'immutable'); END;
-PRAGMA user_version=2;
+CREATE TABLE IF NOT EXISTS responsibility(sid INTEGER PRIMARY KEY,owner TEXT NOT NULL,due TEXT NOT NULL,reason TEXT NOT NULL,stamp TEXT NOT NULL);
+CREATE TRIGGER IF NOT EXISTS fixed_assignment BEFORE UPDATE ON responsibility BEGIN SELECT RAISE(ABORT,'immutable'); END;
+PRAGMA user_version=3;
 """
 def upgrade(path,db,ddl):
     version=db.execute('pragma user_version').fetchone()[0]
-    check(version<=2,'future_database')
-    if version==2:return
+    check(version<=3,'future_database')
+    if version==3:return
     if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='shift'").fetchone():
         from pathlib import Path
         from uuid import uuid4
-        backup=Path(str(path)+'.before-p2-'+uuid4().hex+'.bak')
+        backup=Path(str(path)+'.before-p3-'+uuid4().hex+'.bak')
         target=sqlite3.connect(backup)
         try:db.backup(target)
         finally:target.close()
@@ -75,6 +77,10 @@ def link(db,report,rows,stream,org,arrived):
             rows.append(item)
         if item['event'] is None and not item['tickets'] and 'carry_closed' not in item['proof']:
             recompute=True
+            if 'closure' not in item.setdefault('gaps',[]):
+                item['gaps'].append('closure')
+                b=report.setdefault('gate_blocks',{})
+                b['closure']=b.get('closure',0)+1
             item['facts']['prior']=True
             if report['coverage_reasons']:
                 if 'prior_missing' not in item['needs']:item['needs'].append('prior_missing')
@@ -93,10 +99,10 @@ def link(db,report,rows,stream,org,arrived):
     rows.sort(key=lambda r: ['action','verify','clear'].index(r['status']))
     counts=Counter(i['reason'] for row in rows for i in row['issues'])
     unknown=sum(bool(row['needs']) for row in rows)
-    complete=not (unknown or report['coverage_reasons'])
+    complete=not (unknown or report['coverage_reasons'] or report.get('gate_blocks'))
     report.update(changes=dict(changed),total_ids=len(rows),reasons=dict(counts),reason_count=sum(counts.values()),
         unique_ids=sum(bool(row['reasons']) for row in rows),unknown_count=unknown,
-        eligible_for_review=complete,exit_code=3 if not complete else 1 if counts else 0)
+        gap_ids=sum(bool(r['needs'] or r.get('gaps')) for r in rows),eligible_for_review=complete,evidence_complete=complete,exit_code=3 if not complete else 1 if counts else 0)
 def series(db,sid,eid):
     out=[]
     while sid and len(out)<30:

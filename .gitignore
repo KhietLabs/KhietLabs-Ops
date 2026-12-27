@@ -45,5 +45,8 @@
 !/ui/public/*.css
 !/ui/public/*.js
 !/NEXT_TASK.md
+!/requirements.lock
+!/.github/
+!/.github/workflows/
+!/.github/workflows/verify.yml
 !/.gitattributes
-

@@ -16,12 +16,22 @@ def report(db,info,en,private=False):
     lines.append(('alert' if not ack else 'h2',t('ĐÃ NHẬN CỤC BỘ','ACKNOWLEDGED LOCALLY') if ack else t('BẢN NHÁP','DRAFT')))
     lines.append(('p',t('Mốc chốt','Cutoff')+'  '+stamp(info['cutoff'])+' ICT   /   '+(t('Mô phỏng','Simulation') if info['simulated'] else t('Bản nhập','Import'))+'   /   '+(t('Ca nhận','Incoming') if info['parent'] else t('Ca giao','Outgoing'))))
     lines.append(('muted',t('Chính sách','Policy')+'  '+info['policy']+'    /    '+t('Nhập lúc','Ingested')+'  '+stamp(info['arrived'])+' ICT'))
+    owners={}
+    lines.append(('p',str(info['sources_present'])+'/2 '+t('nguồn','sources')+'   /   '+
+        (t('Đủ chứng cứ','Evidence complete') if info['evidence_complete'] else t('Thiếu chứng cứ','Evidence incomplete'))))
+    if not info['current_policy']:lines.append(('alert',t('Hồ sơ lịch sử. Cần nhập lại.','Historical cut. Reimport required.')))
+    for k,n in info.get('gate_blocks',{}).items():lines.append(('alert',str(n)+'   /   '+label(k)))
+    a=info['responsibility']
+    if a:
+        alias=a['owner'] if private else owners.setdefault(a['owner'],'OP-01')
+        lines.append(('decision',t('Nhận trách nhiệm có điều kiện','Conditional responsibility')+'   /   '+alias+'   /   '+stamp(a['due'])+' ICT'))
+        if private:lines.append(('p',a['reason']))
     if info.get('previous_at'):
         lines.append(('p',t('Đối chiếu với ca chốt lúc','Compared to cutoff')+'  '+stamp(info['previous_at'])+' ICT'))
     if info['coverage_reasons']:
         lines.append(('alert',t('Chưa đủ bằng chứng. ','Incomplete evidence. ')+', '.join(' · '.join(t('Sự kiện','Events') if k=='events' else 'Ticket' if k=='tickets' else label(k) for k in s.split('.')) for s in info['coverage_reasons'])))
-    if info['unknown_count'] or info['pending']:
-        lines.append(('alert',t('Cần xác minh','Unverified')+f"  {info['unknown_count']}    /    "+t('Chưa ghi quyết định','Awaiting decision')+f"  {info['pending']}"))
+    if info.get('gap_ids',info['unknown_count']) or info['pending']:
+        lines.append(('alert',t('Cần xác minh','Unverified')+f"  {info.get('gap_ids',info['unknown_count'])}    /    "+t('Chưa ghi quyết định','Awaiting decision')+f"  {info['pending']}"))
     if ack:
         lines.append(('p',t('Ghi nhận tại máy','Local record')+'  '+stamp(ack['at'])+' ICT  '+(ack['owner'] if private else '')))
     lines.append(('muted',t('Xác nhận trên máy không chứng thực danh tính. Không tự đóng ticket.','Local acknowledgement does not authenticate identity or close tickets.')))
@@ -33,11 +43,10 @@ def report(db,info,en,private=False):
     for key,a,b in [('receipt_sha256','Biên nhận','Receipt'),('context_sha256','Nhật ký bổ sung','Additional journal')]:
         if info.get(key):lines.append(('muted',t(a,b)+'   /   SHA-256 '+info[key][:14]))
     lines.append(('h2',t('Danh mục bàn giao','Handover register')))
-    owners={}
-    for x in db.execute("SELECT body,payload FROM item LEFT JOIN decision USING(sid,eid) WHERE sid=? AND (state!='clear' OR payload IS NOT NULL OR json_array_length(body,'$.proof')>0) ORDER BY pos",(info['id'],)):
+    for x in db.execute("SELECT body,payload FROM item LEFT JOIN decision USING(sid,eid) WHERE sid=? AND (state!='clear' OR payload IS NOT NULL OR json_array_length(body,'$.proof')>0 OR json_array_length(body,'$.gaps')>0) ORDER BY pos",(info['id'],)):
         r=json.loads(x[0])
         key=r['id'] if private else r['alias']
-        title=' · '.join(label(z) for z in r['reasons']+r['needs']+r['proof']) or label('clear')
+        title=' · '.join(label(z) for z in r['reasons']+r['needs']+r.get('gaps',[])+r['proof']) or label('clear')
         f=r['facts']
         if f.get('kind')=='login':title=label('login')+' · '+title
         lines.append(('case',key+'   /   '+title))
@@ -106,8 +115,12 @@ def pdf(lines,en):
             c.drawRightString(w-43,h-38,'ICT  +07:00')
             c.setStrokeColor(HexColor('#c3d2ef'))
             c.line(43,h-51,w-43,h-51)
+            c.setStrokeColor(HexColor('#204fd6'))
+            c.setLineWidth(1.7)
+            c.lines([(w/2-15,h-51,w/2-6,h-51),(w/2-6,h-51,w/2,h-45),(w/2,h-45,w/2+6,h-51),(w/2+6,h-51,w/2+15,h-51)])
+            c.setLineWidth(1)
             c.line(43,47,w-43,47)
-            c.drawString(43,30,'Local evidence   /   P2' if en else 'Hồ sơ cục bộ   /   P2')
+            c.drawString(43,30,'Local evidence   /   P3' if en else 'Hồ sơ cục bộ   /   P3')
             c.drawRightString(w-43,30,str(c.getPageNumber()))
             return h-76
         y=page()
@@ -161,4 +174,3 @@ def pdf(lines,en):
             y=put(line,y)-4
         c.save()
         return buf.getvalue()
-

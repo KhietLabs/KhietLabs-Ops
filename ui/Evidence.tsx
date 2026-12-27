@@ -7,7 +7,7 @@ export function relative(time:string,cutoff:string,t:Text){
  if(!time)return t('Chưa có hạn','No deadline')
  const n=Math.round((Date.parse(time)-Date.parse(cutoff))/60000)
  const v=Math.abs(n),u=v<60?v+t(' phút',' min'):Math.floor(v/60)+t(' giờ',' h')+(v%60?' '+v%60+t(' phút',' min'):'')
- return n===0?t('Đến hạn','Due now'):n<0?t('Trễ ','Late ')+u:t('Còn ','In ')+u
+ return n===0?t('Đến hạn','Due now'):n<0?t('Quá hạn ','Overdue ')+u:t('Còn ','In ')+u
 }
 export function heading(d:Detail,info:Any,t:Text,label:Labels['label']){
  const f=d.facts,issue=(x:string)=>d.reasons.includes(x),has=(x:string)=>d.proof.includes(x),tk=d.tickets.find(x=>x.state==='open')
@@ -28,12 +28,12 @@ function points(d:Detail,info:Any,t:Text){
  // provide a single observed snapshot. A source timestamp alone is not arrival.
  const lab=info.family==='noc'||info.family==='security'
  function add(x:string,lane:number,title:string,key:string,due=false,alert=false,arrival?:string){
-   if(x)a.push({at:Date.parse(x),lane,text:title,key,raw:x,due,alert,known:lab&&!due?Date.parse(arrival||x):key.startsWith('series.')?Math.max(Date.parse(x),Date.parse(arrival||x)):cut})
+   if(x)a.push({at:Date.parse(x),lane,text:title,key,raw:x,due,alert,known:lab&&due&&f.opened&&f.kind==='carrier'&&key==='notice_due'?Date.parse(f.opened):lab&&!due?Date.parse(arrival||x):key.startsWith('series.')?Math.max(Date.parse(x),Date.parse(arrival||x)):cut})
  }
- add(f.opened,d.event?0:2,t('Ghi nhận','Observed'),'opened')
+ add(f.opened,0,t('Ghi nhận','Observed'),'opened')
  add(f.recovered,0,t('Phục hồi','Recovery'),'recovered')
  add(f.notice_due,0,t('Hạn thông báo','Notice due'),'notice_due',true,d.reasons.includes('notice_overdue'))
- add(f.ack,2,t('Đã gửi','Sent'),'ack')
+ add(f.ack,2,t('Biên nhận','Receipt'),'ack')
  add(f.accepted_at,2,f.accepted||t('Tiếp nhận','Accepted'),'accepted_at')
  for(const [i,x] of (f.assignments||[]).entries()){
   if(x.applied!==x.at)add(x.at,1,t('Tạo lệnh','Requested'),'assignments.'+i+'.at',false,false,x.applied)
@@ -47,81 +47,118 @@ function points(d:Detail,info:Any,t:Text){
  for(const [i,x] of d.series.slice(1).entries())if(x.present||x.ticket)add(x.cutoff,2,t('Ca trước','Prior shift'),'series.'+(i+1)+'.cutoff',false,false,lab?x.cutoff:x.arrival)
  return a.sort((a,b)=>a.at-b.at)
 }
-export function Evidence({d,info,t,label,open,group,replay,seek}:Labels&{d:Detail;info:Any;open:(x:string)=>void;group:()=>void;replay:number|null;seek:(n:number|null)=>void}){
- const [zoom,magnify]=useState(1),[mark,pick]=useState(''),[pan,move]=useState(0)
- const chart=useRef<HTMLDivElement>(null)
- const f=d.facts,cut=Date.parse(info.cutoff),minute=60000,all=points(d,info,t)
- const history=replay!==null, cursor=replay??cut
- const visible=all.filter(v=>v.known<=cursor&&(!history||!v.due))
- const span=60*minute/zoom
- const center=history?Math.min(cut,cut+Math.min(0,Math.ceil((cursor-cut+span*.45)/(span*.5)))*span*.5):cut+pan
- const start=center-span/2,finish=start+span
- const pos=(x:number)=>(x-start)/span*100
- const fmt=(x:number)=>clock(new Date(x).toISOString())
- const ticks=Array.from({length:7},(_,i)=>start+span*i/6)
- const selected=visible.find(v=>mark===v.key)
- const changes=d.series.filter(x=>Date.parse(x.cutoff)<=cursor&&(['noc','security'].includes(info.family)||Date.parse(x.arrival)<=cursor)).slice(0,4)
- const [head,sub]=heading(d,info,t,label)
- const trouble=d.reasons.includes('notice_overdue')||d.needs.includes('notice')
- const lost=d.reasons.includes('carry_missing')||d.needs.includes('prior_missing')
- function target(v:Point){
-    pick(v.key)
-    if(!history&&(pos(v.at)<12||pos(v.at)>88))move(v.at-cut)
-    requestAnimationFrame(()=>chart.current?.scrollIntoView({block:'nearest'}))
+import {Archive,ShieldCheck,CornerDownRight,FileSearch,ScanLine,ChevronRight,ArrowRightLeft,MoveRight,MousePointer2,CalendarClock,ReceiptText,RotateCcw,TimerReset,ArrowLeftRight,ShieldAlert,Check,UserRound,ZoomIn,ZoomOut,SquareArrowOutUpRight,X} from 'lucide-react'
+export function Fold({size=26}:{size?:number}){
+ return <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden><path stroke="currentColor" strokeWidth="3.7" strokeLinejoin="round" d="M5 3V29M5 18H10L23 5H29"/><path stroke="#78c5ff" strokeWidth="3.7" strokeLinejoin="round" d="M14 19H19L26 27H30"/></svg>
+}
+function prescription(d:Detail,t:Text,label:Labels['label']){
+ const k=keyOf(d)
+ if(k==='notice_overdue'||k==='notice_late')return [t('Kiểm tra biên nhận','Check receipt'),t('Đối chiếu sổ gửi với đầu mối nhà mạng trước khi chuyển ca.','Check the carrier delivery log before handover.')]
+ if(k==='assignment_rollback')return [t('Xem lần đổi người nhận','Review reassignment'),t('Xác nhận người trực tiếp nhận sau lệnh gán ngược.','Verify ownership after the delayed reassignment.')]
+ if(k==='carry_missing'||k==='prior_missing')return [t('Đối chiếu ca trước','Compare previous shift'),t('Tìm biên nhận đóng hoặc xác minh lại phạm vi xuất.','Verify closure or recheck the export scope.')]
+ return [t('Kiểm tra bản ghi','Inspect records'),label(d.needs.length?'verify':k,true)]
+}
+export function Evidence({d,info,t,label,open,group,replay,seek,decide,show,after,jump,back,canBack}:Labels&{d:Detail;info:Any;open:(x:string)=>void;group:()=>void;replay:number|null;seek:(n:number|null)=>void;decide:(c?:string)=>void;show:boolean;after:boolean;jump:()=>void;back:()=>void;canBack:boolean}){
+ const [zoom,scale]=useState(1),[inspect,pick]=useState(''),[hover,peek]=useState(''),[windowAt,move]=useState<number|null>(null)
+ const f=d.facts,cut=Date.parse(info.cutoff),m=60000,at=replay??cut,past=replay!==null
+ const fmt=(x:number)=>clock(new Date(x).toISOString()),lab=['noc','security'].includes(info.family)
+ const events=points(d,info,t).filter(x=>x.known<=at)
+ const tk=d.tickets.find(v=>v.state==='open')||d.tickets[0],k=keyOf(d)
+ const gone=!past&&['carry_missing','prior_missing'].includes(k),change=!past&&k==='assignment_rollback'
+ const route=prescription(d,t,label),due=events.find(x=>x.key==='notice_due'),ack=events.find(x=>x.key==='ack')
+ const last=d.series.slice(1).find(v=>(v.present||v.ticket)&&(!past||(lab?Date.parse(v.cutoff):Math.max(Date.parse(v.arrival),Date.parse(v.cutoff)))<=at))
+ const overtime=due&&!ack&&due.at<at&&f.notice_record
+ const showDue=!!(due&&f.notice_record&&!ack)
+ const h=heading(d,info,t,label)
+ let title=h[0],delta='',summary=h[1]
+ if(showDue){
+   const n=Math.floor(Math.abs(at-due!.at)/m)
+   title=due!.at<at?t('Quá hạn thông báo','Notice overdue by'):due!.at===at?t('Đến hạn thông báo','Notice due now'):t('Còn thời gian thông báo','Notice due in')
+   delta=due!.at===at?'':(n||'<1')+t(' phút',' min')
+   const next=events.find(x=>x.key.startsWith('tickets.'))
+   summary=(due!.at<=at?t('Chưa thấy biên nhận gửi','No receipt found'):t('Hạn thông báo ','Notice due ')+fmt(due!.at))+(next?' · '+t('Hạn kỹ thuật ','Technical check ')+fmt(next.at):'')
+ }else if(past){
+   const current=events.filter(x=>!x.due&&x.at<=at).at(-1)
+   title=current?t('Dữ kiện lúc ','Evidence at ')+fmt(at):t('Chưa có dữ kiện tại mốc này','No evidence at this time')
+   summary=lab?(current?current.text+' · '+fmt(current.at):t('Chỉ hiện bản ghi đã đến.','Only received records are shown.')):t('Không có lịch sử đến từng trường. Chỉ xem được lần nhập đã nhận.','Only snapshots received by this time are available.')
+ }else if(gone){
+   title=t('Việc tồn mất dấu ở cả hai nguồn','Carry-over absent from both sources')
+   summary=(last?t('Lần cuối thấy ','Last seen ')+clock(last.cutoff)+' · ':'')+t('Chưa thấy bằng chứng đóng việc','No closure evidence')
+ }else if(change){
+   title=t('Phân công đã quay về ','Assignment reverted to ')+tk?.owner
+   summary=f.accepted+t(' nhận lúc ',' accepted at ')+clock(f.accepted_at)+' · '+t('Gán ngược lúc ','Reverted at ')+clock(f.assignments.map((v:Any)=>v.applied).sort((a:string,b:string)=>Date.parse(a)-Date.parse(b)).at(-1))
+ }else if(!d.facts.kind&&title===label(k))summary=d.needs.length?d.needs.map(x=>label(x)).join(' · '):t('Đối chiếu tại ','Reviewed at ')+clock(info.cutoff)+' ICT · '+(tk?.ticket_id||t('Không có ticket','No ticket'))
+ const selected=events.find(x=>x.key===(hover||inspect))
+ const span=m*60/zoom
+ const center=windowAt??(past&&at<cut-span*.47?at:cut)
+ const start=center-span/2,end=start+span
+ const pos=(n:number)=>(n-start)*100/span,pct=(x:number)=>x+'%'
+ const visible=(n:number)=>n>=start&&n<=end
+ const now=pos(at)
+ const project=(x:Point)=>x.key==='notice_due'||x.key==='ack'?1:x.lane===1?2:x.lane===2?1:0
+ const lane=[t('Sự kiện','Event'),change?t('Bàn giao','Handover'):gone?t('Lịch sử','History'):due?t('Thông báo','Notice'):t('Nhật ký','Journal'),'Ticket']
+ const trackText=[info.adapter==='zabbix'?'Zabbix':'Statuspage',past?'':change?t('Người nhận','Owner'):gone?t('Ca trước','Previous'):due?t('Nhà mạng','Carrier'):t('Sổ ca','Shift log'),past?'':tk?.ticket_id||'—']
+ const hot=(x:Point)=>x.due?x.at<=at&&(!ack||x.key!=='notice_due'):!past&&x.alert
+ const legend=(x:Point)=>x.key==='opened'?t('Ghi nhận','Observed'):x.key==='notice_due'?t('Hạn gửi','Notice due'):x.key.startsWith('tickets.')?t('Hạn kỹ thuật','Tech check'):x.text
+ function go(value:number|null){move(null);pick('');peek('');seek(value===null||value>=cut?null:Math.max(cut-86400000,value))}
+ function select(v:Point){pick(v.key);if(!visible(v.at)||pos(v.at)<5||pos(v.at)>95)move(v.at)}
+ const details=useRef<HTMLDivElement>(null)
+ function reveal(){
+    const pt=due||events.find(x=>x.alert&&x.key.includes('applied'))||events.find(x=>x.key.startsWith('series.'))||events[0]
+    if(pt)select(pt)
+    open(gone?'compare':change?'assign':due?'receipt':'raw')
  }
- const go=(value:number)=>{pick('');move(0);seek(value>=cut?null:value);if(value>=cut)requestAnimationFrame(()=>document.getElementById('replay')?.focus({preventScroll:true}))}
- const name=[t('Sự kiện','Event'),'Ticket',t('Nhật ký','Journal')]
- const earliest=cut-24*60*minute
- const historyOnly=info.family!=='noc'&&info.family!=='security'
- const latest=changes[0]
- const alert=d.status==='action',verify=d.status==='verify'
- const Mark=alert?TriangleAlert:verify?ShieldQuestion:CheckCircle2
+ const lanes=[Activity,change?ArrowLeftRight:gone?History:ReceiptText,Ticket]
  return <div className="case">
- {history?<><div className="line"><span className="blue"><History/> {t('Xem lại','Replay')} · {fmt(cursor)} ICT</span><button className="link push" id="present" onClick={()=>go(cut)}><Undo2/>{t('Về hiện tại','Present')}</button></div><h1>{t('Dữ kiện đã biết lúc ','Known at ')}{fmt(cursor)}</h1><p className="intro">{historyOnly?t('Tệp nhập không có lịch sử đến theo từng trường. Chỉ hiện ảnh chụp đã có.','Field arrival times unavailable. Only known snapshots are shown.'):t('Tua ca mô phỏng. Chỉ hiện mốc đã ghi nhận, ẩn các kết luận ở giờ chốt.','Simulation. Later facts and cutoff conclusions are hidden.')}</p></>:<>
- <div className="line crumb"><span className={'status '+d.status}><Mark/>{alert?t('Cần xử lý','Action required'):verify?t('Cần xác minh','Verify'):t('Theo dõi','Monitor')}</span><code id="eid">#{d.id}</code><span className="muted">/</span><code>{d.tickets[0]?.ticket_id||'—'}</code><button className="link push" id="raw" onClick={()=>open('raw')}>{t('Bản ghi nguồn','Source records')}<ArrowUpRight/></button></div>
- <h1>{head}</h1><p className="intro">{sub}</p>
- {d.needs.length>0&&<p className="warning">{d.needs.map(k=>label(k)).join(' · ')}</p>}
- {(d.peers.length>0||d.split)&&<div className="groupNote"><GitMerge/>{d.split?t('Đã tách khỏi nhóm','Split from group'):t('Cùng bí danh, dịch vụ, trong 5 phút với ','Same alias and service within 5 min of ')+d.peers.join(', ')}<button id="group" className="link push" disabled={info.child||info.ack} onClick={group}>{d.split?<Undo2/>:<GitFork/>}{d.split?t('Hoàn tác','Undo'):t('Tách nhóm','Split')}</button></div>}
- </>}
- <div className="line timelineHead"><h3>{t('Diễn biến','Timeline')}</h3><small>ICT</small><span className="push legend"><i/>{t('Đã ghi nhận','Observed')}<i/>{t('Hạn dự kiến','Deadline')}</span>
- <div className="zoom"><button id="minus" aria-label="−" disabled={zoom<=0.125} onClick={()=>magnify(zoom/2)}><Minus/></button><button title={t('Đặt lại','Reset')} onClick={()=>{magnify(1);move(0);go(cut)}}>{60/zoom}{t(' ph',' min')}</button><button id="plus" aria-label="+" disabled={zoom>=2} onClick={()=>magnify(zoom*2)}><Plus/></button></div></div>
- <div className="graph" ref={chart}><div className="laneNames">{[Activity,Ticket,BookOpen].map((I,j)=><div key={j}><I/><div>{name[j]}<small>{j===0?info.adapter:j===1?history?'':d.tickets[0]?.ticket_id||'—':t('Bàn giao','Handover')}</small></div></div>)}</div>
+ <div className="line crumb">{past?<><History/><b>{t('Xem lại','Replay')}　{fmt(at)} ICT</b><button id="present" className="push link" onClick={()=>go(null)}><RotateCcw/>{t('Về giờ chốt','Back to cutoff')}</button></>:<>
+ {canBack&&<button className="tool" id="previousCase" title={t('Việc vừa xem','Go back')} onClick={back}><Undo2/></button>}
+ <code id="eid">#{d.id}</code><span>/</span><span>{f.kind==='carrier'?t('Thông báo nhà mạng','Carrier notice'):f.kind==='login'?t('Truy cập','Access'):change?t('Phân công','Assignment'):gone?t('Tồn ca','Carry-over'):t('Đối soát','Review')}</span>
+ <button id="raw" className="ticketLink" onClick={()=>open('raw')}><Ticket/>{tk?.ticket_id||t('Bản ghi nguồn','Source records')}<ArrowUpRight/></button>
+ <button id="history" className="link push" onClick={()=>open('history')}><History/>{t('Lịch sử','History')} {d.series.length>1&&'('+d.series.length+')'}</button></>}</div>
+ <div className="lead"><div><h1>{title}{delta&&<> <em className={overtime?'red':''}>{delta}</em></>}</h1>
+ <p className="intro">{summary}</p></div>
+ {!past&&<div className="identity"><UserRound/><div><small>{d.decision?t('Đã giao tại máy','Assigned locally'):t('Phụ trách','Assigned to')}</small><strong title={d.decision?.owner||tk?.owner}>{d.decision?.owner||tk?.owner||t('Chưa giao','Unassigned')}</strong></div></div>}</div>
+ {!past&&((d.gaps||[]).includes('classification')||d.needs.length>0)&&<div className="alertInfo"><ShieldQuestion/>{[...d.needs,...(d.gaps||[]).filter(x=>x==='classification')].map(x=>label(x)).join(' · ')}</div>}
+ {!past&&(d.peers.length>0||d.split)&&<div className="groupNote"><GitMerge/>{d.split?t('Đã tách khỏi nhóm','Split from group'):t('Cùng tổ chức và thực thể · Cùng dịch vụ ≤ 5 phút hoặc cùng phiên ≤ 15 phút · ','Same organisation and entity · Same service ≤ 5 min or shared session ≤ 15 min · ')+d.peers.join(', ')}<button id="group" className="link push" disabled={info.child||info.ack} onClick={group}>{d.split?<Undo2/>:<GitFork/>}{d.split?t('Hoàn tác','Undo'):t('Tách nhóm','Split')}</button></div>}
+ <div className="timelineHead line"><h2>{t('Dòng thời gian','Timeline')}</h2><span className="zone">ICT</span>
+ <div className="line push scale">{!past&&<button id="replay" onClick={()=>go(past?null:cut-10*m)}><TimerReset/>{past?t('Về giờ chốt','Cutoff'):t('Xem lại','Replay')}</button>}<div className="zoom"><button id="minus" title={t('Thu nhỏ','Zoom out')} disabled={zoom<=.0625} onClick={()=>scale(zoom/2)}><Minus/></button><button id="resetView" title={t('Đặt lại','Reset')} onClick={()=>{go(null);scale(1)}}>{60/zoom}{t(' ph',' min')}</button><button id="plus" title={t('Phóng to','Zoom in')} disabled={zoom>=2} onClick={()=>scale(zoom*2)}><Plus/></button></div></div></div>
+ <div className="graph">
+ <div className="axes"><div className="axisLabel">{t('NGUỒN','SOURCE')}</div>{lanes.map((I,j)=><div className="laneName" key={j}><I/><div>{lane[j]}<small>{trackText[j]}</small></div></div>)}</div>
  <div className="plot">
- {pos(cut)<100&&<div className="future" style={{left:Math.max(0,pos(cut))+'%'}}/>}
- {ticks.map((val,i)=><div className="tick" key={i} style={{left:i*100/6+'%'}}>{Math.abs(pos(cursor)-i*100/6)>10&&Math.abs(pos(cut)-i*100/6)>9&&<time>{fmt(val)}</time>}</div>)}
- {[0,1,2].map(lane=>{
-    const pts=visible.filter(v=>v.lane===lane&&pos(v.at)>=0&&pos(v.at)<=100)
-    const missing=!history&&((lost&&lane<2)||(trouble&&lane===2)||(!info.coverage[lane===1?'tickets':'events'].complete&&lane<2))
-    const used:number[]=[]
-    return <div key={lane} className="track">
-    {missing&&pts.length===0&&<div className="absence">{lost?t('Thiếu bản ghi','No matching record'):trouble&&lane===2?t('Thiếu biên nhận gửi','Receipt missing'):t('Thiếu nguồn','Source gap')}</div>}
-    {lane===0&&!history&&f.opened&&f.notice_due&&<><i className="duration" style={{left:Math.min(100,Math.max(0,pos(Date.parse(f.opened))))+'%',right:(100-Math.min(100,Math.max(0,pos(Date.parse(f.notice_due)))))+'%'}}/>{trouble&&<i className="duration overdue" style={{left:Math.min(100,Math.max(0,pos(Date.parse(f.notice_due))))+'%',right:Math.max(0,100-pos(cut))+'%'}}/>}</>}
-    {lane===1&&pts.filter(v=>v.key.includes('applied')).slice(1).map((v,i,arr)=>{
-       const earlier=pts.filter(x=>x.key.includes('applied'))[i]
-       return <span className="transferLink" key={v.key} style={{left:pos(earlier.at)+'%',width:pos(v.at)-pos(earlier.at)+'%'}}/>
+ {pos(cut)<100&&<div className="future" style={{left:pct(Math.max(0,pos(cut)))}}/>}
+ {Array.from({length:13},(_,i)=>{const x=100*i/12;return <span key={i} style={{left:pct(x)}} className={'rule '+(i%2?'minor':'major')}>{i%2===0&&Math.abs(now-x)>10&&<time>{fmt(start+i*span/12)}</time>}</span>})}
+ {[0,1,2].map(j=>{
+   const list=events.filter(v=>project(v)===j&&visible(v.at))
+   const actual=list.filter(v=>!v.due)
+   const mark=events.find(v=>v.key===(j===0?'opened':j===1?'notice_due':'tickets.0.next_check_utc'))
+   const line=(a:number,b:number,cls:string)=>a<b&&a<=end&&b>=start&&<span className={'interval '+cls} style={{left:pct(Math.max(0,pos(a))),right:pct(100-Math.min(100,pos(b)))}}/>
+   return <div key={j} className="track">
+    {j===0&&!gone&&mark&&(past||!d.event?.closed||!!f.recovered)&&line(mark.at,events.find(v=>v.key==='recovered')?.at||at,'active')}
+    {j===1&&overtime&&due&&line(due.at,at,'over')}
+    {j===2&&mark&&mark.at>at&&line(at,mark.at,'plan')}
+    {j===2&&change&&actual.length>1&&line(actual[0].at,actual[actual.length-1].at,'assigned')}
+    {!past&&gone&&j!==1&&!list.length&&<div className="absent"><ScanLine/>{t('Không có trong bản xuất','Absent from export')}</div>}
+    {list.map((v,i)=>{
+       const x=pos(v.at),bad=hot(v),tight=i>0&&Math.abs(x-pos(list[i-1].at))<12
+       const side=x<9?'first':x>90?'last':x>now-10&&x<now?'before':''
+       const note=v.key==='notice_due'&&showDue
+       return <button key={v.key} aria-label={legend(v)+' · '+fmt(v.at)} className={'point '+side+(v.due?' dueMark':'')+(bad?' late':'')+(selected?.key===v.key?' selected':'')+(tight?' tight':'')} style={{left:pct(x)}} onMouseEnter={()=>peek(v.key)} onMouseLeave={()=>peek('')} onFocus={ev=>{if(ev.currentTarget.matches(':focus-visible'))peek(v.key)}} onBlur={()=>peek('')} onClick={()=>select(v)}>
+       <i/>{(!tight||bad)&&<><b>{legend(v)}</b><time>{fmt(v.at)}</time></>}{note&&due!.at<=at&&<span className="pinNote"><ShieldQuestion/>{t('Thiếu biên nhận','Receipt missing')}</span>}</button>
     })}
-    {pts.map((v,i)=>{
-       const x=pos(v.at),same=pts.filter(y=>y.at===v.at),sel=mark===v.key
-       if(same[0]!==v)return null
-       const narrow=used.some(p=>Math.abs(x-p)<(v.alert?6:14))
-       if(!narrow)used.push(x)
-       return <button className={'point '+(v.due?'dueMark ':'')+(!history&&v.alert?'late ':'')+(sel?'marked ':'')+(v.key.includes('.applied')?'transfer ':'')+(x<8?'edgeL':x>91?'edgeR':'')} key={i} style={{left:x+'%'}} onClick={()=>target(v)} title={v.text+' · '+fmt(v.at)} aria-label={v.text+' '+fmt(v.at)}><i/>{!narrow&&<><b>{same.length>1?same.length+t(' mốc',' records'):v.key==='notice_due'?<><span className="wideLabel">{v.text}</span><span className="shortLabel">{t('Báo tin','Notice')}</span></>:v.text}</b><time>{fmt(v.at)}</time></>}</button>
-    })}
-    </div>})}
- {pos(cut)>=0&&pos(cut)<=100&&<div className="cut" style={{left:pos(cut)+'%'}}><b>{fmt(cut)}{!history&&' '+t('Chốt','Cut')}</b></div>}
- {history&&<div className="pointer" style={{left:pos(cursor)+'%'}}><b>{fmt(cursor)}</b></div>}
- <input id="scrub" aria-label={t('Tua lại theo phút','Replay by minute')} type="range" min={Math.round(Math.max(earliest,start)/minute)} max={Math.round(Math.max(cut,finish)/minute)} step="1" value={Math.round(cursor/minute)} onChange={e=>go(Number(e.target.value)*minute)} onKeyDown={e=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();go(e.key==='Home'?Math.max(earliest,start):e.key==='End'?cut:Math.max(earliest,cursor+(e.key==='ArrowLeft'?-minute:minute)))}}}/>
+   </div>
+ })}
+ {visible(at)&&<div className={'seam'+(past?' amber':'')} style={{left:pct(now)}}><b><Fold size={16}/>{fmt(at)} <span>{past?t('Xem lại','Replay'):t('Chốt ca','Cutoff')}</span></b></div>}
+ <input id="scrub" type="range" aria-label={t('Xem lại theo phút','Replay by minute')} aria-valuetext={fmt(at)+' ICT'} min={Math.floor(start/m)} max={Math.floor(end/m)} value={Math.min(Math.floor(end/m),Math.max(Math.floor(start/m),Math.floor(at/m)))} onChange={ev=>go(Number(ev.target.value)*m)} onKeyDown={ev=>{if(['ArrowLeft','ArrowRight','End','Home'].includes(ev.key)){ev.preventDefault();go(ev.key==='Home'?start:ev.key==='End'?null:at+(ev.key==='ArrowLeft'?-m:m))}}}/>
  </div></div>
- <div className="line under"><button className="link" id="replay" onClick={()=>go(history||pan?cut:cut-5*minute)}><History/>{history||pan?t('Về hiện tại','Back to cutoff'):t('Tua lại 5 phút','Replay 5 min')}</button><small>{history?fmt(cursor):t('Kéo vạch hoặc dùng ← →','Drag or use ← →')}</small><button className="link push" onClick={()=>open('points')}>{visible.length} {t('mốc','records')}<ChevronsRight/></button></div>
- {selected&&<div className="excerpt"><b>{selected.text}</b><code>{selected.key}　{selected.raw}</code></div>}
- {history?<div className="change"><h3>{t('Có thể xác minh','Available evidence')}</h3>{visible.slice(-6).map(v=><button key={v.key} onClick={()=>target(v)} className="changeRow"><time>{fmt(v.at)}</time><b>{v.text}</b>{v.key}</button>)}{latest&&<p>{t('Bản xuất','Snapshot')} {clock(latest.cutoff,true)} · {latest.owner||'—'}</p>}{!visible.length&&!latest&&<p>{t('Chưa có bằng chứng tại mốc này.','No evidence at this time.')}</p>}</div>:
- <div className="change"><div className="line"><h3>{lost?t('Đối chiếu với ca trước','Previous shift comparison'):t('Thay đổi trong ca','Shift changes')}</h3><button className="link push" id="history" onClick={()=>open('history')}>{t('Lịch sử','History')} ({d.series.length})<ArrowUpRight/></button></div>
- {lost&&d.series[1]&&<button className="changeRow" onClick={()=>{const v=visible.find(x=>x.key.startsWith('series.')&&x.raw===(d.delta?.seen||d.series[1].cutoff));if(v)target(v);else open('history')}}><time>{clock(d.delta?.seen||d.series[1].cutoff)}</time><b>{t('Thấy gần nhất','Last seen')}</b><span>{d.series[1].scope} · {d.series[1].counts.join(' / ')}　→　{d.series[0].scope} · {d.series[0].counts.join(' / ')}</span><ArrowUpRight/></button>}
- {visible.filter(v=>!(v.key.endsWith('.applied')&&v.text===f.accepted&&v.at===Date.parse(f.accepted_at))&&v.key!=='opened'&&!v.key.startsWith('series.')).slice(0,5).map(v=><button key={v.key} className={'changeRow '+(mark===v.key?'chosen':'')} onClick={()=>target(v)}><time className={v.alert?'red':''}>{clock(v.raw,true).slice(0,10)!==clock(info.cutoff,true).slice(0,10)&&<small>{clock(v.raw,true).slice(0,5)} </small>}{fmt(v.at)}</time><b>{v.text}</b><span>{v.key==='notice_due'?(f.ack?t('Đã có biên nhận','Receipt available'):t('Chưa có biên nhận gửi','No delivery receipt')):v.key==='accepted_at'?t('Biên nhận chuyển giao','Handover receipt'):v.key.includes('applied')?(v.alert?t('Gán ngược sau khi đã nhận','Reverted after receipt'):t('Cập nhật phân công','Assignment applied')):v.key.includes('.at')?t('Lệnh đến muộn','Delayed request')+' · '+f.assignments[Number(v.key.split('.')[1])].owner:v.lane===1?d.tickets[Number(v.key.split('.')[1])]?.ticket_id+'　·　'+(d.tickets[Number(v.key.split('.')[1])]?.owner||label('missing_owner')):v.key}</span><ArrowUpRight/></button>)}
- {d.tickets.filter(x=>x.state!=='open'||!x.next_check_utc).map(x=><button key={x.ticket_id} className="changeRow" onClick={()=>open('raw')}><time>—</time><b>{x.ticket_id}</b><span>{x.state==='closed'?t('Đã đóng','Closed'):label('missing_next_check')} · {x.owner||'—'}</span><ArrowUpRight/></button>)}
- {!d.tickets.length&&!f.parent&&<button className="changeRow" onClick={()=>open('raw')}><time>{fmt(cut)}</time><b>{t('Lúc chốt','At cutoff')}</b><span>{lost?t('Chưa có bằng chứng đóng','Closure evidence missing'):t('Chưa có ticket tương ứng','No matching ticket')}</span><ArrowUpRight/></button>}
- <div className="nextStep"><ArrowRight/>{Array.from(new Set((d.reasons.length?d.reasons:d.needs.length?['verify']:d.proof.length?d.proof:['clear']).map(x=>label(x,true)))).join(' ')}</div>
- </div>}
+ <div className="under line" ref={details}>{selected?<><code>{selected.key} · {selected.raw}</code><span>{selected.due?t('Hạn theo kế hoạch','Scheduled deadline'):t('Đã ghi nhận','Observed')}</span><button className="tool push" title={t('Đóng','Close')} onClick={()=>{pick('');peek('')}}><X/></button></>:<>
+ <span><i className="dot"/>{t('Đã ghi nhận','Observed')}</span><span><i className="rhomb"/>{t('Hạn dự kiến','Scheduled')}</span>{overtime&&<span><i className="sampleOverdue"/>{t('Quá hạn','Overdue')}</span>}
+ {due&&!past&&<code className="traceKey">notice_due · {due.raw}</code>}<button className="link push" onClick={()=>open('points')}>{events.length} {t('mốc','points')}<ChevronRight/></button></>}</div>
+ {selected&&<div className="explain">{info.policy} · {selected.key==='notice_due'?t('Đối chiếu hạn với biên nhận đã đến.','Compare due time with the receipt.'):legend(selected)} {past?t('Kiểm tra thời điểm ghi nhận.','Check arrival time.'):route[1]}</div>}
+ {!past&&<div className="nextStep"><div><h2>{t('Cần làm tiếp','Next action')}</h2><p>{route[1]}</p></div>
+ <div className="line buttons"><button className="primary" id="investigate" onClick={reveal}><FileSearch/>{route[0]}</button>
+ {!show&&<button className="outline" id="decide" onClick={()=>decide()}>{info.child||info.ack?t('Xem quyết định','Decision'):d.draft?t('Tiếp tục nháp','Resume draft'):d.decision?t('Sửa quyết định','Edit decision'):t('Ghi quyết định','Decide')}<ChevronRight/></button>}
+ {after&&<button className="link" id="nextCase" onClick={jump}>{t('Việc tiếp theo','Next case')}<ArrowRight/></button>}</div></div>}
+ {past&&<div className="nextStep"><p>{lab?t('Đang xem dữ liệu mô phỏng đã đến tại mốc chọn.','Simulation shows only records received by this time.'):summary}</p></div>}
  </div>
 }
 export {points}

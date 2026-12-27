@@ -19,7 +19,7 @@ def main():
     p.add_argument("--ticket-source", help="Expected ticket register identity for the receipt")
     p.add_argument("--filter-id", help="Expected versioned coverage definition shared by both exports")
     p.add_argument("--limit", type=int, default=200, help="Maximum detail rows (0 for counts only)")
-    p.add_argument("--strict", action="store_true", help="P1 evidence checks, JSON v2. Exit 3 on incomplete evidence.")
+    p.add_argument("--strict", action="store_true", help="P3 evidence checks, JSON v3. Exit 3 on incomplete evidence.")
     p.add_argument("--context", help="Supplementary shift evidence JSON (strict)")
     p.add_argument("--replay-at", help="Simulated cutoff with offset (strict)")
     a = p.parse_args()

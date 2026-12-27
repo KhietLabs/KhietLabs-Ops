@@ -13,11 +13,11 @@ for theme,line in zip(('light','dark'),(p/'ui/style.css').read_text(encoding='ut
     tokens.setdefault('paper','ffffff')
     tokens['white']='ffffff'
     colors={}
-    for a,bg in [('ink','paper'),('sub','paper'),('blue','paper'),('red','paper'),('gold','paper'),('ok','paper'),('blue','side'),('sub','side'),('sub','tint'),('red','pink'),('red','tint'),('gold','amber'),('blue','tint'),('white','accent'),('white','nav')]:
+    for a,bg in [('ink','paper'),('sub','paper'),('blue','paper'),('red','paper'),('gold','paper'),('ok','paper'),('blue','side'),('sub','side'),('sub','tint'),('red','pink'),('red','tint'),('gold','amber'),('blue','tint'),('white','accent'),('white','head')]:
         colors[a+' on '+bg]=contrast(tokens[a],tokens[bg])
     info[theme]=colors
     print(theme,min(colors.values()),[k for k in colors if colors[k]<4.5])
-for slug in ['noc-vi','noc-en','soc-ack']:
+for slug in ['noc-vi','noc-en','soc-ack','conditional']:
     doc=fitz.open(e/(slug+'.pdf'))
     texts=[]
     for i,page in enumerate(doc):
@@ -27,7 +27,7 @@ for slug in ['noc-vi','noc-en','soc-ack']:
         if i==0:
             page.get_pixmap().save(str(e/(slug+'-page.png')))
     text='\n'.join(texts)
-    assert '\ufffd' not in text and 'desk-a' not in text and 'ghi-nhap' not in text and 'KL-2026.2' in text
+    assert '\ufffd' not in text and 'desk-a' not in text and 'ghi-nhap' not in text and 'KL-2026.3' in text
     assert ('Shift handover' if slug=='noc-en' else 'Biên bản bàn giao ca') in text
     if slug.startswith('noc'):assert len(doc)>=2
     info[slug]=dict(pages=len(doc),words=len(text.split()),bounds='ok')

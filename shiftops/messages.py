@@ -50,8 +50,10 @@ TERMS = {
 'escalate':('Chuyển cấp','Escalate'),
 'resolved':('Đã rà soát xong','Review completed'),
 'handover':('Chuyển ca','Carry forward'),
+'classification':('Thiếu phân loại trong nhật ký','Journal classification missing'),
+'delivery':('Chưa thấy biên nhận gửi','Delivery receipt missing'),
+'closure':('Chưa thấy bằng chứng đóng','Closure evidence missing'),
 'action':('Cần xử lý','Action required')
 }
 def term(key,en):
     return TERMS.get(key,(key,key))[int(en)]
-

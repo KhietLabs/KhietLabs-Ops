@@ -1,7 +1,7 @@
 export type Any=Record<string,any>
 export type Shift={id:number;name:string;family:string;parent?:number;created:string}
-export type Row={id:string;alias:string;status:string;reasons:string[];needs:string[];proof:string[];ticket:string;owner:string;due:string;saved:boolean;decision?:Any;delta?:Any;facts:Any;ticket_count:number}
-export type Detail=Row&{series:Any[];peers:string[];split:boolean;draft?:Any; tickets:Any[];event:Any;decision:Any;history:Any[];revision:number;issues:Any[]}
+export type Row={id:string;gaps?:string[];transfer?:string[];alias:string;status:string;reasons:string[];needs:string[];proof:string[];ticket:string;owner:string;due:string;saved:boolean;decision?:Any;delta?:Any;facts:Any;ticket_count:number}
+export type Detail=Row&{group_history:Any[];series:Any[];peers:string[];split:boolean;draft?:Any; tickets:Any[];event:Any;decision:Any;history:Any[];revision:number;issues:Any[]}
 export type Page={info:Shift&Any;items:Row[];count:number;start:number}
 export type Terms=Record<string,string[]>
 export async function api(path:string,body?:Any){
@@ -25,4 +25,3 @@ export const readPart=(f:File|null)=>new Promise<string|null>((ok,no)=>{
  const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=()=>no(Error('read'));r.readAsDataURL(f)
 })
 export const ix=(reasons:string[],n:number)=>reasons[n]||'verify'
-

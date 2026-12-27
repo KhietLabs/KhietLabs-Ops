@@ -1,0 +1,24 @@
+@media(min-width:801px) and (max-height:899px){.stage .case{padding-block:15px 9px}.stage .lead{margin:10px 0 20px}.stage .timelineHead{margin-bottom:11px}.stage .nextStep{gap:11px;margin-top:7px;padding-top:12px}.stage .under{min-height:40px}}
+@media(min-width:801px) and (max-height:690px){.stage .case{padding-block:6px}.stage .lead{margin:5px 0 8px}.stage .timelineHead{margin-bottom:6px}.stage .under{min-height:34px}}
+.toast,.app>.error{position:static;transform:none;width:100%;text-align:center;border-radius:0;padding:5px 14px;font-size:13px}
+.app .toast{flex:none}
+.identity>div{min-width:0}.identity strong,.rowMeta span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.firstDue strong code{margin-left:5px}
+.stage>.bar.line{align-self:stretch;width:100%;display:flex;flex-wrap:nowrap;flex-direction:row;min-width:0}
+.stage>.bar.line button{white-space:nowrap;overflow-wrap:normal;flex-shrink:0}
+.plot .rule time,.plot .point time{display:block;width:max-content;white-space:nowrap;overflow-wrap:normal;word-break:normal}
+@media(max-width:800px){main>aside{flex:1 1 0;min-height:0}.app.expanded .bar.line{display:none}.app.expanded header{display:none}.app.expanded .panel{scroll-padding-block:15px 70px}.app.expanded .panel input,.app.expanded .panel textarea{font-size:16px}.app .bar.line{gap:9px}.bar.line button{max-width:100%}.panel{padding-bottom:max(env(safe-area-inset-bottom),65px)}}
+@media(max-width:360px){.bar #handoff svg,.bar #room svg{display:none}.app .bar.line{padding-inline:6px;gap:5px}.app .bar #handoff{padding-inline:4px}.brand{display:none}}
+.laneName small{max-width:100%}.laneName>div{flex:1}.rowProof{margin-top:4px;font-size:12px;font-weight:450;color:var(--sub);line-height:1.4;overflow-wrap:anywhere}.dense .rowProof{display:none}
+.traceKey{color:var(--sub);font-size:11px}.under{position:relative}.explain{font-size:12px;margin:-2px 0 0;line-height:1.55}.under:has(code:not(.traceKey)){min-height:30px}
+.digest{max-width:1550px;margin:auto;padding:26px clamp(22px,5vw,100px) 60px;align-self:stretch;flex:1}
+.mast{font-size:14px;color:var(--sub)}.mast b,.mast svg{color:var(--blue)}.mast svg{width:24px;height:24px}
+.briefLead{display:flex;align-items:center;justify-content:space-between;gap:30px;padding:20px 0 27px}.briefLead h1{margin:0 0 8px}.briefLead p{font-weight:500}
+.firstDue{display:grid;border-left:2px solid var(--blue);padding-left:22px;min-width:185px}.firstDue strong{font-size:22px;letter-spacing:-.04em}.firstDue code{color:var(--sub)}
+.sections{border-bottom:1px solid var(--strong);gap:20px}.sections button{border-radius:0;padding:10px 0;border-bottom:2px solid transparent;color:var(--sub)}.sections [aria-pressed=true]{color:var(--blue);border-color:currentColor}
+.entry{border-radius:0;display:grid;width:100%;align-items:center;grid-template-columns:10fr 41fr 17fr 14fr 14fr 20px;gap:14px;border-bottom:1px solid var(--line);padding:10px 8px;text-align:left;font-size:13px;font-weight:490}.entry>*{min-width:0;overflow-wrap:anywhere}.entry code,.entry svg{color:var(--blue)}.entry time{font-size:13px}.headings{font-weight:550;color:var(--sub);font-size:12px;background:var(--side)}
+.checklist{border-top:1px solid var(--line);margin:14px 0}.checklist>div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:8px 0}.checklist .link{margin-top:10px;text-align:left}.conditional{padding:12px;background:var(--hint);margin:14px 0}.conditional summary{color:var(--blue);cursor:pointer;font-weight:600}.conditional p{margin-top:8px}
+@container(max-width:815px){.traceKey{display:none}}
+@media(max-width:900px){.entry{grid-template-columns:10fr 39fr 17fr 17fr 15fr 16px;gap:7px;font-size:12px}.entry time{font-size:12px}}
+@media(max-width:720px){.entry{grid-template-columns:56px 1fr auto;gap:5px 10px;font-size:13px;padding:12px 0}.entry span:nth-child(2){grid-column:2/4;font-weight:600}.entry time{grid-column:2;grid-row:2}.entry span:nth-child(3){grid-column:2;grid-row:3}.entry svg,.headings,.sections small{display:none}.firstDue{border:none;border-top:1px solid var(--line);padding:8px 0 0;display:flex;align-items:center;gap:9px}.firstDue strong{font-size:18px}.firstDue span{font-size:12px}.briefLead{display:block;padding:20px 0 10px}.briefLead p{font-size:13px;margin-bottom:12px}.digest h1{font-size:22px}.digest{padding:15px}.mast{font-size:12px}.mast .link{display:none}.traceKey{display:none}.sections button{font-size:13px}.under code{font-size:11px}}
+@media(min-width:801px) and (max-height:690px){.case{padding-top:7px}.lead{margin:5px 0 9px}.graph{--track:54px;--axis:34px}.lead h1{font-size:26px}.nextStep{flex-direction:row;align-items:center;justify-content:space-between;gap:8px;padding-top:10px}.nextStep p{font-size:12px}.nextStep .buttons{flex-shrink:0}.nextStep button{font-size:12px;padding-inline:9px}.nextStep h2{font-size:16px}.scale button{padding-block:5px}}
