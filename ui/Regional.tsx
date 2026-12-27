@@ -3,6 +3,7 @@ import {ArrowRight,ArrowUpRight,Check,ChevronLeft,ChevronRight,Clock3,Database,F
 import {api,Any,readPart} from './types'
 import {Dialog} from './Forms'
 import {utc} from './Cases'
+import {Wan} from './Control10'
 
 type Props={t:(vi:string,en:string)=>string,me?:Any,team:()=>void,show:(v:string)=>void}
 const num=(n:number)=>n.toLocaleString(document.documentElement.lang==='vi'?'vi-VN':'en-US')
@@ -14,7 +15,7 @@ function Trace({values}:{values:number[]}){
  const pts=values.map((v,i)=>[100-(values.length-1-i)*4,28-24*(v-m)/(hi-m)].join(',')).join(' ')
  return <svg className="trace8" viewBox="0 0 104 32" aria-hidden="true"><path d="M0 28 H104" stroke="var(--line)" fill="none"/><polyline points={pts} fill="none" stroke="currentColor" strokeWidth="2"/><circle r="3" cx="100" cy={28-24*values.at(-1)!/hi}/></svg>
 }
-export function Fleet({t,me,team,show}:Props){
+export function Fleet({t,me,team,show,info}:Props & {info?:Any}){
  const [d,set]=useState<Any>(),[id,pick]=useState(''),[error,fail]=useState(''),[busy,load]=useState(false)
  const [draft,edit]=useState<Any>(),[issue,say]=useState('')
  const stamp=useRef(0)
@@ -25,21 +26,21 @@ export function Fleet({t,me,team,show}:Props){
  }
  useEffect(()=>{refresh();const x=setInterval(()=>{if(!document.hidden)refresh()},3000);return()=>{clearInterval(x);stamp.current++}},[])
  const name:Any={local:t('Tại trạm','Local rules'),mfa:t('Bắt buộc MFA','MFA required'),readonly:t('Chỉ đọc','Read only'),blocked:t('Ngắt kết nối','Blocked')}
- const health:Any={online:t('Trực tuyến','Online'),late:t('Trễ nhịp','Delayed'),offline:t('Mất tín hiệu','Offline'),waiting:t('Chưa có tin','Waiting'),blocked:t('Đã chặn','Blocked')}
+ const health:Any={monitor:t('Chỉ gửi báo cáo','Reporting only'),online:t('Trực tuyến','Online'),late:t('Trễ nhịp','Delayed'),offline:t('Mất tín hiệu','Offline'),waiting:t('Chưa có tin','Waiting'),blocked:t('Đã chặn','Blocked')}
  const hint:Any={mfa:t('Yêu cầu xác thực hai bước khi ghi và xuất báo cáo ca.','Require two factors to write or export shift reports.'),readonly:t('Tạm dừng ghi nghiệp vụ. Vẫn có thể xem và quản lý xác thực.','Pause operational writes. Reading and account recovery remain available.'),
  local:t('Tôn trọng chính sách của kho tại trạm.','Apply the local vault policy.'),
  blocked:t('Từ chối báo cáo mới, trạm chuyển chỉ đọc khi nhận từ chối hoặc hết hạn.','Reject reports. The station becomes read-only on refusal or expiry.')}
  const status=(v:string)=><span className={'health8 '+v}><i/>{health[v]}</span>
  if(!d)return <p role="status">{error||'…'} {error&&<button className="link" onClick={refresh}>{t('Thử lại','Retry')}</button>}</p>
  if(d.kind!=='hub')return <section className="scheduleBox off8"><Globe2/><h1>{t('Trung tâm liên trạm','Station control')}</h1>
- {d.kind==='agent'?<><div className="bar7">{d.site} · {status(d.health)} · {name[d.mode]} · v{d.version}</div><p>{hint[d.mode]}</p>{d.error&&<p role="alert">{t('Lần gửi gần nhất thất bại. Kiểm tra trung tâm.','Last upload failed. Check the hub.')}</p>}</>:
+ {d.kind==='agent'?<><div className="bar7">{d.site} · {status(d.error==='monitor'?'monitor':d.health)} · {name[d.mode]} · v{d.version}</div><Wan d={d} t={t}/><p>{hint[d.mode]}</p>{d.error&&d.error!=='monitor'&&<p role="alert">{t('Lần gửi gần nhất thất bại. Kiểm tra trung tâm.','Last upload failed. Check the hub.')}</p>}</>:
  d.kind==='locked'?<><p>{t('Dùng tài khoản trưởng ca hoặc quản trị của nhóm đã cấu hình và bật xác thực hai bước.','Sign in as an enrolled team lead or admin with MFA.')}</p><button className="primary" onClick={team}>{t('Mở nhóm','Open team')}</button></>:
  <><p>{t('Phiên này chạy độc lập. Dùng cấu hình và chứng thư trạm của đơn vị để kết nối trung tâm.','Standalone session. Use your site configuration and certificates to connect.')}</p>{!me?.business&&<button className="outline" onClick={()=>show('gnoc')}>{t('Xem lịch trực','Open roster')}<ArrowRight/></button>}</>}</section>
  const sites:Any[]=d.sites
  const selected=sites.find(r=>r.site===id)||sites[0],counts=selected.counts
  const online=sites.filter(r=>r.health==='online')
  const total=(key:string)=>online.reduce((n,r)=>n+r.counts[key],0)
- const applied=(r:Any)=>r.mode!=='blocked'&&r.health==='online'&&r.version===r.applied
+ const applied=(r:Any)=>!r.monitoring&&r.mode!=='blocked'&&r.health==='online'&&r.version===r.applied
  const choose=(r:Any)=>{pick(r.site);say('')}
  async function save(){
   if(!draft)return
@@ -51,7 +52,8 @@ export function Fleet({t,me,team,show}:Props){
  return <div className="fleet8">
  <div className="opsTitle"><div><h1>{t('Trung tâm liên trạm','Station control')}</h1>
  <div className="opsMeta"><span className="example7">{d.lab?t('Diễn tập cục bộ','Local exercise'):t('Kho quản trị','Management vault')}</span><LockKeyhole/> mTLS 1.3 · {d.interval}s</div></div>
- <div className="opsToolbar"><button className="outline" onClick={refresh}><RefreshCw/>{t('Cập nhật','Refresh')}</button><button className="primary" onClick={()=>show('gnoc')}>{t('Lịch trực','Roster')}<ArrowUpRight/></button></div></div>
+ <div className="opsToolbar"><button className="outline" onClick={refresh}><RefreshCw/>{t('Cập nhật','Refresh')}</button>{(!me?.business||info?.id)&&<button className="primary" onClick={()=>show('gnoc')}>{t('Lịch trực','Roster')}<ArrowUpRight/></button>}</div></div>
+ <Wan d={d} t={t}/>
  <Totals items={[[t('Đang kết nối','Connected'),online.length+' / '+sites.length,t('Trạm đúng nhịp','On-time stations')],[t('Chờ quyết định','Undecided'),num(total('pending')),t('Ca nhập gần nhất','Latest imported shift')],[t('Cần rà soát SOC','SOC to review'),num(total('flags')-total('reviewed')),t('Đợt gần nhất mỗi trạm','Latest run per station')],[t('Đã áp dụng','Confirmed'),sites.filter(applied).length+' / '+sites.length,t('Đúng phiên bản chính sách','Current policy version')]]}/>
  <div className="grid8">
  <section className="board8">
@@ -61,11 +63,11 @@ export function Fleet({t,me,team,show}:Props){
  <span><b>{r.site}</b>{status(r.health)}</span>
  <span>{r.age===null?'—':r.age+'s'}<small>{r.observed?utc(r.observed).slice(11)+' UTC':'—'}</small></span>
  <span className="spark8">{r.counts?.pending??'—'}{r.trail&&<Trace values={r.trail}/>}</span>
- <span>{name[r.mode]}<small>{applied(r)?t('Đã nhận','Confirmed'):r.mode==='blocked'?t('Từ chối tại trung tâm','Refused by hub'):t('Chờ đồng bộ','Not confirmed')} · v{r.version}</small></span><ChevronRight/></button>)}
+ <span>{name[r.mode]}<small>{r.monitoring?t('Chỉ báo cáo','Reporting only'):applied(r)?t('Đã nhận','Confirmed'):r.mode==='blocked'?t('Từ chối tại trung tâm','Refused by hub'):t('Chờ đồng bộ','Not confirmed')} · v{r.version}</small></span><ChevronRight/></button>)}
  <small className="note8">{d.lab?t('Ba tiến trình mô phỏng. Số liệu thử thay đổi theo nhịp gửi.','Three local processes with simulated counts.'):t('Trạm trễ hoặc mất kết nối vẫn hiển thị bản tin cũ để tra cứu.','Late and offline sites show their last known values.')}</small>
  <div className="head8"><h2>{t('Lịch sử chính sách','Policy changes')}</h2><small>{t('Từ chối bản tin','Refused reports')} · {d.denied}</small></div>
  {d.history.slice(0,6).map((r:Any)=><div className="change8" key={r.site+'-'+r.version}><b>{r.site}</b><span>{name[r.mode]} · v{r.version}</span><small>{r.actor} · {utc(r.stamp)} UTC</small></div>)}
- {!d.history.length&&<p className="note8">{t('Chưa có thay đổi. Chọn một trạm để điều chỉnh quyền ghi.','No changes yet. Select a station to change write permissions.')}</p>}</section>
+ {!d.history.length&&<p className="note8">{t('Chưa có thay đổi chính sách.','No policy changes yet.')}</p>}</section>
  <section className="panel8"><div className="head8"><h2>{selected.site}</h2>{status(selected.health)}</div>
  {counts&&<>{[ [t('Thiếu bằng chứng','Evidence gaps'),counts.gaps],[t('Đã rà soát SOC','SOC reviewed'),counts.reviewed+' / '+counts.flags],[t('Tài khoản có MFA','Accounts with MFA'),counts.factors+' / '+counts.users],[t('Bản tin phiên này','Reports this session'),selected.samples] ].map(([k,v])=><div key={k} className="fact8"><span>{k}</span><b>{v}</b></div>)}</>}
  <div className="policy8"><ShieldCheck/><b>{name[selected.mode]}</b><p>{hint[selected.mode]}</p><small>{t('Phiên bản đã nhận','Last confirmed version')} · {selected.applied?'v'+selected.applied:'—'}</small></div>

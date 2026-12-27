@@ -1,0 +1,56 @@
+.control10 .stats9 strong{font-size:clamp(19px,1.7vw,29px)}
+.admin10{grid-template-columns:minmax(0,1.55fr) minmax(340px,1fr);gap:clamp(22px,4vw,70px)}
+.admin10>section{min-width:0}
+.line10,.status10,.wanFacts10,.ok10,.plan10,.note10,.wan10,.billing10 a{display:flex;align-items:center;gap:10px}
+.line10,.plan10,.wan10,.wanFacts10{justify-content:space-between;flex-wrap:wrap}
+.line10 h2{margin:0}
+.line10{margin-bottom:15px}
+.session10{display:grid;grid-template-columns:42px 1fr 1fr auto;align-items:center;gap:12px;min-height:83px;border-block-start:1px solid var(--line);font-size:13px;overflow-wrap:anywhere}
+.sessionList10{max-height:320px;overflow:auto;border-bottom:1px solid var(--line)}
+.session10 small,.wan10 small,.offer10 small{display:block;font-size:12px;line-height:1.5;color:var(--sub)}
+.session10 b{font-size:15px}
+.avatar10{display:grid;place-content:center;width:42px;height:42px;background:var(--tint);color:var(--blue);border-radius:50%;font-size:14px;font-weight:650}
+.ok10{color:var(--ok);gap:5px;font-weight:550}
+.note10{align-items:flex-start;font-size:13px;line-height:1.65;color:var(--sub);margin:12px 0 16px}
+.note10 svg{margin-top:2px;flex-shrink:0}
+.admin10 .note10+h2{margin-top:32px}
+.plan10{margin:18px 0 8px}
+.plan10 strong,.offer10 strong{font-size:23px;letter-spacing:-.04em;font-weight:620}
+.plan10 span{font-size:13px;color:var(--blue);font-weight:550}
+.result10,.offer10{background:var(--hint);border:1px solid var(--line);padding:14px;border-radius:8px;margin:10px 0 16px}
+.billing10 #bill10,.billing10 a{width:100%;display:flex;justify-content:center;min-height:41px}
+.billing10 a{margin-top:12px;text-decoration:none;border-radius:7px}
+.offer10 p{margin:4px 0 10px}
+.wan10{background:var(--hint);border:1px solid var(--line);padding:16px 20px;border-radius:9px;color:var(--ink);margin-bottom:18px;gap:16px;min-width:0}
+.status10>svg{width:25px;height:25px;color:var(--blue);flex-shrink:0}
+.warning10{background:var(--amber)}
+.warning10 .status10 svg,.warning10 .status10 small{color:var(--gold)}
+.status10 strong{font-size:15px}
+.wanFacts10{gap:12px 28px;min-width:0}
+.wanFacts10 b{display:block;font-size:16px;font-weight:610;margin-top:3px;font-variant-numeric:tabular-nums}
+.station10{display:grid;grid-template-columns:minmax(0,1fr);margin:20px 0;text-align:left}
+.trend10>div{display:flex;gap:3px;align-items:flex-end;height:70px;border-bottom:1px solid var(--strong);margin-top:10px;background:repeating-linear-gradient(transparent 0 22px,var(--line) 22px 23px)}
+.trend10 i{flex:1;max-width:21px;background:var(--blue);border-radius:3px 3px 0 0}
+.station10 .wanFacts10{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.office9 .off8:has(.station10){max-width:850px;margin:20px auto}
+.office9 .ops6 .opsNav{flex-wrap:wrap}
+@media(max-width:950px){.admin10{grid-template-columns:minmax(0,1fr)}.admin10 .billing10{order:-1}}
+@media(max-width:760px){
+ .office9 .links9{gap:3px;padding:0 8px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));min-height:52px}
+ .office9 .links9:not(:has(#admin10)){grid-template-columns:repeat(5,minmax(0,1fr))}
+ .office9 .links9 button{height:51px;line-height:1.3;white-space:normal;overflow-wrap:normal;word-break:normal;font-size:12px;padding:0 1px}
+ .office9 .control10 .stats9 strong{font-size:17px}
+ .session10{grid-template-columns:minmax(0,1fr) auto;gap:5px 8px;padding:12px 0}
+ .session10>.avatar10{display:none}
+ .session10>div:nth-child(3){grid-column:1;display:flex;align-items:center;gap:6px}
+ .session10>:last-child{grid-column:2;grid-row:1/3}
+ .wan10{padding:13px;gap:16px}
+ .wanFacts10,.station10 .wanFacts10{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%}
+ .office9 .off8:has(.station10){padding:14px;margin:12px auto}
+}
+
+.cert10 small{font-size:12px;display:block;color:var(--sub)}
+.cert10 b{font-size:13px;font-weight:550}
+.expiring10 b{color:var(--gold)}
+.report10{justify-self:start}
+@media(max-width:760px){.office9 .opsNav:has(#ops-fleet):not(:has(#ops-gnoc)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}

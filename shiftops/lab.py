@@ -21,9 +21,9 @@ def provision(root,names):
            .add_extension(x509.BasicConstraints(ca=authority,path_length=0 if authority else None),critical=True)
            .add_extension(x509.KeyUsage(True,False,False,False,False,authority,authority,None,None),critical=True))
         if not authority:
-            purpose=ExtendedKeyUsageOID.SERVER_AUTH if label=='hub' else ExtendedKeyUsageOID.CLIENT_AUTH
+            purpose=ExtendedKeyUsageOID.SERVER_AUTH if label in ('hub','standby') else ExtendedKeyUsageOID.CLIENT_AUTH
             b=b.add_extension(x509.ExtendedKeyUsage([purpose]),critical=False)
-            if label=='hub':
+            if label in ('hub','standby'):
                 b=b.add_extension(x509.SubjectAlternativeName([x509.IPAddress(ipaddress.ip_address('127.0.0.1'))]),critical=False)
         cert=b.sign(ca,hashes.SHA384())
         (root/(label+'.crt')).write_bytes(cert.public_bytes(ser.Encoding.PEM))
@@ -38,7 +38,7 @@ def provision(root,names):
     return result
 
 def channel(root,name,password):
-    return tls(name=='hub',root/'ca.crt',root/(name+'.crt'),root/(name+'.pem'),password)
+    return tls(name in ('hub','standby'),root/'ca.crt',root/(name+'.crt'),root/(name+'.pem'),password)
 
 def exercise(network,local):
     names=['HAN','TYO','LON']

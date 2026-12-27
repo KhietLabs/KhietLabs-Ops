@@ -32,12 +32,13 @@ def enable(db,name,secret,otp):
     check(added.rowcount==1,'already_enabled')
     return recovery
 
-def consume(db,name,otp):
+def consume(db,name,otp,retain=False):
     row=db.execute('SELECT seed,last_step,recovery FROM factor WHERE name=?',(name,)).fetchone()
     if not row:return False
     check(bool(otp),'otp_required')
     if len(otp)==32 and hmac.compare_digest(hashlib.sha256(otp.encode()).digest(),row[2]):
-        db.execute('DELETE FROM factor WHERE name=?',(name,))
+        if retain:db.execute('UPDATE factor SET recovery=? WHERE name=?',(b'',name))
+        else:db.execute('DELETE FROM factor WHERE name=?',(name,))
         return True
     step=valid(row[0],otp,row[1])
     db.execute('UPDATE factor SET last_step=? WHERE name=?',(step,name))

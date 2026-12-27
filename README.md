@@ -1,6 +1,6 @@
-# KhietLabs Ops · Business 9.0
+# KhietLabs Ops · Business 10.0
 
-Xem [hướng dẫn triển khai P9](docs/P9.md). Bản doanh nghiệp dùng giấy phép tổ chức đã ký, kho riêng, xác thực hai bước bắt buộc, sao lưu và khôi phục. Khởi động bằng MO-KHIETLABS.cmd trong bản phát hành đã ký. Dữ liệu và tài khoản thuộc đơn vị vận hành. Các lệnh bên dưới dành cho môi trường phát triển và diễn tập.
+Xem [hướng dẫn triển khai P10](docs/P10.md) và [quy trình riêng của nhà phát hành](docs/THU-TIEN-P10.md). P10 có hai tuyến mTLS, đồng bộ chính sách dự phòng, số đo đường truyền, thu hồi phiên và nhận chứng từ đã ký. Bản doanh nghiệp dùng giấy phép tổ chức đã ký, kho riêng, xác thực hai bước bắt buộc, sao lưu và khôi phục. Khởi động bằng MO-KHIETLABS.cmd trong bản phát hành đã ký. Dữ liệu và tài khoản thuộc đơn vị vận hành. Các lệnh bên dưới dành cho môi trường phát triển và diễn tập.
 
 ## Nền tảng Shift Review P8
 

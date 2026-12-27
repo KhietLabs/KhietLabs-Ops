@@ -19,6 +19,10 @@ from .export import report,markdown,pdf
 
 class Body(BaseModel):
     model_config=ConfigDict(extra='forbid',strict=True)
+class EndSessions(Body):
+    id:str=Field(pattern=r'^(others|[0-9a-f]{24})$')
+class Bill(Body):
+    document:str=Field(min_length=1,max_length=8192)
 class Draft(Body):
     eid:str
     revision:int
@@ -187,7 +191,7 @@ def make_app(path,host,office=None):
         gate=None
         if url.startswith('/api/') and url!='/api/team/login':
             if token is not None:
-                try:who=teams.get(token,not office or url not in ('/api/fleet','/api/office') or req.headers.get('x-active')=='1')
+                try:who=teams.get(token,not office or url not in ('/api/fleet','/api/office','/api/team/admin') or req.headers.get('x-active')=='1')
                 except Invalid:return JSONResponse({'error':'session_expired'},401)
                 if office and not who['mfa'] and url not in ('/api/team/logout','/api/team/seed','/api/team/factor','/api/office'):
                     return JSONResponse({'error':'mfa_policy'},403)
@@ -195,10 +199,14 @@ def make_app(path,host,office=None):
                 protected=(req.method!='GET' and url not in ('/api/team/logout','/api/team/password','/api/team/seed','/api/team/factor')
                            or '/export/' in url or url in ('/api/team/backup','/api/team/audit','/api/team/seal','/api/team/repeat'))
                 if protected:
-                    if office and office.expired() and req.method!='GET' and url not in ('/api/team/snapshot','/api/team/portable'):
+                    if office and office.expired() and req.method!='GET' and url not in ('/api/team/snapshot','/api/team/portable','/api/team/billing','/api/team/revoke'):
                         return JSONResponse({'error':'license_expired'},403)
                     vault=teams.open[who['team']]
                     def gate():
+                        # No teams lock while the transaction holds the vault lock.
+                        current=teams.sessions.get(token)
+                        tick=time.monotonic()
+                        check(current and current[0] is who and tick-current[1]<=1800 and tick-current[2]<=28800,'session_expired')
                         rule=network.restriction(who,vault)
                         check(rule!='readonly','central_readonly')
                         check(who.get('mfa') or (rule!='mfa' and not vault.sensitive_mfa()),'mfa_policy')
@@ -243,6 +251,26 @@ def make_app(path,host,office=None):
     def dashboard():
         check(office and viewer.get(),'login')
         return office.status(teams.open[office.team],viewer.get(),network)
+    @app.get('/api/team/admin')
+    def admin_view(req:Request):
+        from .billing import summary
+        check(office and viewer.get(),'login')
+        sessions=teams.list_sessions(req.headers.get('x-workspace'))
+        with store.session() as db:
+            orders=summary(db)
+        return dict(sessions=sessions,orders=orders,network=network.preview(viewer.get()))
+    @app.post('/api/team/revoke')
+    def end_session(d:EndSessions,req:Request):
+        check(office and viewer.get(),'login')
+        return teams.end_sessions(req.headers.get('x-workspace'),d.id)
+    @app.post('/api/team/billing')
+    def import_bill(d:Bill):
+        from .billing import apply
+        check(office and viewer.get() and viewer.get()['mfa'],'login')
+        try:return apply(office,teams.open[office.team],d.document)
+        except Invalid:raise
+        except (ValueError,TypeError,RecursionError,OverflowError):
+            raise Invalid('bill_invalid') from None
     @app.post('/api/team/snapshot')
     def snapshot():
         check(office and viewer.get(),'login')

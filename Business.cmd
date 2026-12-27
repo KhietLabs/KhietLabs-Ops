@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0" || exit /b 1
-echo KhietLabs Ops Business 9.0 - Windows x64
+echo KhietLabs Ops Business 10.0 - Windows x64
 echo Verifying release signature and package files...
 "runtime\python.exe" -B -m shiftops.verify_install
 if errorlevel 1 goto failed

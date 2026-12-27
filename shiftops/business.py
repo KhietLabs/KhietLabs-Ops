@@ -32,7 +32,7 @@ def entitlement(path):
         return validate(obj['grant'])
     except Exception:raise Invalid('license_invalid') from None
 
-def sanity(raw,team):
+def sanity(raw,team,base=None):
     conn=sqlite3.connect(':memory:')
     try:
         conn.deserialize(raw)
@@ -42,7 +42,11 @@ def sanity(raw,team):
         check(conn.execute('PRAGMA user_version').fetchone()[0]==4,'snapshot_version')
         check(conn.execute('SELECT team FROM business_install').fetchall()==[(team,)],'tenant')
         check(conn.execute("SELECT count(*) FROM member WHERE active AND role='admin'").fetchone()[0]>0,'admin')
-        return conn.execute('SELECT count(*) FROM member WHERE active').fetchone()[0]
+        count=conn.execute('SELECT count(*) FROM member WHERE active').fetchone()[0]
+        if base:
+            from .billing import effective
+            check(count<=effective(conn,base)['seats'],'seats')
+        return count
     finally:conn.close()
 
 def seal(raw,password):
@@ -67,7 +71,7 @@ def restore(src,root,grant,password=None):
     check(not root.exists() and src.is_file() and src.stat().st_size<=512*1024*1024,'destination')
     blob=src.read_bytes()
     raw=unseal(blob,password) if password is not None else decode_database(blob)
-    check(sanity(raw,grant['team'])<=grant['seats'],'seats')
+    sanity(raw,grant['team'],grant)
     target=root/'business.db.teams'/('team-'+grant['team']+'.klo')
     encrypted=encode_database(raw)
     check(decode_database(encrypted)==raw,'restore')
@@ -111,7 +115,9 @@ class Office:
         self.teams=teams
         if self.ready:
             v=teams.vault(self.team)
-            sanity(v.conn.serialize(),self.team)
+            from .billing import effective
+            sanity(v.conn.serialize(),self.team,self.grant)
+            self.grant=effective(v.conn,self.grant)
             prior=sorted(self.folder.glob('*.klo')) if self.folder.exists() else []
             if prior:self.latest=datetime.fromtimestamp(prior[-1].stat().st_mtime,timezone.utc).isoformat()
     def expired(self):

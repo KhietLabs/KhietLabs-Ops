@@ -163,7 +163,11 @@ class Vault(Store):
         with self.session(True) as db:
             row=db.execute('SELECT salt,digest FROM member WHERE name=? AND active=1',(name,)).fetchone()
             check(row and hmac.compare_digest(derive(password,row[0]),row[1]),'login')
-            if seed:return factors.enable(db,name,seed,otp)
+            if seed:
+                actor=viewer.get()
+                if self.office and actor and actor.get('recovered') and actor['name']==name:
+                    check(db.execute('DELETE FROM factor WHERE name=? AND length(recovery)=0',(name,)).rowcount,'recovery')
+                return factors.enable(db,name,seed,otp)
             check(db.execute('SELECT 1 FROM factor WHERE name=?',(name,)).fetchone(),'otp_required')
             factors.consume(db,name,otp)
             db.execute('DELETE FROM factor WHERE name=?',(name,))
@@ -235,7 +239,7 @@ class Teams:
                 with obj.session(True) as db:
                     check(db.execute('SELECT 1 FROM member WHERE name=? AND digest=? AND active=1',(name,digest)).fetchone(),'login')
                     if enabled:
-                        recovered=factors.consume(db,name,otp)
+                        recovered=factors.consume(db,name,otp,retain=bool(self.office))
                         if recovered:
                             self.revoke(team,name)
                             request_info.set(('recover',None,None))
@@ -245,7 +249,7 @@ class Teams:
             for k,v in list(self.sessions.items()):
                 if ts-v[1]>1800 or ts-v[2]>28800:self.sessions.pop(k,None)
             if self.office:identity['business']=True
-            self.sessions[token]=[dict(identity,mfa=enabled and not recovered,recovered=recovered),ts,ts]
+            self.sessions[token]=[dict(identity,mfa=enabled and not recovered,recovered=recovered),ts,ts,secrets.token_hex(12)]
             return dict(token=token,identity=self.sessions[token][0])
 
     def get(self,token,touch=True):
@@ -257,6 +261,33 @@ class Teams:
                 raise Invalid('session_expired')
             if touch:pair[1]=ts
             return pair[0]
+
+    def list_sessions(self,token):
+        with self.lock:
+            owner=self.get(token,False)
+            check(owner.get('mfa') and owner['role']=='admin','role')
+            ts=time.monotonic()
+            result=[]
+            for key,(who,active,start,ref) in list(self.sessions.items()):
+                if ts-active>1800 or ts-start>28800:
+                    self.sessions.pop(key,None)
+                elif who['team']==owner['team']:
+                    result.append(dict(id=ref,name=who['name'],role=who['role'],mfa=who['mfa'],
+                                       current=key==token,idle=int(ts-active),age=int(ts-start)))
+            return result
+
+    def end_sessions(self,token,ref):
+        with self.lock:
+            targets={x['id'] for x in self.list_sessions(token)
+                     if not x['current'] and (ref=='others' or x['id']==ref)}
+            check(targets,'session_missing')
+            request_info.set(('session.revoke',None,str(len(targets))))
+            vault=self.open[self.sessions[token][0]['team']]
+            with vault.lock:
+                with vault.session(True):pass
+                for k,v in list(self.sessions.items()):
+                    if v[3] in targets:self.sessions.pop(k,None)
+            return dict(ended=len(targets))
 
     def revoke(self,team,name):
         with self.lock:

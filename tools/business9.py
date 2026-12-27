@@ -26,10 +26,10 @@ def build(archive,digest,license_file,key_path,out,extras=None):
     if PUBLIC.encode() not in files[BASE+'shiftops/publisher.py']:raise ValueError('base_publisher')
     files[BASE+'organization.json']=license_file.read_bytes()
     files['MO-KHIETLABS.cmd']=b'@echo off\r\nsetlocal\r\ncd /d "%~dp0KhietLabs Shift Review" || exit /b 1\r\ncall "Business.cmd"\r\n'
-    files['HUONG-DAN.md']=files[BASE+'docs/P9.md']
+    files['HUONG-DAN.md']=files[BASE+'docs/P10.md']
     if extras:
         for k,v in extras.items():
-            if not k.startswith('kiem-tra/') or k in files:raise ValueError('extra')
+            if (not k.startswith('kiem-tra/') and k!='XEM-TRUOC.html') or k in files:raise ValueError('extra')
             files[k]=v.read_bytes()
     files['VERIFY-KEY.txt']=(PUBLIC+'\n').encode()
     for k,v in files.items():
