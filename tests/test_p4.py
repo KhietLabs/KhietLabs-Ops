@@ -95,6 +95,16 @@ class Scope(unittest.TestCase):
         self.assertTrue(access('lead','POST','/api/3/review'))
 
     @unittest.skipUnless(os.name=='nt','DPAPI')
+    def test_packed_and_previous_vaults(self):
+        from shiftops.teams import protect,encode_database,decode_database
+        raw=b'SQLite format 3\x00'+b'case-1234'*1500
+        packed=encode_database(raw)
+        self.assertLess(len(packed),len(raw))
+        self.assertEqual(decode_database(packed),raw)
+        self.assertEqual(decode_database(protect(raw)),raw)
+        with self.assertRaisesRegex(Invalid,'vault_locked'):decode_database(protect(b'unknown'))
+
+    @unittest.skipUnless(os.name=='nt','DPAPI')
     def test_reopen_expiry_isolation_and_rollback(self):
         with tempfile.TemporaryDirectory() as folder:
             base=Path(folder)/'store.db'

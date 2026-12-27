@@ -1,5 +1,5 @@
 """Local workgroups. Each Windows vault is independent from the public simulation."""
-import ctypes,hashlib,hmac,json,os,re,secrets,sqlite3,threading,time
+import ctypes,hashlib,hmac,os,re,secrets,sqlite3,threading,time,zlib
 from pathlib import Path
 from contextvars import ContextVar
 from contextlib import contextmanager
@@ -30,6 +30,21 @@ def _protect(data,opening=False):
     try:return ctypes.string_at(out.data,out.size)
     finally:ctypes.windll.kernel32.LocalFree(ctypes.c_void_p(out.data))
 
+# Protect the format marker as well as the payload. Only decompress after DPAPI.
+_PACKED=b'KLO-4Z\x00'
+
+def encode_database(data):
+    return protect(_PACKED+zlib.compress(data,level=3))
+
+def decode_database(blob):
+    raw=protect(blob,True)
+    if raw.startswith(_PACKED):
+        try:raw=zlib.decompress(raw[len(_PACKED):])
+        except zlib.error:raise Invalid('vault_locked') from None
+    # Early P4 vaults stored the protected SQLite serialization directly.
+    check(raw.startswith(b'SQLite format 3\x00'),'vault_locked')
+    return raw
+
 def derive(password,salt):
     check(isinstance(password,str) and 12<=len(password)<=256,'password_length')
     return hashlib.scrypt(password.encode('utf8'),salt=salt,n=32768,r=8,p=3,maxmem=64*1024*1024)
@@ -49,7 +64,7 @@ class Vault(Store):
             self.conn=sqlite3.connect(':memory:',check_same_thread=False)
             self.conn.row_factory=sqlite3.Row
             if not create:
-                self.conn.deserialize(protect(path.read_bytes(),True))
+                self.conn.deserialize(decode_database(path.read_bytes()))
                 check(self.conn.execute('pragma user_version').fetchone()[0]==4,'vault_version')
             else:
                 upgrade(path,self.conn,DDL)
@@ -61,7 +76,7 @@ class Vault(Store):
             raise
 
     def persist(self):
-        data=protect(self.conn.serialize())
+        data=encode_database(self.conn.serialize())
         tmp=self.path.with_suffix('.saving')
         with tmp.open('wb') as stream:
             stream.write(data)
