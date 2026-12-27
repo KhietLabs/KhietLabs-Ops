@@ -3,7 +3,7 @@ from look import *
 import shutil
 out=s/('film'+str(time.time_ns()))
 out.mkdir()
-path=e/'KhietLabs-P3-90s.mp4'
+path=e/'KhietLabs-P4-90s.mp4'
 size=dict(width=1366,height=768)
 captions=[]
 def stage(sec,title):
@@ -38,10 +38,10 @@ def shoot():
         click('#investigate')
         stage(27,'#121     /     Cả hai bản xuất đều thiếu việc tồn. Chưa đủ bằng chứng đóng.')
         esc();click('#row-121')
-        stage(31,'Lần cuối thấy lúc 20:30. Mở lại ca trước để kiểm tra phạm vi.')
-        click('#investigate')
+        stage(31,'Đặt các hồ sơ lên cùng trục giờ để đối chiếu thứ tự các mốc.')
+        click('#cross')
         stage(35,'02    /    Bản tin đổi ca     •     Hạn sớm nhất, việc tồn và chứng cứ cần bổ sung.')
-        esc();click('#brief')
+        click('#brief')
         stage(39,'Đổi giao diện, giữ hồ sơ và bộ lọc.')
         click('#theme');click('#brief-117')
         stage(43,'03    /    Ca SOC mô phỏng     •     Theo một chuỗi đăng nhập qua ba ca.')
@@ -73,7 +73,7 @@ def shoot():
         click('#handoff')
         stage(83,'Xuất biên bản tiếng Việt hoặc tiếng Anh. Mặc định thay mã và ẩn ghi chú.')
         click('dialog button:has-text("Xuất biên bản")')
-        stage(87,'KhietLabs Ops    /    Bản thử P3    •    Dữ liệu giả lập, chạy tại máy.')
+        stage(87,'KhietLabs Ops    /    Bản thử P4    •    Dữ liệu giả lập, chạy tại máy.')
         esc();click('#theme')
         stage(91,'')
     finally:

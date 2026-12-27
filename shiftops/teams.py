@@ -1,0 +1,199 @@
+"""Local workgroups. Each Windows vault is independent from the public simulation."""
+import ctypes,hashlib,hmac,json,os,re,secrets,sqlite3,threading,time
+from pathlib import Path
+from contextvars import ContextVar
+from contextlib import contextmanager
+from .inputs import check,identifier,Invalid
+from .store import Store,DDL,now
+from .sequence import upgrade
+
+viewer=ContextVar('viewer',default=None)
+request_info=ContextVar('request_info',default=('',None,None))
+
+def protect(data,opening=False):
+    with _DPAPI_LOCK:
+        return _protect(data,opening)
+
+_DPAPI_LOCK=threading.Lock()
+
+def _protect(data,opening=False):
+    if os.name!='nt':raise Invalid('windows_required')
+    from ctypes import wintypes as w
+    class Blob(ctypes.Structure):
+        _fields_=[('size',w.DWORD),('data',ctypes.c_void_p)]
+    buf=ctypes.create_string_buffer(data)
+    src=Blob(len(data),ctypes.addressof(buf))
+    out=Blob()
+    fn=ctypes.windll.crypt32.CryptUnprotectData if opening else ctypes.windll.crypt32.CryptProtectData
+    fn.argtypes=[ctypes.POINTER(Blob),ctypes.c_void_p,ctypes.c_void_p,ctypes.c_void_p,ctypes.c_void_p,w.DWORD,ctypes.POINTER(Blob)]
+    if not fn(ctypes.byref(src),None,None,None,None,1,ctypes.byref(out)):raise Invalid('vault_locked')
+    try:return ctypes.string_at(out.data,out.size)
+    finally:ctypes.windll.kernel32.LocalFree(ctypes.c_void_p(out.data))
+
+def derive(password,salt):
+    check(isinstance(password,str) and 12<=len(password)<=256,'password_length')
+    return hashlib.scrypt(password.encode('utf8'),salt=salt,n=32768,r=8,p=3,maxmem=64*1024*1024)
+
+class Vault(Store):
+    def __init__(self,path,create=False):
+        import msvcrt
+        self.path=path
+        self.lock=threading.RLock()
+        self.guard=path.with_suffix('.lck').open('a+b')
+        try:msvcrt.locking(self.guard.fileno(),msvcrt.LK_NBLCK,1)
+        except OSError:
+            self.guard.close()
+            raise Invalid('vault_busy') from None
+        try:
+            check(create!=path.exists(),'team_exists' if create else 'login')
+            self.conn=sqlite3.connect(':memory:',check_same_thread=False)
+            self.conn.row_factory=sqlite3.Row
+            if not create:
+                self.conn.deserialize(protect(path.read_bytes(),True))
+                check(self.conn.execute('pragma user_version').fetchone()[0]==4,'vault_version')
+            else:
+                upgrade(path,self.conn,DDL)
+                self.conn.execute('CREATE TABLE member(name TEXT PRIMARY KEY,role TEXT, salt BLOB, digest BLOB, active INTEGER DEFAULT 1)')
+                self.conn.commit()
+            self.conn.execute('PRAGMA temp_store=MEMORY')
+        except BaseException:
+            self.guard.close()
+            raise
+
+    def persist(self):
+        data=protect(self.conn.serialize())
+        tmp=self.path.with_suffix('.saving')
+        with tmp.open('wb') as stream:
+            stream.write(data)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(tmp,self.path)
+
+    @contextmanager
+    def session(self,write=False):
+        with self.lock:
+            db=self.conn
+            original=db.serialize() if write else None
+            try:
+                db.execute('BEGIN IMMEDIATE' if write else 'BEGIN')
+                actor=viewer.get()
+                if actor:
+                    member=db.execute('SELECT role FROM member WHERE name=? AND active=1',(actor['name'],)).fetchone()
+                    check(member and member[0]==actor['role'],'session_expired')
+                yield db
+                if write:
+                    action,sid,eid=request_info.get()
+                    db.execute('INSERT INTO activity(actor,action,sid,eid,stamp) VALUES(?,?,?,?,?)',
+                            (actor['name'] if actor else 'setup',action or 'setup',sid,eid,now()))
+                db.commit()
+                if write:self.persist()
+            except BaseException:
+                db.rollback()
+                if write:db.deserialize(original)
+                raise
+
+    def add(self,name,role,password):
+        identifier(name)
+        check(role in ('admin','lead','operator','viewer'),'role')
+        salt=secrets.token_bytes(16)
+        secret=derive(password,salt)
+        with self.session(True) as db:
+            check(db.execute('INSERT OR IGNORE INTO member(name,role,salt,digest) VALUES(?,?,?,?)',
+                        (name.lower(),role,salt,secret)).rowcount,'member_exists')
+
+    def rotate(self,name,current,password):
+        with self.session() as db:
+            row=db.execute('SELECT salt,digest FROM member WHERE name=? AND active=1',(name,)).fetchone()
+            check(row and hmac.compare_digest(derive(current,row[0]),row[1]),'login')
+        check(current!=password,'same_password')
+        salt=secrets.token_bytes(16)
+        digest=derive(password,salt)
+        with self.session(True) as db:
+            check(db.execute('UPDATE member SET salt=?,digest=? WHERE name=? AND digest=? AND active=1',
+                        (salt,digest,name,row[1])).rowcount,'conflict')
+
+    def close(self):
+        self.conn.close()
+        self.guard.close()
+
+class Teams:
+    def __init__(self,path):
+        self.root=Path(path).parent/(Path(path).name+'.teams')
+        self.open={}
+        self.lock=threading.RLock()
+        self.sessions={}
+        self.failures=[]
+
+    def vault(self,team,create=False):
+        check(os.name=='nt','windows_required')
+        check(re.fullmatch('[a-z0-9][-a-z0-9]{1,39}',team),'team_id')
+        if team in self.open:
+            check(not create,'team_exists')
+            return self.open[team]
+        target=self.root/('team-'+team+'.klo')
+        if not create:check(target.is_file(),'login')
+        self.root.mkdir(exist_ok=True,parents=True)
+        obj=Vault(target,create)
+        self.open[team]=obj
+        return obj
+
+    def login(self,team,name,password,create=False):
+        team=team.lower()
+        identifier(name)
+        name=name.lower()
+        with self.lock:
+            ts=time.monotonic()
+            self.failures=[x for x in self.failures if ts-x<60]
+            check(len(self.failures)<8,'rate_limited')
+            self.failures.append(ts)
+            check(12<=len(password)<=256,'password_length')
+            obj=self.vault(team,create)
+            if create:
+                try:obj.add(name,'admin',password)
+                except Exception:
+                    self.open.pop(team).close()
+                    raise
+            with obj.session() as db:
+                row=db.execute('SELECT role,salt,digest FROM member WHERE name=? AND active=1',(name,)).fetchone()
+                check(row and hmac.compare_digest(derive(password,row[1]),row[2]),'login')
+            self.failures.pop()
+            token=secrets.token_urlsafe(36)
+            for k,v in list(self.sessions.items()):
+                if ts-v[1]>1800 or ts-v[2]>28800:self.sessions.pop(k,None)
+            self.sessions[token]=[dict(name=name,role=row[0],team=team),ts,ts]
+            return dict(token=token,identity=self.sessions[token][0])
+
+    def get(self,token):
+        with self.lock:
+            pair=self.sessions.get(token)
+            ts=time.monotonic()
+            if not pair or ts-pair[1]>1800 or ts-pair[2]>28800:
+                self.sessions.pop(token,None)
+                raise Invalid('session_expired')
+            pair[1]=ts
+            return pair[0]
+
+    def revoke(self,team,name):
+        with self.lock:
+            for k,v in list(self.sessions.items()):
+                if v[0]['team']==team and v[0]['name']==name:self.sessions.pop(k,None)
+
+class Scoped:
+    def __init__(self,plain,teams):
+        self.demo=plain
+        self.teams=teams
+    def __getattr__(self,key):
+        who=viewer.get()
+        return getattr(self.teams.open[who['team']] if who else self.demo,key)
+
+def access(role,method,path):
+    if role=='admin':return True
+    if path in ('/api/team/logout','/api/team/password'):return True
+    if path.startswith('/api/team/'):return path=='/api/team/activity' and role=='lead'
+    if method=='GET':return '/export/' not in path or role=='lead'
+    if path.startswith('/api/demo/'):return role!='viewer'
+    if path=='/api/import':return role in ('operator','lead')
+    if not re.fullmatch(r'/api/[0-9]+/[a-z]+',path):return False
+    action=path.rsplit('/',1)[1]
+    return ((action in ('save','group','draft','submit') and role in ('operator','lead')) or
+            (action in ('accept','assume','next','review') and role=='lead'))

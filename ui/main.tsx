@@ -12,10 +12,15 @@ import '@fontsource-variable/inter/wght.css'
 import '@fontsource/be-vietnam-pro/600.css'
 import './style.css'
 import './brief.css'
+import './studio.css'
+import {Rail,Stream,Comparison,Palette,Impact} from './Desk'
+import {Team,ProofDesk} from './Access'
+import {Command,GitCompareArrows,FilePlus2,PanelRight,ShieldCheck,Users,KeyRound} from 'lucide-react'
 
 function App(){
- const [en,english]=useState(localStorage.lang==='en'),[dark,night]=useState(localStorage.theme==='dark')
+ const [en,english]=useState(localStorage.lang==='en'),[dark,night]=useState(localStorage.theme!=='light')
  const t=(v:string,e:string)=>en?e:v
+ const [me,login]=useState<Any>(),[stream,toggleStream]=useState(true)
  const [terms,setTerms]=useState<Terms>({}),[shifts,setShifts]=useState<Shift[]>([])
  const label=(k:string,a=false)=>terms[k]?.[(a?2:0)+Number(en)]??k
  const [sid,setId]=useState(0),[page,setPage]=useState<Page>(),[d,detail]=useState<Detail>(),[selected,select]=useState('')
@@ -26,7 +31,7 @@ function App(){
  const change=(s:number)=>{seek(null);choose('');expand(false);pin(false);unfold('');localStorage.sid=s;setId(s);remember('');select('');detail(undefined);setPage(undefined);popup('');openMobile(false);query('');find('');skip(0);filter('');refresh(n=>n+1)}
  async function init(target?:number){
    const start=await api('start')
-   setTerms(start.terms);setShifts(start.shifts)
+   login(start.identity);setTerms(start.terms);setShifts(start.shifts)
    let id=target||Number(location.hash.split('/')[1])||Number(localStorage.sid)
    if(!start.shifts.some((s:Shift)=>s.id===id))id=start.shifts[0]?.id
    if(!id){const demo=await api('demo/noc',{});return init(Number(location.hash.split('/')[1])===demo.id?undefined:demo.id)}
@@ -67,12 +72,13 @@ function App(){
  useEffect(()=>{
   const key=(e:KeyboardEvent)=>{
     if(modal)return
+    if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==='p'){e.preventDefault();popup('commands');return}
     if(reviewing){if(e.key==='Escape')seek(null);return}
     if(e.key==='Escape'&&panel){hidePanel();return}
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openMobile(false);if(matchMedia('(max-width:800px)').matches)expand(false);setTimeout(()=>{searchBox.current?.focus();searchBox.current?.select()},0);return}
     if(e.key==='Escape'){if(q&&e.target===searchBox.current)query('');else back();return}
     if(/INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement)?.tagName))return
-    if(e.key==='ArrowUp'||e.key==='ArrowDown'){
+    if(mode==='room'&&(e.key==='ArrowUp'||e.key==='ArrowDown')){
       e.preventDefault();let list=page?.items||[],i=list.findIndex(r=>r.id===selected)+(e.key==='ArrowDown'?1:-1)
       if(list[i]){select(list[i].id);focusRow(list[i].id)}
     }
@@ -81,21 +87,27 @@ function App(){
   window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)
  })
  async function action(job:()=>Promise<void>){fail('');try{await job()}catch(e){fail((e as Error).message)}}
- const demo=(name:string)=>action(async()=>init((await api('demo/'+name,{})).id))
+ const demo=(name:string)=>action(async()=>{view('room');await init((await api('demo/'+name,{})).id)})
  const save=(v:Any)=>action(async()=>{await api(sid+'/save',v);refresh(n=>n+1);notify(t('Đã lưu quyết định trên máy','Decision saved locally'))})
  function switchTab(x:string){skip(0);filter(x);queue.current?.scrollTo(0,0);openMobile(false)}
  const props={t,label}
  const gap=info?.coverage_reasons?.length>0
  const missingText=(info?.coverage_reasons||[]).map((k:string)=>k.split('.').map(x=>x==='events'?t('Sự kiện','Events'):x==='tickets'?'Ticket':label(x)).join(' · ')).join(' / ')
+ const registerFocus=()=>{
+   const update=()=>{if(me&&sid&&!panel&&!modal&&!reviewing&&document.visibilityState==='visible')refresh(v=>v+1)}
+   window.addEventListener('focus',update)
+   return()=>window.removeEventListener('focus',update)
+ }
  const close=()=>{popup('');fail('')}
  const errMsg=error==='conflict'?t('Hồ sơ đã thay đổi. Tải lại trước khi sửa.','Record changed. Reload before editing.'):error==='identifier'?t('Dùng mã người nhận không dấu, không có khoảng trắng.','Use an ASCII owner code without spaces.'):error==='note'?t('Cần ghi chú bàn giao.','A note is required.'):t('Không thể hoàn tất','Unable to complete')+' · '+error
  const err=error&&<div className="error" role="alert">{errMsg} <button className="link" onClick={()=>{close();sid?refresh(n=>n+1):init().catch(e=>fail(e.message))}}><RefreshCw size={14}/>{t('Tải lại','Retry')}</button></div>
- const captions:Record<string,string>={actions:t('Thao tác','Actions'),sort:t('Thứ tự ưu tiên','Priority order'),compare:t('Đối chiếu hai lần nhập','Compare snapshots'),assign:t('Lịch sử phân công','Assignment history'),receipt:t('Kiểm tra biên nhận','Check receipt'),points:t('Mốc đã biết','Known records'),shift:t('Chọn ca trực','Select shift'),raw:t('Bản ghi nguồn đã lược dữ liệu','Minimized source records'),history:t('Nhật ký xử lý','Decision history'),coverage:t('Chất lượng dữ liệu','Source coverage'),export:t('Xuất biên bản','Export report'),import:t('Nhập ca trực','Import shift'),handoff:t('Bàn giao ca','Shift handover'),reset:t('Đặt lại ca mẫu?','Reset this demo?')}
+ const captions:Record<string,string>={commands:t('Tìm lệnh','Command menu'),proofs:t('Chứng từ bổ sung','Supplemental evidence'),team:t('Không gian nhóm','Team workspace'),actions:t('Thao tác','Actions'),sort:t('Thứ tự ưu tiên','Priority order'),compare:t('Đối chiếu hai lần nhập','Compare snapshots'),assign:t('Lịch sử phân công','Assignment history'),receipt:t('Kiểm tra biên nhận','Check receipt'),points:t('Mốc đã biết','Known records'),shift:t('Chọn ca trực','Select shift'),raw:t('Bản ghi nguồn đã lược dữ liệu','Minimized source records'),history:t('Nhật ký xử lý','Decision history'),coverage:t('Chất lượng dữ liệu','Source coverage'),export:t('Xuất biên bản','Export report'),import:t('Nhập ca trực','Import shift'),handoff:t('Bàn giao ca','Shift handover'),reset:t('Đặt lại ca mẫu?','Reset this demo?')}
  useEffect(()=>{notify('')},[selected,en,sid])
- const [mode,view]=useState(location.hash.includes('brief')?'brief':'room')
+ const [mode,view]=useState(location.hash.includes('brief')?'brief':location.hash.includes('cross')?'cross':'room')
  const [dense,compact]=useState(false),[pinned,pin]=useState(false),[panel,expand]=useState(false),[choice,choose]=useState('')
  const [replay,seek]=useState<number|null>(null),[inline,unfold]=useState(''),[fold,collapse]=useState(false)
  const reviewing=replay!==null
+ useEffect(registerFocus,[me,sid,panel,modal,reviewing])
  const prev=useRef(selected)
  useEffect(()=>{if(selected!==prev.current){prev.current=selected;seek(null);choose('');if(!pinned)expand(false)}},[selected])
  useEffect(()=>{if(selected&&sid)history.replaceState(null,'','#'+mode+'/'+sid+'/'+encodeURIComponent(selected))},[mode,selected,sid])
@@ -131,7 +143,7 @@ function App(){
     const text=r.facts.kind==='login'?label('login'):reason==='notice_overdue'?t('Thông báo nhà mạng','Carrier notice'):reason==='assignment_rollback'?t('Phân công bị gán ngược','Assignment reverted'):label(reason)
     return <button className={'row '+(remains===null?r.status==='action'?'uncertain':'':remains<0?'delayed':remains===0?'immediate':'')} id={'row-'+r.id} key={r.id} title={label(reason)} aria-current={selected===r.id} onClick={()=>chooseRow(r)}>
       <Icon/><div><div className="line"><b>{text}</b>{r.saved?<BookmarkCheck className="push ok"/>:!!r.needs.length&&<AlertCircle className="push warn"/>}</div>
-      <div className="rowMeta"><code>#{r.id}</code><span title={r.decision?.owner||r.owner}>{r.decision?.owner||r.owner||'—'}</span><time>{relative(limit,info!.cutoff,t)}</time></div>
+      <div className="rowMeta"><code>#{r.id}</code><span title={r.decision?.owner||r.owner}>{r.facts.site||r.decision?.owner||r.owner||'—'}</span><time>{relative(limit,info!.cutoff,t)}</time></div>
       {r.transfer&&<div className="rowProof">{r.transfer[0]} {clock(r.transfer[1])} → {r.owner} {clock(r.transfer[2])}</div>}
       {r.reasons.includes('carry_missing')&&<div className="rowProof">{t('Chưa thấy bằng chứng đóng','Closure evidence missing')}</div>}</div></button>
  }
@@ -139,9 +151,13 @@ function App(){
  const filters=<div className="filters"><select id="filter" value={state} onChange={e=>switchTab(e.target.value)} aria-label={t('Lọc hồ sơ','Filter records')}>{[['',t('Tất cả','All')],['open',t('Việc tồn','Open')],['pending',t('Chưa lưu','Undecided')],['action',t('Xử lý','Act')],['verify',t('Xác minh','Verify')],['gaps',t('Thiếu hồ sơ','Gaps')],['clear',t('Theo dõi','Monitor')]].map(([k,v])=><option key={k} value={k}>{v}</option>)}</select><button className="tool" id="compact" title={t('Thu gọn','Compact')} aria-pressed={dense} onClick={()=>compact(!dense)}><ListFilter/></button></div>
  const empty=<div className="blank"><Inbox/>{t('Không có kết quả','No results')}<button className="link" onClick={()=>{query('');switchTab('')}}>{t('Xóa bộ lọc','Clear filters')}</button></div>
  const panelContent=panel&&cur&&info&&!reviewing&&<Panel key={sid+':'+cur.id+':'+cur.revision} {...props} d={cur} info={info} pin={pinned} toggle={()=>pin(!pinned)} close={hidePanel} choice={choice} done={()=>{markSaved(cur.id);choose('');if(!pinned)hidePanel();refresh(n=>n+1);notify(t('Đã lưu quyết định tại máy','Decision saved locally'))}}/>
- const brief=mode==='brief'
+ const brief=mode!=='room'
+ const admin=!me||me.role==='admin',lead=admin||me?.role==='lead',readOnly=me?.role==='viewer'
+ const changeMode=(v:string)=>{close();view(v);expand(false);pin(false);if(v==='room')back()}
+ const visit=(id:string)=>action(async()=>{const other=await api(sid+'/item?eid='+encodeURIComponent(id));close();remember(selected);query('');find('');filter('');skip(other.page_offset);select(id);view('room');openMobile(true);refresh(v=>v+1)})
 
- return <div style={{'--qw':width?width+'px':'clamp(304px,22.5vw,388px)'} as React.CSSProperties} className={'app '+(alt?'alt ':'')+(dense?'dense ':'')+(mobile?'detail ':'')+(panel?'expanded ':'')+(fold?'fold ':'')+(reviewing?'replaying ':'')+(brief?'bulletin ':'')}>
+ return <div style={{'--qw':width?width+'px':'clamp(292px,22vw,360px)'} as React.CSSProperties} className={'app '+(alt?'alt ':'')+(dense?'dense ':'')+(mobile?'detail ':'')+(panel?'expanded ':'')+(fold?'fold ':'')+(reviewing?'replaying ':'')+(brief?'bulletin ':'')}>
+ {!reviewing&&<Rail t={t} popup={popup} mode={mode} change={changeMode} soc={()=>{changeMode('room');demo('security')}} me={me} count={info?.submitted||0}/>}
  <header>
  <a href="/overview.html" className="brand" aria-label="KhietLabs Ops"><Fold size={31}/><b>KhietLabs <span>Ops</span></b></a>
  {!reviewing&&<><button id="shift" onClick={()=>popup('shift')}><b>{info?title(info,en)+(info.parent?t(' · Nhận',' · In'):''):'…'}</b><ChevronDown/></button>
@@ -152,6 +168,7 @@ function App(){
  <button id="coverage" title={captions.coverage} onClick={()=>popup('coverage')}><Database/>{connected}/2 {t('nguồn','sources')}<span> · {t('Cục bộ','Local')}</span></button></>}
  <button className="tool" id="theme" title={t('Giao diện','Theme')} onClick={()=>night(!dark)}>{dark?<Sun/>:<Moon/>}</button>
  <button className="tool" id="language" onClick={()=>english(!en)}>{en?'VI':'EN'}</button>
+ <button className="tool" id="team" onClick={()=>popup('team')} title={captions.team}>{me?<><ShieldCheck/><span>{me.name}</span></>:<KeyRound/>}</button>
  <button className="tool" id="actions" aria-label={t('Tùy chọn','Options')} onClick={()=>popup('actions')}><Ellipsis/></button>
  </>}
  {reviewing&&<span className="push">{t('Xem lại · Múi giờ ICT','Replay · ICT')}</span>}
@@ -161,54 +178,67 @@ function App(){
 
  {!reviewing&&!brief&&<><aside id="cases">
  <div className="queueTop">
- <div className="line"><h2>{t('Việc trong ca','Shift queue')}</h2><span className="count">{info.pending}<span> / {info.total_ids}</span></span><button className="tool push" id="sort" onClick={()=>popup('sort')} title={t('Cách xếp ưu tiên','Priority order')}><Info/></button></div>
- <div className="line options">{filters}<span className="push">{t('Lọc','Matched')} {page.count} · {t('Hiện','Shown')} {seen}</span></div>
+ <div className="line"><h2>{t('Hàng đợi','Shift queue')}</h2><span className="count">{info.pending}<span> / {info.total_ids}</span></span><button className="tool push" id="sort" onClick={()=>popup('sort')} title={t('Cách xếp ưu tiên','Priority order')}><Info/></button></div>
+ <div className="line options">{filters}<span className="push">{page.count} {t('khớp','matched')} · {seen} {t('hiện','shown')}</span></div>
  </div>
  <div className="queue" aria-busy={busy} ref={queue}>{!page.items.length&&empty}
  {groups.map(([k,v])=>{let items=page.items.filter(r=>r.status===k);return items.length?<React.Fragment key={k}><div className="groupHead"><span>{v}</span><b>{items.length}</b></div>{items.map(renderRow)}</React.Fragment>:null})}</div>
  {pager}</aside>
 
- <div role="separator" aria-orientation="vertical" aria-controls="cases" aria-label={t('Độ rộng danh sách','Queue width')} tabIndex={0} aria-valuemin={272} aria-valuemax={Math.floor(Math.min(475,innerWidth*.42))} aria-valuenow={Math.round(width||Math.max(304,Math.min(innerWidth*.225,388)))} className="splitter" onPointerDown={ev=>ev.currentTarget.setPointerCapture(ev.pointerId)} onPointerMove={ev=>{if(ev.currentTarget.hasPointerCapture(ev.pointerId))limit(ev.clientX)}} onKeyDown={ev=>{if(ev.key==='ArrowLeft'||ev.key==='ArrowRight'){ev.preventDefault();limit(ev.currentTarget.getBoundingClientRect().x+(ev.key==='ArrowLeft'?-16:16))}}} onDoubleClick={()=>{resize(0);localStorage.width=0}}/></>}
+ <div role="separator" aria-orientation="vertical" aria-controls="cases" aria-label={t('Độ rộng danh sách','Queue width')} tabIndex={0} aria-valuemin={272} aria-valuemax={Math.floor(Math.min(475,innerWidth*.42))} aria-valuenow={Math.round(width||Math.max(292,Math.min(innerWidth*.22,360)))} className="splitter" onPointerDown={ev=>ev.currentTarget.setPointerCapture(ev.pointerId)} onPointerMove={ev=>{if(ev.currentTarget.hasPointerCapture(ev.pointerId))limit(ev.clientX-64)}} onKeyDown={ev=>{if(ev.key==='ArrowLeft'||ev.key==='ArrowRight'){ev.preventDefault();limit(ev.currentTarget.getBoundingClientRect().x-64+(ev.key==='ArrowLeft'?-16:16))}}} onDoubleClick={()=>{resize(0);localStorage.width=0}}/></>}
  <section className="stage">
  {!reviewing&&<div className="bar line">
  {!brief&&<button id="collapse" className="tool" title={t('Đóng mở danh sách','Toggle queue')} onClick={()=>collapse(!fold)}><PanelLeft/></button>}
  <button id="room" className="tab" aria-current={!brief} onClick={()=>{view('room');back()}}><LayoutList/>{t('Điều tra','Investigate')}</button>
- <button id="brief" className="tab" aria-current={brief} onClick={()=>{view('brief');expand(false);pin(false)}}><BookOpen/>{t('Bản giao ca','Briefing')}</button>
+ <button id="brief" className="tab" aria-current={mode==='brief'} onClick={()=>{view('brief');expand(false);pin(false)}}><BookOpen/>{t('Bản giao ca','Briefing')}</button>
+ <button id="cross" className="tab" aria-current={mode==='cross'} onClick={()=>changeMode('cross')}><GitCompareArrows/>{t('Đối chiếu','Compare')}</button>
+ <button id="proofs" className="tab" onClick={()=>popup('proofs')}><ShieldCheck/>{t('Chứng từ','Proofs')}{info.submitted>0&&<b>{info.submitted}</b>}</button>
  <button className="gate push" onClick={()=>popup('handoff')}><span className={info.ack?'ok':!info.eligible_for_review?'warn':''}>{!info.current_policy?t('Hồ sơ cũ','Historical'):info.ack?t('Đã nhận','Accepted'):info.responsibility?t('Nhận có điều kiện','Conditional'):info.evidence_complete?(info.pending?t('Chờ quyết định','Pending review'):t('Đủ hồ sơ','Evidence complete')):t('Thiếu chứng cứ','Evidence gap')}</span> · {info.pending} {t('việc','pending')}</button>
  <button className="outline" id="handoff" onClick={()=>popup('handoff')}><ArrowRightLeft/>{info.ack?t('Đã nhận','Received'):t('Bàn giao ca','Hand over')}</button>
+ {!brief&&<button className="tool" id="stream" aria-pressed={stream} title={t('Bản ghi','Records')} onClick={()=>toggleStream(!stream)}><PanelRight/></button>}
  </div>}
- {brief?<Brief info={info} {...props} fail={fail} review={()=>popup('handoff')} jump={r=>{query('');find('');filter('');skip(r.offset);select(r.id);openMobile(true);view('room');refresh(v=>v+1)}}/>:
+ {mode==='cross'?<Comparison key={sid} {...props} info={info} items={page.items} current={selected} visit={visit}/>:brief?<Brief info={info} {...props} fail={fail} review={()=>popup('handoff')} jump={r=>{query('');find('');filter('');skip(r.offset);select(r.id);openMobile(true);view('room');refresh(v=>v+1)}}/>:
  <div className="desk"><div className="sheet" ref={sheet} tabIndex={-1}>
  {!reviewing&&<button className="link mobileBack" onClick={back}><ArrowLeft/>{t('Danh sách','Queue')}</button>}
- {cur?<Evidence key={sid+':'+selected} {...props} d={cur} info={info} replay={replay} seek={seek} open={popup} decide={showPanel} show={panel} canBack={!!previous&&previous!==cur.id&&page.items.some(x=>x.id===previous)} back={()=>{select(previous);remember(cur.id)}} after={!!cur.decision&&info.pending>0&&!info.child&&!info.ack} jump={jump} group={()=>action(async()=>{await api(sid+'/group',{eid:cur.id,split:!cur.split});refresh(n=>n+1)})}/>:<div className="blank">{selected||busy?t('Đang tải…','Loading…'):t('Chưa chọn hồ sơ','No selection')}</div>}</div>
+ {cur?<Evidence readOnly={readOnly} visit={visit} key={sid+':'+selected} {...props} d={cur} info={info} replay={replay} seek={seek} open={popup} decide={showPanel} show={panel} canBack={!!previous&&previous!==cur.id&&page.items.some(x=>x.id===previous)} back={()=>{select(previous);remember(cur.id)}} after={!!cur.decision&&info.pending>0&&!info.child&&!info.ack} jump={jump} group={()=>action(async()=>{await api(sid+'/group',{eid:cur.id,split:!cur.split});refresh(n=>n+1)})}/>:<div className="blank">{selected||busy?t('Đang tải…','Loading…'):t('Chưa chọn hồ sơ','No selection')}</div>}</div>
+ {!panel&&!reviewing&&cur&&stream&&<Stream d={cur} info={info} {...props} visit={visit} open={popup}/>}
  {panelContent}</div>}
  </section></main>:<div className="blank">{t('Đang mở ca…','Loading…')}</div>}
  {modal&&<Dialog close={close} title={captions[modal]}>
  {err}
 
+ {modal==='team'&&<Team me={me} t={t}/>}
+ {modal==='commands'&&<Palette {...props} open={popup} change={changeMode} items={page?.items||[]} visit={visit}/>}
+ {modal==='proofs'&&info&&<ProofDesk {...props} d={cur||null} info={info} me={me} refresh={()=>refresh(v=>v+1)} visit={visit}/>}
  {modal==='actions'&&<>
- <button className="choice" id="import" onClick={()=>popup('import')}><FileInput/>{captions.import}</button>
- <button className="choice" id="export" onClick={()=>popup('export')}><Download/>{captions.export}</button>
+ <button className="choice" onClick={()=>changeMode('cross')}><GitCompareArrows/>{t('Đối chiếu hồ sơ','Compare records')}</button>
+ <button className="choice" onClick={()=>popup('commands')}><Command/>{captions.commands}<kbd className="push">Ctrl Shift P</kbd></button>
+ <button className="choice" onClick={()=>popup('team')}><Users/>{captions.team}</button>
+ <button className="choice" onClick={()=>popup('proofs')}><FilePlus2/>{captions.proofs}</button>
+ <button className="choice" onClick={()=>changeMode('cross')}><GitCompareArrows/>{t('Đối chiếu nhiều hồ sơ','Compare records')}</button>
+ <button className="choice" disabled={readOnly} id="import" onClick={()=>popup('import')}><FileInput/>{captions.import}</button>
+ <button className="choice" disabled={!lead} id="export" onClick={()=>popup('export')}><Download/>{captions.export}</button>
  <button className="choice" id="variant" onClick={()=>{localStorage.variant=alt?'a':'b';toggleAlt(!alt);close()}}><PanelTop/>{alt?t('Bố cục A · Trục ngang','A · Time axis'):t('Bố cục B · Sổ trực','B · Shift log')}</button>
  <a className="choice" href="/overview.html"><ArrowUpRight/>{t('Giới thiệu và chi phí','Overview and costs')}</a></>}
- {modal==='sort'&&<p>{t('Ưu tiên thông báo quá hạn, gán ngược, việc mất dấu, hạn kỹ thuật rồi đến việc thiếu chủ. Số trên cùng là số việc chưa ghi quyết định trên tổng số hồ sơ. Hạn được tính tại giờ chốt. Mức ảnh hưởng chưa được nguồn cung cấp.','Priority starts with overdue notices, reassignment, lost work, technical deadlines and missing owners. The count is undecided cases out of the shift total. Timing is relative to cutoff. Impact was not provided.')}</p>}
+ {modal==='sort'&&<p>{t('Ưu tiên thông báo quá hạn, gán ngược, việc mất dấu, hạn kỹ thuật rồi đến việc thiếu chủ. Số trên cùng là số việc chưa ghi quyết định trên tổng số hồ sơ. Hạn được tính tại giờ chốt. Mức ảnh hưởng chỉ hiện khi nguồn cung cấp.','Priority starts with overdue notices, reassignment, lost work, technical deadlines and missing owners. The count is undecided cases out of the shift total. Timing is relative to cutoff. Impact is shown when available.')}</p>}
  {modal==='receipt'&&cur&&info&&<><p><b>#{cur.id} · {info.policy}</b> / notice</p><h3>{t('Hạn gửi','Notice due')} · {clock(cur.facts.notice_due,true)} ICT</h3>
  <div className="log">{t('Sổ gửi','Delivery log')} · {cur.facts.notice_record?t('Có bản ghi kiểm tra','Log available'):t('Chưa rõ','Unknown')}</div>
  <div className="log">{cur.facts.ack?clock(cur.facts.ack,true):t('Chưa thấy biên nhận gửi. Cần đối chiếu với nhà mạng.','No receipt found. Verify with the carrier.')}</div>
  <pre>{JSON.stringify({notice_due:cur.facts.notice_due,notice_record:cur.facts.notice_record,ack:cur.facts.ack??null},null,2)}</pre></>}
  {modal==='assign'&&cur&&<><p>{t('Biên nhận','Accepted')} · {cur.facts.accepted} · {clock(cur.facts.accepted_at)}</p>{[...cur.facts.assignments].sort((a,b)=>Date.parse(a.applied)-Date.parse(b.applied)).map((r,i)=><div className="log" key={i}><b>{r.owner}</b>　{t('Tạo','Created')} {clock(r.at)}　→　{t('Áp dụng','Applied')} {clock(r.applied)}</div>)}</>}
  {modal==='compare'&&cur&&<><p>{t('Số sự kiện / ticket theo phạm vi. Chưa thấy bằng chứng đóng.','Events / tickets by scope. Closure evidence missing.')}</p>{cur.series.map(x=><div className="log" key={x.sid}>{clock(x.cutoff,true)}　{x.scope} · {x.counts.join(' / ')}　<b>{x.present||x.ticket?t('Có mặt','Seen'):t('Vắng','Absent')}</b></div>)}</>}
- {['receipt','assign','compare'].includes(modal)&&cur&&<div className="line"><button className="link" onClick={()=>popup('raw')}>{captions.raw}</button><button className="primary push" id="verify" disabled={!!info?.child||!!info?.ack} onClick={()=>{close();showPanel('verify')}}>{t('Yêu cầu xác minh','Request verification')}</button></div>}
+ {['receipt','assign','compare'].includes(modal)&&cur&&<div className="line"><button className="link" onClick={()=>popup('raw')}>{captions.raw}</button><button className="primary push" id="verify" disabled={readOnly||!!info?.child||!!info?.ack} onClick={()=>{close();showPanel('verify')}}>{t('Yêu cầu xác minh','Request verification')}</button></div>}
  {modal==='points'&&info&&d&&points(d,info,t).filter(v=>v.known<=(replay??Date.parse(info.cutoff))).map(x=><div key={x.key} className="log"><b>{x.text}</b><code>{x.key}　{x.raw}</code></div>)}
- {modal==='import'&&<ImportForm t={t} send={async args=>init((await api('import',args)).id)}/>}
+ {modal==='import'&&!readOnly&&<ImportForm team={me?.team} t={t} send={async args=>init((await api('import',args)).id)}/>}
  {modal==='shift'&&<><p>{t('Chọn kịch bản mô phỏng','Choose a simulation')}</p>
  <button className="choice" id="demo-security" onClick={()=>demo('security')}><ShieldAlert/>SOC · {t('Ba ca đăng nhập','Three shifts')}</button>
  <button className="choice" id="demo-connector" onClick={()=>demo('connector')}><Database/>Zabbix × Jira · {t('Máy chủ mô phỏng','Local simulator')}</button>
  {['noc','soc','base'].map((s,i)=><button className="choice" id={'demo-'+s} key={s} onClick={()=>demo(s)}>{i===1?<ShieldAlert/>:<Activity/>}{[t('NOC · Có nhật ký bổ sung','NOC · With shift journal'),t('SOC · Đăng nhập bất thường','SOC · Unusual sign-in'),t('NOC · Hai nguồn P0','NOC · P0 sources only')][i]}<ArrowRight/></button>)}
  <h3>{t('Ca đã lưu trên máy','Local shifts')}</h3>{shifts.map(s=><button className="choice" key={s.id} onClick={()=>change(s.id)}>{s.family==='import'?<Database/>:<FileClock/>}{title(s,en)} · {(s as Any).org&&s.family==='import'?(s as Any).org+' · ':''}{s.parent?t('Ca nhận','Incoming'):t('Ca giao','Outgoing')} · #{s.id} · {clock((s as Any).cutoff,true)}{s.id===sid&&<Check/>}</button>)}
- {info?.family!=='import'&&<button className="link bad" id="reset" onClick={()=>popup('reset')}><RotateCcw/>{t('Đặt lại ca mẫu này','Reset this demo')}</button>}</>}
+ {admin&&info?.family!=='import'&&<button className="link bad" id="reset" onClick={()=>popup('reset')}><RotateCcw/>{t('Đặt lại ca mẫu này','Reset this demo')}</button>}</>}
  {modal==='reset'&&<><p>{t('Xóa ghi chú và xác nhận của hai phía trong ca mẫu này. Các ca nhập được giữ nguyên.','Clear both sides of this demo only. Imports are preserved.')}</p><button className="primary" onClick={()=>action(async()=>init((await api(sid+'/reset',{confirm:'demo'})).id))}>{t('Đặt lại ca mẫu','Reset demo')}</button></>}
- {modal==='export'&&info&&<ExportPane t={t} en={en} info={info}/>}
+ {(modal==='export'&&!lead||modal==='import'&&readOnly)&&<p>{t('Tài khoản này không có quyền thực hiện thao tác.','Your role cannot perform this action.')}</p>}
+ {modal==='export'&&lead&&info&&<ExportPane t={t} en={en} info={info}/>}
  {modal==='raw'&&d&&<>{d.ticket_count>20&&<div className="line"><button disabled={!itemOffset} onClick={()=>more(itemOffset-20)}>←</button>{itemOffset+1}–{itemOffset+d.tickets.length} / {d.ticket_count}<button disabled={itemOffset+20>=d.ticket_count} onClick={()=>more(itemOffset+20)}>→</button></div>}<p>{t('Chỉ giữ trường đối soát. Nội dung mô tả và log thô không được lưu.','Only review fields are retained. Raw logs and descriptions are excluded.')}</p><pre>{JSON.stringify({policy:info?.policy,id:d.id,event:d.event,tickets:d.tickets,journal:d.facts,issues:d.issues,gaps:d.gaps,needs:d.needs,proof:d.proof},null,2)}</pre><button className="link" onClick={()=>popup('coverage')}>{captions.coverage}<ArrowUpRight/></button></>}
  {modal==='history'&&d&&info&&<><p>{t('Mốc nguồn theo ICT. Lịch sử quyết định sử dụng giờ lưu trên máy.','Source times in ICT. Decisions use actual local save times.')}</p>
  {d.series.map((v,i)=><button key={v.sid} className="choice" onClick={()=>action(async()=>{const other=await api(v.sid+'/item?eid='+encodeURIComponent(d.id));change(v.sid);skip(other.page_offset);select(d.id);openMobile(true)})}><code>{clock(v.cutoff,true)}</code>{v.scope} · {v.owner||'—'} · {v.complete?t('Đủ nguồn','Covered'):t('Thiếu nguồn','Source gap')} <ArrowRight/></button>)}
@@ -223,16 +253,17 @@ function App(){
  {info.connector&&<><h3>{t('Đọc thử trên máy','Simulated pull')}</h3><pre>{JSON.stringify(info.connector,null,2)}</pre></>}
  <p>{t('Nhập tại máy','Local arrival')} · {clock(info.arrived,true)} ICT</p>{info.context_sha256&&<pre>{t('Nhật ký bổ sung','Context')} · SHA-256　{info.context_sha256}</pre>}
  <p>{t('Chỉ hỗ trợ rà soát ca. Không có kết nối SIEM.','Shift review only. No SIEM connection.')}</p></>}
- {modal==='handoff'&&info&&<><p>{t('Bàn giao giữ nguyên mốc đối soát. Ghi nhận nhận việc tại máy, không xác thực danh tính.','Handover preserves the reviewed cutoff. Local acceptance does not authenticate identity.')}</p>
+ {modal==='handoff'&&info&&<>
+ <button className="link" onClick={()=>popup('proofs')}><ShieldCheck/>{t('Duyệt chứng từ','Evidence review')} · {info.submitted} {t('đợi duyệt','pending')} · {info.verified} {t('đã duyệt','approved')}</button><p>{me?t('Giờ chốt được giữ nguyên. Kho nhóm ghi nhận bằng tài khoản đang đăng nhập.','The cutoff is fixed. The signed-in account records acceptance.'):t('Bàn giao giữ nguyên mốc đối soát. Ghi nhận nhận việc tại máy, không xác thực danh tính.','Handover preserves the reviewed cutoff. Local acceptance does not authenticate identity.')}</p>
  <div className="log">{info.pending} {t('việc chưa ghi quyết định','decisions pending')} · {info.gap_ids??info.unknown_count} {t('hồ sơ thiếu chứng cứ','evidence gaps')}</div>
  <Gate info={info} {...props} open={()=>{if(gap)popup('coverage');else{close();view('room');switchTab('gaps');query('')}}}/>
  {missingText&&<p className="error">{missingText}</p>}
- <Take info={info} t={t} send={v=>action(async()=>{await api(sid+'/assume',v);refresh(n=>n+1);notify(t('Đã nhận việc tồn. Hồ sơ vẫn mở.','Follow-up taken. Record remains open.'))})}/>
+ <Take info={{...info,member:me?.name,can_assume:info.can_assume&&lead}} t={t} send={v=>action(async()=>{await api(sid+'/assume',v);refresh(n=>n+1);notify(t('Đã nhận việc tồn. Hồ sơ vẫn mở.','Follow-up taken. Record remains open.'))})}/>
  {!!info.pending&&<button className="link" onClick={()=>{close();view('room');switchTab('pending');query('')}}>{t('Xem việc chưa ghi','View undecided')}<ArrowRight/></button>}
  {!info.parent?<><p>{t("Mở ca nhận sẽ khóa bản giao. Chỉ chuyển các quyết định đã lưu. Nháp sẽ ở lại bản giao.","Opening the receiving copy locks this shift. Drafts stay here. Only saved decisions transfer.")}</p>
- <button className="primary" id="next" onClick={()=>action(async()=>init((await api(sid+'/next',{})).id))}>{t('Mở ca nhận','Open incoming shift')}<ArrowRight/></button></>:info.ack?<p className="ok">{t('Đã xác nhận','Acknowledged')} · {info.ack.owner} · {clock(info.ack.at,true)} ICT</p>:
- <form onSubmit={e=>{e.preventDefault();const owner=new FormData(e.currentTarget).get('owner');action(async()=>{await api(sid+'/accept',{owner});refresh(v=>v+1);close();notify(t('Đã nhận ca','Shift accepted'))})}}><label>{t('Mã trưởng ca nhận','Receiving lead ID')}<input name="owner" required/></label><button id="accept" className="primary" disabled={!info.can_confirm}><UserRoundCheck/>{t('Xác nhận đủ hồ sơ','Confirm complete record')}</button></form>}
- <button className="link" onClick={()=>popup('export')}><Download/>{captions.export}</button></>}
+ <button className="primary" id="next" disabled={!lead||info.submitted>0} onClick={()=>action(async()=>init((await api(sid+'/next',{})).id))}>{t('Mở ca nhận','Open incoming shift')}<ArrowRight/></button></>:info.ack?<p className="ok">{t('Đã xác nhận','Acknowledged')} · {info.ack.owner} · {clock(info.ack.at,true)} ICT</p>:
+ <form onSubmit={e=>{e.preventDefault();const owner=new FormData(e.currentTarget).get('owner');action(async()=>{await api(sid+'/accept',{owner});refresh(v=>v+1);close();notify(t('Đã nhận ca','Shift accepted'))})}}><label>{t('Mã trưởng ca nhận','Receiving lead ID')}<input name="owner" required defaultValue={me?.name} readOnly={!!me}/></label><button id="accept" className="primary" disabled={!lead||!info.can_confirm}><UserRoundCheck/>{t('Xác nhận đủ hồ sơ','Confirm complete record')}</button></form>}
+ <button disabled={!lead} className="link" onClick={()=>popup('export')}><Download/>{captions.export}</button></>}
  </Dialog>}
  </div>
 }

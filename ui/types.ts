@@ -1,11 +1,28 @@
 export type Any=Record<string,any>
 export type Shift={id:number;name:string;family:string;parent?:number;created:string}
 export type Row={id:string;gaps?:string[];transfer?:string[];alias:string;status:string;reasons:string[];needs:string[];proof:string[];ticket:string;owner:string;due:string;saved:boolean;decision?:Any;delta?:Any;facts:Any;ticket_count:number}
-export type Detail=Row&{group_history:Any[];series:Any[];peers:string[];split:boolean;draft?:Any; tickets:Any[];event:Any;decision:Any;history:Any[];revision:number;issues:Any[]}
+export type Detail=Row&{connections:Any[];submissions:Any[];group_history:Any[];series:Any[];peers:string[];split:boolean;draft?:Any; tickets:Any[];event:Any;decision:Any;history:Any[];revision:number;issues:Any[]}
 export type Page={info:Shift&Any;items:Row[];count:number;start:number}
 export type Terms=Record<string,string[]>
+export function auth():Record<string,string>{
+ return sessionStorage.klTeam?{'x-workspace':sessionStorage.klTeam}:{}
+}
+export function switchSpace(token=''){
+ if(token)sessionStorage.klTeam=token
+ else sessionStorage.removeItem('klTeam')
+ localStorage.removeItem('sid')
+ location.replace(location.pathname+'?space='+Date.now())
+}
+export async function download(url:string,filename:string){
+ const r=await fetch(url,{headers:auth()})
+ if(!r.ok){if(r.status===401)switchSpace();throw Error('download')}
+ const href=URL.createObjectURL(await r.blob())
+ const a=document.createElement('a');a.href=href;a.download=filename;a.click()
+ setTimeout(()=>URL.revokeObjectURL(href),20000)
+}
 export async function api(path:string,body?:Any){
- const r=await fetch('/api/'+path,body?{method:'POST',headers:{'content-type':'application/json','x-shift':'1'},body:JSON.stringify(body)}:{})
+ const r=await fetch('/api/'+path,body?{method:'POST',headers:{'content-type':'application/json','x-shift':'1',...auth()},body:JSON.stringify(body)}:{headers:auth()})
+ if(r.status===401&&sessionStorage.klTeam){switchSpace();throw Error('session_expired')}
  const data=await r.json()
  if(!r.ok) throw Error(data.error||'request')
  return data

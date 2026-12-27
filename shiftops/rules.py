@@ -5,7 +5,7 @@ from .inputs import check, identifier, instant, MAX_ROWS
 FIELDS = {
     'opened','notice_due','ack','notice_record','parent','parent_until','parent_accept',
     'prior','closed_at','recovered','approval','reason','follow_until','approved_at',
-    'roles','assignments','accepted','accepted_at','required','kind','actor','service','session_ref','grace_seconds'
+    'roles','assignments','accepted','accepted_at','required','kind','actor','service','session_ref','trace_ref','device_ref','site','impact','service_name','grace_seconds'
 }
 POLICIES = {'notice','assignment','carry','parent','follow','roles','grace'}
 TIMES = {'opened','notice_due','ack','parent_accept','parent_until','closed_at',
@@ -26,6 +26,8 @@ def validate(raw, scope, cut):
                     check(t<=cut,'future_fact')
             elif field in ('prior','notice_record'):
                 check(type(value) is bool,'context_flag')
+            elif field=='impact':
+                check(isinstance(value,str) and value in ('critical','high','medium','low'),'impact')
             elif field=='grace_seconds':
                 check(type(value) is int and 0<=value<=86400,'context_grace')
             elif field=='required':

@@ -9,7 +9,9 @@ from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel,ConfigDict,Field
 from .inputs import Invalid,check,MAX_BYTES,parse_json
-from .store import Store
+from .store import Store,now
+from .teams import Teams,Scoped,viewer,request_info,access
+from . import attest
 from .demo import datasets
 from .messages import TERMS
 from .export import report,markdown,pdf
@@ -53,10 +55,37 @@ class Responsibility(Acceptance):
 class Reset(Body):
     confirm:Literal['demo']
 
+class Identity(Body):
+    team:str
+    name:str
+    password:str
+    create:bool=False
+class Member(Body):
+    name:str
+    password:str
+    role:Literal['lead','operator','viewer']
+class Password(Body):
+    current:str
+    password:str
+class Disable(Body):
+    name:str
+class Submission(Body):
+    eid:str
+    kind:str
+    reference:str
+    occurred:str
+    author:str
+class Review(Body):
+    submission:int
+    allowed:bool
+    reviewer:str
+
 def make_app(path,host):
-    store=Store(path)
+    teams=Teams(path)
+    store=Scoped(Store(path),teams)
     app=FastAPI(docs_url=None,redoc_url=None,openapi_url=None)
     app.state.store=store
+    app.state.teams=teams
     @app.middleware('http')
     async def local(req:Request,call_next):
         if req.headers.get('host')!=host or (req.headers.get('origin') not in (None,'http://'+host)):
@@ -70,7 +99,23 @@ def make_app(path,host):
                 return JSONResponse({'error':'file_size'},413)
             if req.headers.get('content-type')!='application/json':
                 return JSONResponse({'error':'format'},415)
-        response=await call_next(req)
+        url=req.url.path
+        token=req.headers.get('x-workspace')
+        who=None
+        if url.startswith('/api/') and url!='/api/team/login':
+            if token is not None:
+                try:who=teams.get(token)
+                except Invalid:return JSONResponse({'error':'session_expired'},401)
+                if not access(who['role'],req.method,url):return JSONResponse({'error':'role'},403)
+            elif url.startswith('/api/team/'):
+                return JSONResponse({'error':'login'},401)
+        parts=url.split('/')
+        token1=viewer.set(who)
+        token2=request_info.set((parts[-1],int(parts[2]) if len(parts)>2 and parts[2].isascii() and parts[2].isdigit() and len(parts[2])<18 else None,None))
+        try:response=await call_next(req)
+        finally:
+            viewer.reset(token1)
+            request_info.reset(token2)
         response.headers.update({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',
              'Content-Security-Policy':"default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; form-action 'none'",
              'Referrer-Policy':'no-referrer','Cross-Origin-Resource-Policy':'same-origin'})
@@ -82,9 +127,64 @@ def make_app(path,host):
     async def bad(req,exc):return JSONResponse({'error':'schema'},422)
     @app.exception_handler(Exception)
     async def internal(req,exc):return JSONResponse({'error':'storage'},500)
+    @app.post('/api/team/login')
+    def login(d:Identity):
+        result=teams.login(**d.model_dump())
+        if d.create:
+            from .scenarios import seed
+            seed(teams.open[result['identity']['team']],'noc')
+        return result
+    @app.post('/api/team/logout')
+    def logout(req:Request):
+        with teams.lock:teams.sessions.pop(req.headers.get('x-workspace'),None)
+        return {'ok':True}
+    @app.post('/api/team/password')
+    def change_password(d:Password):
+        who=viewer.get()
+        with teams.lock:
+            store.rotate(who['name'],d.current,d.password)
+            teams.revoke(who['team'],who['name'])
+        return {'ok':True}
+    @app.get('/api/team/members')
+    def members():
+        with store.session() as db:
+            return [dict(r) for r in db.execute('SELECT name,role,active FROM member ORDER BY role,name')]
+    @app.post('/api/team/add')
+    def add_member(d:Member):
+        store.add(**d.model_dump())
+        return {'ok':True}
+    @app.post('/api/team/disable')
+    def disable(d:Disable):
+        with store.session(True) as db:
+            check(db.execute("UPDATE member SET active=0 WHERE name=? AND active=1 AND role!='admin'",(d.name,)).rowcount,'member')
+        teams.revoke(viewer.get()['team'],d.name)
+        return {'ok':True}
+    @app.get('/api/team/activity')
+    def activity():
+        with store.session() as db:
+            return [dict(r) for r in db.execute('SELECT * FROM activity ORDER BY id DESC LIMIT 100')]
+    @app.get('/api/team/backup')
+    def backup():
+        with store.lock:
+            return Response(store.path.read_bytes(),media_type='application/octet-stream',
+                     headers={'Content-Disposition':'attachment; filename="team-backup.klo"'})
+    @app.post('/api/{sid}/submit')
+    def submit(sid:int,d:Submission):
+        if viewer.get():d.author=viewer.get()['name']
+        request_info.set(('submit',sid,d.eid))
+        attest.submit(store,sid,**d.model_dump())
+        return {'ok':True}
+    @app.post('/api/{sid}/review')
+    def approve(sid:int,d:Review):
+        if viewer.get():d.reviewer=viewer.get()['name']
+        attest.decide(store,sid,**d.model_dump())
+        return {'ok':True}
+    @app.get('/api/{sid}/submissions')
+    def submissions(sid:int):
+        with store.session() as db:return attest.trail(db,sid)
     @app.get('/api/start')
     def start():
-        return {'shifts':store.list(),'terms':TERMS}
+        return {'shifts':store.list(),'terms':TERMS,'identity':viewer.get()}
     @app.post('/api/demo/{name}')
     def demo(name:Literal['noc','soc','base','security','connector']):
         from .scenarios import seed
@@ -100,6 +200,9 @@ def make_app(path,host):
                     binary=base64.b64decode(part,validate=True)
                     check(len(binary)<=MAX_BYTES,'file_size')
                     parts.append(binary)
+            if viewer.get():
+                data.org=data.org.lower()
+                check(data.org==viewer.get()['team'],'team_scope')
             return {'id':store.ingest(data.name,'import',parts,data.model_dump(exclude={'parts','name','org'}),data.org)}
         except Invalid:raise
         except (ValueError,TypeError,RecursionError,OverflowError,csv.Error):raise Invalid('format') from None
@@ -111,13 +214,16 @@ def make_app(path,host):
         return store.detail(sid,eid,offset)
     @app.post('/api/{sid}/draft')
     def draft(sid:int,d:Draft):
+        request_info.set(('draft',sid,d.eid))
         return store.draft(sid,**d.model_dump())
     @app.post('/api/{sid}/group')
     def group(sid:int,d:Group):
+        request_info.set(('group',sid,d.eid))
         store.group(sid,d.eid,d.split)
         return {'ok':True}
     @app.post('/api/{sid}/save')
     def save(sid:int,d:Decision):
+        request_info.set(('save',sid,d.eid))
         store.save(sid,d.eid,d.op,d.revision,d.model_dump(exclude={'eid','op','revision','draft_version'}),d.draft_version)
         return {'saved':True}
     @app.post('/api/{sid}/next')
@@ -125,6 +231,7 @@ def make_app(path,host):
         return {'id':store.next(sid)}
     @app.post('/api/{sid}/assume')
     def assume(sid:int,d:Responsibility):
+        if viewer.get():d.owner=viewer.get()['name']
         store.assume(sid,**d.model_dump())
         return {'saved':True}
     @app.get('/api/{sid}/brief')
@@ -132,7 +239,7 @@ def make_app(path,host):
         return store.brief(sid)
     @app.post('/api/{sid}/accept')
     def accept(sid:int,d:Acceptance):
-        store.accept(sid,d.owner)
+        store.accept(sid,viewer.get()['name'] if viewer.get() else d.owner)
         return {'saved':True}
     @app.post('/api/{sid}/reset')
     def reset(sid:int,d:Reset):

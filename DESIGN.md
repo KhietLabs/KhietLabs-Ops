@@ -1,11 +1,9 @@
-# Quyết định thiết kế P3
+# Thiết kế phòng trực P4
 
-**Câu hỏi đầu tiên của người nhận ca** là hạn nào đã qua, có gì làm bằng chứng và ai tiếp tục. Vì vậy #106 hiển thị hạn thông báo và hạn kỹ thuật riêng. Hổ phách biểu thị thiếu dữ liệu. Đỏ chỉ sự kiện bất lợi hoặc hạn đã qua. Ảnh trạng thái không cung cấp mức ảnh hưởng nên không gán mức nghiêm trọng từ đồng hồ.
+Câu hỏi chính của ca sau là việc gì có thể bị bỏ sót, bằng chứng nào đã đến và ai tiếp tục. Trục thời gian tách hạn dự kiến khỏi sự kiện đã ghi nhận. Đoạn gạch đỏ có độ dài theo thời gian quá hạn thật tại mốc chốt. Ảnh chụp ban đầu và chứng từ được duyệt sau đó có nhãn riêng.
 
-Đã dựng hai bố cục tương tác từ cùng dữ liệu. A đặt trục giờ và giải thích trước hành động, phù hợp tra soát. B đưa nút lên trước, rút ngắn đường di chuyển tới nút ở màn rộng nhưng ít ngữ cảnh hơn. Giữ A mặc định, B trong … để đánh giá tiếp với người trực. Chưa có phép thử A/B với người dùng.
-
-Mốc giao ca dùng nét gấp của K. Chấm là ghi nhận, hình thoi là hạn, nét đứt là khoảng còn lại, đoạn đỏ chỉ khi biết hạn và mốc đang xem. Biên nhận thiếu neo tại hạn. Mốc đầu và mốc cuối của nhật ký được sắp theo thời gian. Phần của trục ngoài khung có thể xem qua danh sách mốc. Trên #117 lệnh tạo cũ chỉ hiện từ lúc áp dụng. Khi thiếu lịch sử đến, ứng dụng giới hạn tua theo ảnh chụp. Trong mẫu nhà mạng, hạn được giả định đã biết từ lúc mở.
-
-Tham khảo cách phân tách khoảng và dữ liệu trống trong [Grafana State timeline](https://grafana.com/docs/grafana/latest/visualizations/panels-visualizations/visualizations/state-timeline/). Bảng trưởng ca ưu tiên cột quét nhanh và chạm để đi sâu theo [IBM Carbon](https://carbondesignsystem.com/components/data-table/usage/). Dùng thanh chia có phím trái phải cùng bộ chọn thời gian có giá trị giờ đọc được theo [W3C Window Splitter](https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/) và [W3C Slider](https://www.w3.org/WAI/ARIA/apg/patterns/slider/). Chưa kiểm chứng với trình đọc màn hình, thao tác chạm trợ năng hay thiết bị vật lý.
-
-Lỗi thực tế vòng 1 là lớp .bar dùng chung với mẫu màu chú giải và giờ có thể ngắt chữ. Tách tên lớp, cố định hàng điều hướng, đặt nhãn giờ một dòng và kiểm tra lại trên Edge. Sửa cả nét liền kéo qua hạn tương lai, chữ phụ bị rút ngắn, đếm dòng trên mobile, khoảng thừa ở 1696×813 và thông báo lưu che thao tác. Sáng và tối dùng chung bố cục, Inter và Be Vietnam Pro lưu tại máy.
+- Giao diện tối mặc định, xanh ngọc cho lựa chọn và thao tác chính, hổ phách cho thiếu dữ liệu, đỏ cho mốc bất lợi. Mức ảnh hưởng là dữ liệu đầu vào. Mã, chữ và hình thoi vẫn thể hiện ý nghĩa khi không phân biệt màu.
+- Hàng đợi giữ giờ ngay trên dòng. Màn hình rộng có bản ghi bên phải, màn hình nhỏ xem qua nút dữ liệu gốc và danh sách mốc. Cửa sổ hẹp thu gọn nhãn chốt, ưu tiên đủ chỗ cho giờ và hành động.
+- Hàng điều hướng không được dùng chung tên lớp với vạch chú giải. Kiểm tra độ rộng thực của thanh, chiều cao nhãn, cạnh phải hành động, khả năng cuộn và ảnh Edge ở tỷ lệ hiển thị 125%.
+- Trưởng ca có thể lọc và trình chiếu. Người trực đối chiếu tối đa tám mã, nhảy lại hồ sơ và mở chứng từ. Bản trình chiếu không phải bản đã ẩn thông tin. Chỉ chiếu trong nhóm được phép.
+- Dữ liệu thử có chữ tiếng Việt dài, bàn phím, mức thu phóng, hồ sơ vắng mặt và thời điểm tiếp nhận lệnh. Chưa có nghiên cứu khả dụng với người dùng độc lập. Không suy ra năng suất con người từ số đo thời gian dựng khung hình.

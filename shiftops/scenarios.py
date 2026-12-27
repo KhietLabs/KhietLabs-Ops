@@ -34,4 +34,13 @@ def seed(store,name):
     if name=='connector':
         from .feed import exercise
         return exercise(store)[0]
+    if name=='noc':
+        parts,cfg=datasets(name)
+        journal=json.loads(parts[3])
+        meta={'106':('SGN-01','MPLS','high'),'117':('HAN-02','WAN','medium'),'121':('DAD-01','Metro-E','high'),
+              '111':('SGN-02','Transit','medium'),'101':('HAN-01','Voice','high'),'102':('DAD-01','IP-Core','low')}
+        for k,(site,service,impact) in meta.items():
+            journal['facts'].setdefault(k,{}).update(site=site,service_name=service,impact=impact)
+        parts[3]=json.dumps(journal).encode()
+        return store.ingest(name,name,parts,cfg)
     return store.ingest(name,name,*datasets(name))

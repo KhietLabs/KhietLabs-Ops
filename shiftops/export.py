@@ -26,6 +26,8 @@ def report(db,info,en,private=False):
         alias=a['owner'] if private else owners.setdefault(a['owner'],'OP-01')
         lines.append(('decision',t('Nhận trách nhiệm có điều kiện','Conditional responsibility')+'   /   '+alias+'   /   '+stamp(a['due'])+' ICT'))
         if private:lines.append(('p',a['reason']))
+    if info.get('submitted') or info.get('verified'):
+        lines.append(('p',t('Chứng từ duyệt thêm','Reviewed additions')+f"   {info['verified']}   /   "+t('Chờ duyệt','Pending review')+f"   {info['submitted']}"))
     if info.get('previous_at'):
         lines.append(('p',t('Đối chiếu với ca chốt lúc','Compared to cutoff')+'  '+stamp(info['previous_at'])+' ICT'))
     if info['coverage_reasons']:
@@ -47,9 +49,15 @@ def report(db,info,en,private=False):
         r=json.loads(x[0])
         key=r['id'] if private else r['alias']
         title=' · '.join(label(z) for z in r['reasons']+r['needs']+r.get('gaps',[])+r['proof']) or label('clear')
+        from .attest import trail
+        additions=trail(db,info['id'],r['id'])
         f=r['facts']
         if f.get('kind')=='login':title=label('login')+' · '+title
         lines.append(('case',key+'   /   '+title))
+        for v in additions:
+            note=t('Đã duyệt','Approved') if v['allowed'] else t('Từ chối','Rejected') if v['allowed']==0 else t('Chờ duyệt','Pending review')
+            lines.append(('decision',t('Bổ sung','Supplement')+' · '+label(v['kind'])+' / '+note+' / '+stamp(v['occurred'])+' ICT'))
+            if private:lines.append(('muted',v['reference']+' · '+v['author']+' → '+(v['reviewer'] or '—')))
         ref=', '.join(tic['ticket_id'] for tic in r['tickets'][:5]) if private else str(len(r['tickets']))
         lines.append(('muted',t('Sự kiện','Event')+'  '+((t('Phục hồi','Recovered') if r['event']['closed'] else t('Đang mở','Active')) if r['event'] else t('Không có trong tệp','Absent from file'))+'   /   Ticket  '+ref+'   /   '+t('Ghi nhận','Observed')+'  '+stamp(f.get('opened'))))
         if r.get('delta'):
@@ -120,7 +128,7 @@ def pdf(lines,en):
             c.lines([(w/2-15,h-51,w/2-6,h-51),(w/2-6,h-51,w/2,h-45),(w/2,h-45,w/2+6,h-51),(w/2+6,h-51,w/2+15,h-51)])
             c.setLineWidth(1)
             c.line(43,47,w-43,47)
-            c.drawString(43,30,'Local evidence   /   P3' if en else 'Hồ sơ cục bộ   /   P3')
+            c.drawString(43,30,'Local evidence   /   P4' if en else 'Hồ sơ cục bộ   /   P4')
             c.drawRightString(w-43,30,str(c.getPageNumber()))
             return h-76
         y=page()

@@ -1,8 +1,12 @@
-# KhietLabs Ops · Shift Review P3
+# KhietLabs Ops · Shift Review P4
 
-Công cụ cục bộ giúp người trực kiểm tra ngoại lệ khi bàn giao. Đối chiếu sự kiện, ticket, biên nhận bản xuất và nhật ký bổ sung. Bản thử dùng dữ liệu mô phỏng. Chưa có xác thực, phân quyền, mã hóa SQLite hoặc xác minh độc lập nguồn cấp. Chưa được dùng cho ca sản xuất.
+Công cụ cục bộ giúp người trực kiểm tra ngoại lệ khi bàn giao. Đối chiếu sự kiện, ticket, biên nhận bản xuất và nhật ký bổ sung. Có hai vùng dữ liệu tách biệt. Khu mô phỏng mặc định dùng bí danh và SQLite thông thường. Kho nhóm Windows có tài khoản riêng, bốn vai trò, duyệt chứng từ hai người và bảo vệ tệp bằng DPAPI. Nguồn xuất vẫn do con người xác minh. Chưa được dùng cho ca sản xuất.
 
 ![Ca NOC mô phỏng](ui/public/preview.png)
+
+## [Hướng dẫn bản P4](docs/P4.md)
+
+Chọn **Đối chiếu** để ghép tối đa 8 hồ sơ trên cùng trục giờ. **Bản giao ca** cho lọc theo hạn, mức ảnh hưởng, người nhận và chứng cứ. Dùng **Nhóm** để tách ca và thực hành duyệt với hai tài khoản.
 
 ## Mở bản Windows
 
@@ -34,4 +38,4 @@ python -m shiftops.status --store local/shifts.db --sid 3
 
 Lệnh đầu chỉ đánh giá tệp. Ca NOC mẫu trả mã 3, có 11 ID ngoại lệ trên 21 ID. Lệnh thứ hai đọc trạng thái lưu của ca có ID chỉ định, gồm chủ việc và lý do nội bộ. Không chia sẻ đầu ra riêng tư. Wheel chỉ phục vụ CLI, không đóng gói máy chủ, font và giao diện tĩnh. Giữ công cụ đối soát cũ khi bỏ --strict để tương thích, không dùng nó quyết định bàn giao.
 
-Xem [kết quả và giới hạn](docs/P3.md), [pilot](docs/PILOT.md), [quyền công bố](docs/QUYEN.md) và [đánh giá thương mại](docs/THUONG_MAI.md). Tài liệu luyện tập và CV của các vòng cũ chỉ có giá trị lịch sử.
+Xem [phạm vi P4](docs/P4.md), [kết quả lịch sử P3](docs/P3.md), [pilot](docs/PILOT.md), [quyền công bố](docs/QUYEN.md) và [đánh giá thương mại](docs/THUONG_MAI.md). Tài liệu luyện tập và CV của các vòng cũ chỉ có giá trị lịch sử.

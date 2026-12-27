@@ -15,16 +15,23 @@ CREATE TRIGGER IF NOT EXISTS fixed_meta BEFORE UPDATE OF meta,signature,parent O
 CREATE TRIGGER IF NOT EXISTS fixed_cut BEFORE UPDATE ON cut BEGIN SELECT RAISE(ABORT,'immutable'); END;
 CREATE TABLE IF NOT EXISTS responsibility(sid INTEGER PRIMARY KEY,owner TEXT NOT NULL,due TEXT NOT NULL,reason TEXT NOT NULL,stamp TEXT NOT NULL);
 CREATE TRIGGER IF NOT EXISTS fixed_assignment BEFORE UPDATE ON responsibility BEGIN SELECT RAISE(ABORT,'immutable'); END;
-PRAGMA user_version=3;
+CREATE TABLE IF NOT EXISTS submission(id INTEGER PRIMARY KEY,sid INTEGER,eid TEXT,kind TEXT,reference TEXT,occurred TEXT,author TEXT,created TEXT, UNIQUE(sid,reference));
+CREATE INDEX IF NOT EXISTS on_submission ON submission(sid,eid);
+CREATE TABLE IF NOT EXISTS verdict(submission INTEGER PRIMARY KEY,allowed INTEGER,reviewer TEXT,stamp TEXT);
+CREATE TABLE IF NOT EXISTS activity(id INTEGER PRIMARY KEY,actor TEXT,action TEXT,sid INTEGER,eid TEXT,stamp TEXT);
+CREATE TRIGGER IF NOT EXISTS fixed_submission BEFORE UPDATE ON submission BEGIN SELECT RAISE(ABORT,'immutable'); END;
+CREATE TRIGGER IF NOT EXISTS fixed_verdict BEFORE UPDATE ON verdict BEGIN SELECT RAISE(ABORT,'immutable'); END;
+CREATE TRIGGER IF NOT EXISTS fixed_activity BEFORE UPDATE ON activity BEGIN SELECT RAISE(ABORT,'immutable'); END;
+PRAGMA user_version=4;
 """
 def upgrade(path,db,ddl):
     version=db.execute('pragma user_version').fetchone()[0]
-    check(version<=3,'future_database')
-    if version==3:return
+    check(version<=4,'future_database')
+    if version==4:return
     if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='shift'").fetchone():
         from pathlib import Path
         from uuid import uuid4
-        backup=Path(str(path)+'.before-p3-'+uuid4().hex+'.bak')
+        backup=Path(str(path)+'.before-p4-'+uuid4().hex+'.bak')
         target=sqlite3.connect(backup)
         try:db.backup(target)
         finally:target.close()
@@ -121,6 +128,7 @@ def series(db,sid,eid):
 def peers(db,sid,eid,facts):
     if facts.get('kind')!='login' or not facts.get('actor'):return [],False
     split={row[0] for row in db.execute('SELECT eid FROM grouping WHERE sid=? GROUP BY eid HAVING sum(isolated)>0',(sid,))}
+    if eid in split:return [],True
     peers=[]
     for x in db.execute("SELECT eid,body FROM item WHERE sid=? AND eid<>? AND json_extract(body,'$.facts.actor')=?",(sid,eid,facts['actor'])):
         if x[0] not in split and related(facts,json.loads(x[1])['facts']):peers.append(x[0])

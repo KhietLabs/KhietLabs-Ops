@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {Activity,Ticket,BookOpen,ArrowUpRight,ArrowRight,ChevronsRight,Plus,Minus,Undo2,History,TriangleAlert,GitFork,GitMerge,Clock3,CheckCircle2,ShieldQuestion} from 'lucide-react'
+import {Impact} from './Desk'
 import {Any,Detail,clock,keyOf,Row} from './types'
 type Text=(a:string,b:string)=>string
 export type Labels={t:Text;label:(k:string,action?:boolean)=>string}
@@ -58,7 +59,7 @@ function prescription(d:Detail,t:Text,label:Labels['label']){
  if(k==='carry_missing'||k==='prior_missing')return [t('Đối chiếu ca trước','Compare previous shift'),t('Tìm biên nhận đóng hoặc xác minh lại phạm vi xuất.','Verify closure or recheck the export scope.')]
  return [t('Kiểm tra bản ghi','Inspect records'),label(d.needs.length?'verify':k,true)]
 }
-export function Evidence({d,info,t,label,open,group,replay,seek,decide,show,after,jump,back,canBack}:Labels&{d:Detail;info:Any;open:(x:string)=>void;group:()=>void;replay:number|null;seek:(n:number|null)=>void;decide:(c?:string)=>void;show:boolean;after:boolean;jump:()=>void;back:()=>void;canBack:boolean}){
+export function Evidence({d,info,t,label,open,group,visit,readOnly,replay,seek,decide,show,after,jump,back,canBack}:Labels&{readOnly:boolean;visit:(id:string)=>void;d:Detail;info:Any;open:(x:string)=>void;group:()=>void;replay:number|null;seek:(n:number|null)=>void;decide:(c?:string)=>void;show:boolean;after:boolean;jump:()=>void;back:()=>void;canBack:boolean}){
  const [zoom,scale]=useState(1),[inspect,pick]=useState(''),[hover,peek]=useState(''),[windowAt,move]=useState<number|null>(null)
  const f=d.facts,cut=Date.parse(info.cutoff),m=60000,at=replay??cut,past=replay!==null
  const fmt=(x:number)=>clock(new Date(x).toISOString()),lab=['noc','security'].includes(info.family)
@@ -114,17 +115,19 @@ export function Evidence({d,info,t,label,open,group,replay,seek,decide,show,afte
  {canBack&&<button className="tool" id="previousCase" title={t('Việc vừa xem','Go back')} onClick={back}><Undo2/></button>}
  <code id="eid">#{d.id}</code><span>/</span><span>{f.kind==='carrier'?t('Thông báo nhà mạng','Carrier notice'):f.kind==='login'?t('Truy cập','Access'):change?t('Phân công','Assignment'):gone?t('Tồn ca','Carry-over'):t('Đối soát','Review')}</span>
  <button id="raw" className="ticketLink" onClick={()=>open('raw')}><Ticket/>{tk?.ticket_id||t('Bản ghi nguồn','Source records')}<ArrowUpRight/></button>
+ {f.site&&<span className="site">{f.site} · {f.service_name}</span>}<Impact t={t} value={f.impact}/>
  <button id="history" className="link push" onClick={()=>open('history')}><History/>{t('Lịch sử','History')} {d.series.length>1&&'('+d.series.length+')'}</button></>}</div>
  <div className="lead"><div><h1>{title}{delta&&<> <em className={overtime?'red':''}>{delta}</em></>}</h1>
- <p className="intro">{summary}</p></div>
+ <p className="intro">{!past&&d.submissions.some(v=>v.allowed)&&<strong>{t('Lúc chốt','At cutoff')} · </strong>}{summary}</p></div>
  {!past&&<div className="identity"><UserRound/><div><small>{d.decision?t('Đã giao tại máy','Assigned locally'):t('Phụ trách','Assigned to')}</small><strong title={d.decision?.owner||tk?.owner}>{d.decision?.owner||tk?.owner||t('Chưa giao','Unassigned')}</strong></div></div>}</div>
- {!past&&((d.gaps||[]).includes('classification')||d.needs.length>0)&&<div className="alertInfo"><ShieldQuestion/>{[...d.needs,...(d.gaps||[]).filter(x=>x==='classification')].map(x=>label(x)).join(' · ')}</div>}
- {!past&&(d.peers.length>0||d.split)&&<div className="groupNote"><GitMerge/>{d.split?t('Đã tách khỏi nhóm','Split from group'):t('Cùng tổ chức và thực thể · Cùng dịch vụ ≤ 5 phút hoặc cùng phiên ≤ 15 phút · ','Same organisation and entity · Same service ≤ 5 min or shared session ≤ 15 min · ')+d.peers.join(', ')}<button id="group" className="link push" disabled={info.child||info.ack} onClick={group}>{d.split?<Undo2/>:<GitFork/>}{d.split?t('Hoàn tác','Undo'):t('Tách nhóm','Split')}</button></div>}
+ {!past&&((d.gaps||[]).filter(k=>!d.submissions.some(v=>v.allowed&&v.kind===k)).includes('classification')||d.needs.length>0)&&<div className="alertInfo"><ShieldQuestion/>{[...d.needs,...(d.gaps||[]).filter(x=>x==='classification')].map(x=>label(x)).join(' · ')}</div>}
+ {!past&&d.submissions.length>0&&<button className="link supplement" onClick={()=>open('proofs')}><ShieldCheck/>{d.submissions.find(v=>v.allowed)?t('Sau đối soát','After review')+' · '+d.submissions.filter(v=>v.allowed).map(v=>label(v.kind)+' '+clock(v.occurred)).join(', ')+' · '+t('Đã duyệt','Verified'):t('Xem trạng thái chứng từ','Check supplements')}</button>}
+ {!past&&(d.peers.length>0||d.split)&&<div className="groupNote"><GitMerge/>{d.split?t('Đã tách khỏi nhóm','Split from group'):<div className="cluster">{t('Cùng thực thể','Same entity')}{d.connections.map(v=><button className="link" key={v.id} onClick={()=>visit(v.id)}>{v.id} · {v.method==='entity'?t('cùng dịch vụ','same service'):v.method} · {v.seconds}s<ArrowUpRight/></button>)}</div>}<button id="group" className="link push" disabled={readOnly||info.child||info.ack} onClick={group}>{d.split?<Undo2/>:<GitFork/>}{d.split?t('Hoàn tác','Undo'):t('Tách nhóm','Split')}</button></div>}
  <div className="timelineHead line"><h2>{t('Dòng thời gian','Timeline')}</h2><span className="zone">ICT</span>
  <div className="line push scale">{!past&&<button id="replay" onClick={()=>go(past?null:cut-10*m)}><TimerReset/>{past?t('Về giờ chốt','Cutoff'):t('Xem lại','Replay')}</button>}<div className="zoom"><button id="minus" title={t('Thu nhỏ','Zoom out')} disabled={zoom<=.0625} onClick={()=>scale(zoom/2)}><Minus/></button><button id="resetView" title={t('Đặt lại','Reset')} onClick={()=>{go(null);scale(1)}}>{60/zoom}{t(' ph',' min')}</button><button id="plus" title={t('Phóng to','Zoom in')} disabled={zoom>=2} onClick={()=>scale(zoom*2)}><Plus/></button></div></div></div>
  <div className="graph">
  <div className="axes"><div className="axisLabel">{t('NGUỒN','SOURCE')}</div>{lanes.map((I,j)=><div className="laneName" key={j}><I/><div>{lane[j]}<small>{trackText[j]}</small></div></div>)}</div>
- <div className="plot">
+ <div className="plot" onPointerMove={ev=>{const rc=ev.currentTarget.getBoundingClientRect(),x=100*(ev.clientX-rc.left)/rc.width;ev.currentTarget.style.setProperty('--cursor',x+'%');const el=ev.currentTarget.querySelector('.crosshair span');if(el)el.textContent=fmt(start+x*span/100)}}><div className="crosshair"><span/></div>
  {pos(cut)<100&&<div className="future" style={{left:pct(Math.max(0,pos(cut)))}}/>}
  {Array.from({length:13},(_,i)=>{const x=100*i/12;return <span key={i} style={{left:pct(x)}} className={'rule '+(i%2?'minor':'major')}>{i%2===0&&Math.abs(now-x)>10&&<time>{fmt(start+i*span/12)}</time>}</span>})}
  {[0,1,2].map(j=>{
@@ -156,7 +159,8 @@ export function Evidence({d,info,t,label,open,group,replay,seek,decide,show,afte
  {selected&&<div className="explain">{info.policy} · {selected.key==='notice_due'?t('Đối chiếu hạn với biên nhận đã đến.','Compare due time with the receipt.'):legend(selected)} {past?t('Kiểm tra thời điểm ghi nhận.','Check arrival time.'):route[1]}</div>}
  {!past&&<div className="nextStep"><div><h2>{t('Cần làm tiếp','Next action')}</h2><p>{route[1]}</p></div>
  <div className="line buttons"><button className="primary" id="investigate" onClick={reveal}><FileSearch/>{route[0]}</button>
- {!show&&<button className="outline" id="decide" onClick={()=>decide()}>{info.child||info.ack?t('Xem quyết định','Decision'):d.draft?t('Tiếp tục nháp','Resume draft'):d.decision?t('Sửa quyết định','Edit decision'):t('Ghi quyết định','Decide')}<ChevronRight/></button>}
+ {!readOnly&&!show&&<button className="outline" id="decide" onClick={()=>decide()}>{info.child||info.ack?t('Xem quyết định','Decision'):d.draft?t('Tiếp tục nháp','Resume draft'):d.decision?t('Sửa quyết định','Edit decision'):t('Ghi quyết định','Decide')}<ChevronRight/></button>}
+ {!readOnly&&(d.gaps||[]).some(k=>!d.submissions.some(v=>v.kind===k&&v.allowed!==0))&&!info.ack&&!info.child&&<button className="link" id="attach" onClick={()=>open('proofs')}><ShieldCheck/>{t('Bổ sung','Attach')}</button>}
  {after&&<button className="link" id="nextCase" onClick={jump}>{t('Việc tiếp theo','Next case')}<ArrowRight/></button>}</div></div>}
  {past&&<div className="nextStep"><p>{lab?t('Đang xem dữ liệu mô phỏng đã đến tại mốc chọn.','Simulation shows only records received by this time.'):summary}</p></div>}
  </div>

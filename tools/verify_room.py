@@ -1,4 +1,4 @@
-"""P3 desktop, touch-size, evidence and conditional receipt checks on a temporary server."""
+"""P4 desktop, touch-size, evidence and conditional receipt checks on a temporary server."""
 from look import *
 from playwright.sync_api import expect
 
@@ -63,7 +63,7 @@ def run():
     click('#brief-121')
     expect(a.locator('#eid')).to_have_text('#121')
     mark('ratio, boundaries, late arrival, keyboard, brief → same record')
-    click('#theme');click('#language');view('english-dark')
+    click('#theme');click('#language');view('english-light')
     click('#language');click('#theme')
     a.focus('.splitter');key('ArrowRight')
     assert a.locator('aside').bounding_box()['width']>310

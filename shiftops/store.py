@@ -7,6 +7,7 @@ from .core import review
 from .sequence import upgrade,stream_key,link,getdraft,series,peers
 from .policy import VERSION
 from .gate import status
+from . import attest
 
 DDL="""
 CREATE TABLE IF NOT EXISTS shift(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, family TEXT, signature TEXT UNIQUE, meta TEXT, parent INTEGER UNIQUE, ack TEXT, created TEXT);
@@ -60,7 +61,7 @@ class Store:
         def records():
             for i,row in enumerate(rows):
                 row['alias']=f'R{i+1:05}'
-                terms=[row['id'],row['alias'],*row['reasons'],*row['needs'],*row['proof']]
+                terms=[*(row['facts'].get(k,'') for k in ('site','service_name','service','impact')),row['id'],row['alias'],*row['reasons'],*row['needs'],*row['proof']]
                 for ticket in row['tickets']:terms.extend([ticket['owner'],ticket['ticket_id']])
                 yield (sid,row['id'],i,row['status'],' '.join(terms).lower(),encode_item(row))
         with self.session(True) as db:
@@ -90,6 +91,7 @@ class Store:
         r.setdefault('arrived',shift['created'])
         ack=json.loads(shift['ack']) if shift['ack'] else None
         assignment=db.execute('SELECT owner,due,reason,stamp FROM responsibility WHERE sid=?',(sid,)).fetchone()
+        attest.effective(db,sid,r)
         r.update(status(r,pending,bool(shift['parent']),ack,dict(assignment) if assignment else None))
         return dict(r,id=sid,name=shift['name'],family=shift['family'],parent=shift['parent'],child=child[0] if child else None,
             ack=ack,pending=pending,counts=counts)
@@ -100,7 +102,7 @@ class Store:
             args=[sid]
             if state=='pending':sql+=" AND state!='clear' AND payload IS NULL"
             elif state=='open':sql+=" AND state!='clear'"
-            elif state=='gaps':sql+=" AND (json_array_length(i.body,'$.needs')>0 OR json_array_length(i.body,'$.gaps')>0)"
+            elif state=='gaps':sql+=" AND (json_array_length(i.body,'$.needs')>0 OR EXISTS(SELECT 1 FROM json_each(i.body,'$.gaps') j WHERE NOT EXISTS(SELECT 1 FROM submission s JOIN verdict v ON v.submission=s.id WHERE s.sid=i.sid AND s.eid=i.eid AND s.kind=j.value AND v.allowed=1)))"
             elif state=='verify':sql+=" AND json_array_length(i.body,'$.needs')>0"
             elif state:sql+=' AND i.state=?';args.append(state)
             if q:
@@ -108,8 +110,10 @@ class Store:
                 args.extend([q.lower(),q.lower()])
             count=db.execute('SELECT count(*)'+sql,args).fetchone()[0]
             items=[]
+            accepted={(r[0],r[1]) for r in attest.approvals(db,sid)}
             for x in db.execute('SELECT body,payload,revision'+sql+' ORDER BY i.pos LIMIT 40 OFFSET ?',args+[offset]):
                 row=json.loads(x['body'])
+                row['gaps']=[k for k in row.get('gaps',[]) if (row['id'],k) not in accepted]
                 tickets=row.pop('tickets')
                 t=next((v for v in tickets if v['state']=='open'),tickets[0] if tickets else {})
                 row.update(ticket=t.get('ticket_id'),owner=t.get('owner'),due=t.get('next_check_utc'),saved=bool(x['revision']),ticket_count=len(tickets))
@@ -118,7 +122,7 @@ class Store:
                 facts=row['facts']
                 if 'assignment_rollback' in row['reasons']:
                     row['transfer']=[facts['accepted'],facts['accepted_at'],max((a['applied'] for a in facts['assignments']),key=instant)]
-                row['facts']={k:facts[k] for k in ['notice_due','opened','kind','prior','service'] if k in facts}
+                row['facts']={k:facts[k] for k in ['notice_due','opened','kind','prior','service','site','impact','service_name','ack'] if k in facts}
                 row.pop('event')
                 row.pop('issues')
                 items.append(row)
@@ -128,6 +132,7 @@ class Store:
         with self.session() as db:
             info=self.info(db,sid)
             entries=[]
+            verified={(v[0],v[1]) for v in attest.approvals(db,sid)}
             for body,payload,pos in db.execute("""SELECT body,payload,pos FROM item LEFT JOIN decision USING(sid,eid)
                       WHERE sid=? AND (state!='clear' OR payload IS NOT NULL OR json_array_length(body,'$.gaps')>0
                       OR json_extract(body,'$.delta.state') IN ('absent','continued','changed'))
@@ -137,11 +142,11 @@ class Store:
                 active=[t for t in r['tickets'] if t['state']=='open']
                 dates=[t['next_check_utc'] for t in active if t['next_check_utc']]
                 f=r['facts']
-                if f.get('notice_due') and not f.get('ack'):dates.append(f['notice_due'])
+                if f.get('notice_due') and not f.get('ack') and (r['id'],'delivery') not in verified:dates.append(f['notice_due'])
                 if d:dates.append(d['due'])
                 owners=dict.fromkeys(t['owner'] for t in active if t['owner'])
                 entries.append(dict(id=r['id'],offset=pos//40*40,reasons=r['reasons'],needs=r['needs'],
-                    gaps=r.get('gaps',[]),carried=bool(r.get('delta') or f.get('prior')),
+                    impact=f.get('impact'),service=f.get('service_name') or f.get('service'),gaps=[k for k in r.get('gaps',[]) if (r['id'],k) not in verified],carried=bool(r.get('delta') or f.get('prior')),
                     owner=d.get('owner') or ', '.join(owners),choice=d.get('choice'),next=d.get('due'),
                     due=min(dates,key=instant) if dates else None))
             entries.sort(key=lambda x:(not x['due'],instant(x['due']) if x['due'] else None))
@@ -160,7 +165,13 @@ class Store:
             log=[dict(when=d[0],**json.loads(d[1])) for d in db.execute('SELECT stamp,payload FROM history WHERE sid=? AND eid=? ORDER BY id DESC LIMIT 50',(sid,eid))]
             links,split=peers(db,sid,eid,r['facts'])
             trail=[dict(g) for g in db.execute('SELECT isolated,stamp FROM grouping WHERE sid=? AND eid=? ORDER BY rowid DESC LIMIT 50',(sid,eid))]
-            return dict(r,group_history=trail,page_offset=(x[3]//40)*40,draft=getdraft(db,sid,eid,x[2] or 0),series=series(db,sid,eid),peers=links,split=split,ticket_count=count,decision=json.loads(x[1]) if x[1] else None,revision=x[2] or 0,history=log)
+            from .policy import relationship,distance
+            connections=[]
+            if not split:
+                for peer in links[:30]:
+                    facts=json.loads(db.execute('SELECT body FROM item WHERE sid=? AND eid=?',(sid,peer)).fetchone()[0])['facts']
+                    connections.append(dict(id=peer,service=facts['service'],at=facts['opened'],method=relationship(r['facts'],facts),seconds=distance(r['facts'],facts)))
+            return dict(r,connections=connections,submissions=attest.trail(db,sid,eid),group_history=trail,page_offset=(x[3]//40)*40,draft=getdraft(db,sid,eid,x[2] or 0),series=series(db,sid,eid),peers=links,split=split,ticket_count=count,decision=json.loads(x[1]) if x[1] else None,revision=x[2] or 0,history=log)
     def draft(self,sid,eid,revision,version,values):
         with self.session(True) as db:
             info=self.info(db,sid)
@@ -209,6 +220,7 @@ class Store:
         with self.session(True) as db:
             info=self.info(db,sid)
             if info['child']:return info['child']
+            check(not info['submitted'],'pending_review')
             check(not info['parent'],'already_received')
             meta=db.execute('SELECT meta FROM shift WHERE id=?',(sid,)).fetchone()[0]
             child=db.execute("INSERT INTO shift(name,family,signature,meta,parent,created) VALUES(?,?,?,?,?,?)",
@@ -217,6 +229,9 @@ class Store:
             db.execute('INSERT INTO decision SELECT ?,eid,revision,payload,stamp FROM decision WHERE sid=?',(child,sid))
             db.execute("INSERT INTO history(sid,eid,stamp,payload) SELECT ?,eid,stamp,payload FROM history WHERE sid=?",(child,sid))
             db.execute('INSERT INTO grouping SELECT ?,eid,isolated,stamp FROM grouping WHERE sid=?',(child,sid))
+            for v in reversed(attest.trail(db,sid)):
+                new=db.execute('INSERT INTO submission(sid,eid,kind,reference,occurred,author,created) VALUES(?,?,?,?,?,?,?)',(child,*(v[k] for k in ['eid','kind','reference','occurred','author','created']))).lastrowid
+                db.execute('INSERT INTO verdict VALUES(?,?,?,?)',(new,v['allowed'],v['reviewer'],v['stamp']))
             return child
     def assume(self,sid,owner,due,reason):
         identifier(owner)
@@ -236,7 +251,8 @@ class Store:
         with self.session(True) as db:
             info=self.info(db,sid)
             check(info['family'] in ('noc','soc','base','security','connector'),'import_protected')
-            for table in ['responsibility','draft','grouping','cut','decision','history','item']:
+            db.execute('DELETE FROM verdict WHERE submission IN (SELECT id FROM submission WHERE sid IN (SELECT id FROM shift WHERE family=?))',(info['family'],))
+            for table in ['submission','responsibility','draft','grouping','cut','decision','history','item']:
                 db.execute('DELETE FROM '+table+' WHERE sid IN (SELECT id FROM shift WHERE family=?)',(info['family'],))
             db.execute('DELETE FROM shift WHERE family=?',(info['family'],))
             return info['family']

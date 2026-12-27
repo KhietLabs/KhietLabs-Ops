@@ -6,7 +6,7 @@
 2. Lần đầu hiện ca NOC mô phỏng. Chọn tên ca phía trên để xem ca SOC, NOC hai nguồn hoặc ca đã lưu. Giao diện dùng giờ ICT (UTC+7). Ngày trong ô chọn hạn theo thiết lập trình duyệt. Nhập giờ 24 tiếng HH:mm.
 3. Kết thúc bằng Ctrl+C ở đúng cửa sổ Shift Review, xác nhận dừng nếu Windows hỏi. Mở lại từ cùng thư mục. Cổng có thể đổi nên trình duyệt có thể quên ngôn ngữ và giao diện. Dữ liệu ca ở `local/shifts.db`. Nếu ca gần nhất không phải ca cần xem, dùng mục **Ca đã lưu trên máy**.
 
-Dùng một phiên cho một thư mục. Cơ sở dữ liệu chứa mã thật, ghi chú, lịch sử và dữ kiện đã chọn, chưa mã hóa. Chỉ dùng dữ liệu giả lập hoặc dữ liệu rút gọn đã được phép trên máy tin cậy. Không nhập nhật ký thô, mật khẩu hoặc token. Không chia sẻ cả thư mục đã chạy. Sao lưu thư mục local sau khi đã dừng ứng dụng.
+Dùng một máy chủ cho một thư mục. Xem [P4](P4.md) để thao tác với kho nhóm. Cơ sở dữ liệu mô phỏng mặc định chứa mã thật, ghi chú, lịch sử và dữ kiện đã chọn, chưa mã hóa. Chỉ dùng dữ liệu giả lập hoặc dữ liệu rút gọn đã được phép trên máy tin cậy. Không nhập nhật ký thô, mật khẩu hoặc token. Không chia sẻ cả thư mục đã chạy. Sao lưu thư mục local sau khi đã dừng ứng dụng.
 
 ## Quy trình ca
 
@@ -16,7 +16,7 @@ Dùng một phiên cho một thư mục. Cơ sở dữ liệu chứa mã thật,
 - Ghi hướng xử lý, mã người nhận, hạn tiếp sau mốc chốt và ghi chú cụ thể. Mã dùng ký tự ASCII, bắt đầu bằng chữ hoặc số, thêm được `_ . : -`, tối đa 96 ký tự. Tự lưu nháp theo ca, ID và phiên bản. Kiểm tra dòng báo đã lưu. Ghim ngăn để chuyển nhanh giữa các việc. Nếu báo xung đột, sao chép ghi chú chưa lưu rồi tải lại. Nháp không đi vào biên bản hay ca nhận. Ghi chú tối đa 1.000 ký tự. **Chưa lưu** lọc việc thiếu quyết định. Ghi quyết định giữ nguyên kết quả máy.
 - **… → Xuất biên bản** tạo Markdown hoặc PDF A4 tiếng Việt hay tiếng Anh. Bản mặc định thay mã, ẩn ghi chú nhưng vẫn có thời điểm và một phần mã băm. Kiểm tra trước khi chia sẻ. Bản nội bộ có mã, tên người phụ trách và ghi chú. Mỗi hồ sơ in chi tiết tối đa 5 ticket. Xem đủ trong ứng dụng. Không xuất CSV.
 - **Bàn giao ca → Mở ca nhận** khóa ca giao và chuyển hồ sơ, quyết định cùng lịch sử tại cùng mốc. Ca nhận hoàn tất phần chưa ghi, nhập mã trưởng ca và xác nhận tại máy. Không thể xác nhận khi thiếu nguồn, còn dữ kiện cần xác minh hoặc thiếu quyết định. Khi có việc tồn được phép nhận có điều kiện, mở mục này ở ca nhận, nhập chủ việc, hạn sau giờ chốt và lý do. Biên bản vẫn là nháp. Lọc **Thiếu hồ sơ** hoặc xem **Bản giao ca** để tra từng việc. Bổ sung bằng chứng bằng một lần nhập mới và rà soát lại. Mỗi ảnh chụp hỗ trợ một bản nhận cùng mốc. Chuỗi lần nhập liên kết theo tổ chức, kịch bản, phạm vi, bộ lọc, định dạng, hai mã nguồn và chế độ mô phỏng. Thiếu thông tin thì không ghép tự động. Nhập theo thứ tự tăng dần, hai tệp cùng mốc không được tính là hai ca. Lịch sử duyệt tối đa 30 mốc.
-- Không xác thực danh tính, không sửa ticket và không tự cập nhật khi nguồn thay đổi. Nhật ký hiển thị tối đa 50 quyết định gần nhất cho một mã. Thời điểm lưu là giờ thực, tách khỏi mốc mô phỏng. Đặt lại chỉ có ở ca mẫu và tác động cả hai phía của đúng mẫu. Ca nhập được bảo vệ khỏi thao tác này.
+- Mô phỏng chỉ dùng bí danh. Kho nhóm dùng tài khoản ứng dụng tại máy. Phần mềm không sửa ticket và không tự cập nhật khi nguồn thay đổi. Nhật ký hiển thị tối đa 50 quyết định gần nhất cho một mã. Thời điểm lưu là giờ thực, tách khỏi mốc mô phỏng. Đặt lại chỉ có ở ca mẫu và tác động cả hai phía của đúng mẫu. Ca nhập được bảo vệ khỏi thao tác này.
 
 ## Tự nhập ca mẫu có biên nhận
 
@@ -45,7 +45,7 @@ Nhật ký v1 có version, scope và facts theo ID. Xem `journal.json`. Chính s
 
 - Chọn **SOC · Ba ca đăng nhập**, xem lịch sử AUTH-63. Ca giữa thiếu ticket. Hai cảnh báo có cùng bí danh, dịch vụ và cách nhau tối đa 300 giây được liên kết theo cặp. Tách hoặc hoàn tác không sửa dữ liệu gốc. Mỗi việc vẫn phải được đánh giá riêng. Không coi một nhóm là xác nhận tấn công.
 - Chọn **Zabbix × Jira · Máy chủ mô phỏng**, xem số lượt đọc và phục hồi trong cửa sổ chất lượng dữ liệu. Không nhập tài khoản ngoài máy.
-- Chỉ thử nâng cấp trên bản sao. Dừng ứng dụng, sao lưu thư mục local vào nơi bảo mật và giữ bản cũ tách biệt. P3 lưu trước một tệp .before-p3-…bak khi mở bản sao P1 hoặc P2 rồi nâng lên lược đồ 3. Hồ sơ cũ giữ chính sách cũ, phải nhập lại để xác nhận mới. Khôi phục bản sao lưu với tên local/shifts.db trong thư mục thử nghiệm trống chạy đúng bản cũ. Giữ riêng DB đã nâng cấp.
+- Chỉ thử nâng cấp trên bản sao. Dừng ứng dụng, sao lưu thư mục local vào nơi bảo mật và giữ bản cũ tách biệt. P4 lưu trước một tệp .before-p4-…bak khi mở bản sao P1, P2 hoặc P3 rồi nâng lên lược đồ SQLite 4. Hồ sơ cũ giữ chính sách cũ, phải nhập lại để xác nhận mới. Khôi phục bản sao lưu với tên local/shifts.db trong thư mục thử nghiệm trống chạy đúng bản cũ. Giữ riêng DB đã nâng cấp.
 
 ## CLI và xử lý lỗi
 
