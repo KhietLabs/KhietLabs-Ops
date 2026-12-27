@@ -67,7 +67,7 @@ class Hub:
         self.recent={}
         self.history=[]
         self.denied=0
-        self.replica=self.mirror=None
+        self.replica=self.mirror=self.recovery=None
         for name,pin in peers.items():
             check(re.fullmatch('[a-f0-9]{64}',pin),'cert_pin')
             self.states[site(name)]=dict(site=name,pin=pin,mode='mfa',version=1)
@@ -140,6 +140,13 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self,*a):pass
     def do_POST(self):
         try:
+            if self.path=='/v1/recovery':
+                target=self.server.hub.recovery
+                check(target,'recovery')
+                self.connection.settimeout(10)
+                pin=hashlib.sha256(self.connection.getpeercert(True)).hexdigest()
+                self.respond(target.receive(pin,self.headers,self.rfile))
+                return
             mirror=self.path=='/v1/mirror' and self.server.hub.replica
             check((mirror or self.path=='/v1/pulse') and self.headers.get('Content-Type')=='application/json','path')
             size=self.headers.get_all('Content-Length',[])
@@ -148,15 +155,17 @@ class Handler(BaseHTTPRequestHandler):
             check(len(payload)==int(size[0]),'size')
             pin=hashlib.sha256(self.connection.getpeercert(True)).hexdigest()
             packet=(mirror.accept if mirror else self.server.hub.pulse)(pin,parse_json(payload.decode('utf8')))
-            text=dump(packet).encode()
-            self.send_response(200)
-            self.send_header('Content-Type','application/json')
-            self.send_header('Content-Length',str(len(text)))
-            self.end_headers()
-            self.wfile.write(text)
+            self.respond(packet)
         except (ValueError,TypeError,KeyError,OverflowError,RecursionError):
             with self.server.hub.lock:self.server.hub.denied+=1
             self.send_error(403)
+    def respond(self,packet):
+        text=dump(packet).encode()
+        self.send_response(200)
+        self.send_header('Content-Type','application/json')
+        self.send_header('Content-Length',str(len(text)))
+        self.end_headers()
+        self.wfile.write(text)
     def handle(self):
         try:super().handle()
         except (OSError,ssl.SSLError):pass
@@ -166,7 +175,7 @@ class Listener(ThreadingHTTPServer):
     def __init__(self,hub,addr,context):
         self.hub,self.context=hub,context
         ip=ipaddress.ip_address(addr[0])
-        check(ip.version==4 and not ip.is_unspecified and not ip.is_multicast and (ip.is_loopback or ip.is_private),'bind')
+        check(ip.version==4 and not ip.is_unspecified and not ip.is_multicast and (ip.is_loopback or ip.is_private or ip in ipaddress.ip_network('100.64.0.0/10')),'bind')
         self.limit=threading.BoundedSemaphore(16)
         super().__init__(addr,Handler)
         self.worker=threading.Thread(target=self.serve_forever,daemon=True)
@@ -261,6 +270,7 @@ class Network:
         self.listener=None
         self.children=[]
         self.certificate=None
+        self.recovery=None
     def permitted(self,user):
         return bool(self.lab or user and user['team']==self.team and user['role'] in ('admin','lead') and user.get('mfa'))
     def preview(self,user):
@@ -270,7 +280,7 @@ class Network:
     def policy(self,user,name,version,mode):
         check(self.permitted(user) and isinstance(self.node,Hub) and (self.lab or user['role']=='admin'),'role')
         return self.node.control(name,version,mode,'lab' if self.lab else user['name'])
-    def configure(self,path,teams):
+    def configure(self,path,teams,passwords=None):
         cfg=parse_json(path.read_text(encoding='utf-8-sig'))
         self.team=cfg['team']
         vault=teams.vault(self.team)
@@ -283,11 +293,12 @@ class Network:
         ca,cert,key=[path.parent/cfg[k] for k in ('ca','cert','key')]
         if getattr(teams,'office',None):
             from .preflight import inspect
-            self.certificate=inspect(path,cfg)
-        ctx=tls(hub,ca,cert,key,os.environ.pop('KL_TLS_PASSWORD',None))
+            self.certificate=inspect(path,cfg,passwords)
+        ctx=tls(hub,ca,cert,key,passwords[0] if passwords else os.environ.pop('KL_TLS_PASSWORD',None))
         if hub:
             check(not vault.managed(),'managed_site')
             self.node=Hub(vault,cfg['peers'],interval)
+            self.node.recovery=self.recovery
             if cfg['role']=='standby':
                 check('mirror' not in cfg,'fixed_role')
                 wan.Replica(self.node,cfg['mirror_pin'])
@@ -295,7 +306,7 @@ class Network:
                 wan.bind(self.node,'primary')
                 if 'mirror' in cfg:
                     link=cfg['mirror']
-                    client=tls(False,ca,path.parent/link['cert'],path.parent/link['key'],os.environ.pop('KL_MIRROR_PASSWORD',None))
+                    client=tls(False,ca,path.parent/link['cert'],path.parent/link['key'],passwords[1] if passwords else os.environ.pop('KL_MIRROR_PASSWORD',None))
                     wan.Mirror(self.node,wan.endpoint(link),client)
             self.listener=Listener(self.node,(addr,port),ctx)
             if self.node.mirror:self.node.mirror.thread.start()
@@ -312,6 +323,7 @@ class Network:
             return self.node.snapshot()['mode']
         return 'readonly' if vault.managed() else 'local'
     def stop(self):
+        if self.recovery:self.recovery.stop()
         if self.listener:self.listener.stop()
         if isinstance(self.node,Hub) and self.node.mirror:self.node.mirror.stop()
         if isinstance(self.node,Agent):self.node.stop()

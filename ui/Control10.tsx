@@ -3,6 +3,7 @@ import {Activity,ArrowRight,ArrowUpRight,Building2,CheckCircle2,Clock3,CreditCar
 import {Any,api,clock} from './types'
 import {Dialog} from './Forms'
 import './control10.css'
+import './deploy11.css'
 
 type T=(vi:string,en:string)=>string
 const seconds=(s:number)=>s<60?s+' s':Math.floor(s/60)+' min'
@@ -40,7 +41,7 @@ export function Wan({d,t}:{d:Any,t:T}){
 type AdminProps={t:T,d:Any,refresh:()=>Promise<void>,go:(s:string)=>void,team:()=>void}
 export function Control({t,d,refresh,go,team}:AdminProps){
  const [info,set]=useState<Any>(),[busy,wait]=useState(false),[notice,say]=useState(''),[error,fail]=useState('')
- const [target,choose]=useState<Any>()
+ const [target,choose]=useState<Any>(),[review,inspect]=useState<Any>()
  const file=useRef<HTMLInputElement>(null)
  const current=useRef(0)
  const reload=async()=>{
@@ -60,8 +61,23 @@ export function Control({t,d,refresh,go,team}:AdminProps){
  }
  const load=async(f:File)=>{
   if(!f.size||f.size>8192)throw Error('size')
-  const result=await api('team/billing',{document:await f.text()})
-  return result.kind==='receipt'?t('Đã xác minh biên nhận và cập nhật quyền sử dụng.','Receipt verified. Entitlement updated.'):t('Đã xác minh báo giá. Kiểm tra số tiền trước khi mở payOS.','Offer verified. Review amount before opening payOS.')
+  const document=await f.text()
+  inspect({...await api('team/preview',{document}),document})
+  return ''
+ }
+ const accept=async()=>{
+  if(!review)throw Error('bill_missing')
+  const document=review.document
+  inspect(undefined)
+  const result=await api('team/billing',{document})
+  return result.kind==='cancelled'?t('Đã đóng đơn. Quyền sử dụng được giữ nguyên.','Order closed. Entitlement unchanged.'):result.kind==='receipt'?t('Đã xác minh biên nhận và cập nhật quyền sử dụng.','Receipt verified. Entitlement updated.'):t('Đã xác minh báo giá. Kiểm tra số tiền trước khi mở payOS.','Offer verified. Review amount before opening payOS.')
+ }
+ const saveReceipt=async(code:number)=>{
+  const receipt=await api('team/receipt?code='+code)
+  const url=URL.createObjectURL(new Blob([JSON.stringify(receipt,null,2)],{type:'application/json'}))
+  const a=document.createElement('a');a.href=url;a.download='KhietLabs-'+code+'.json';a.click()
+  setTimeout(()=>URL.revokeObjectURL(url),15000)
+  return t('Đã xuất biên nhận có chữ ký.','Signed receipt exported.')
  }
  const g=d.license
  const sessions:Any[]=info?.sessions||[]
@@ -91,20 +107,27 @@ export function Control({t,d,refresh,go,team}:AdminProps){
  <p className="note10"><LockKeyhole/>{t('Tự khóa sau 30 phút không thao tác. Mỗi phiên kéo dài tối đa 8 giờ.','Sessions expire after 30 minutes idle or 8 hours in total.')}</p>
  <h2><Activity/>{t('Kết nối trung tâm','Hub connectivity')}</h2>
  {n.ha||n.wan?<Wan d={n} t={t}/>:<p className="note10">{n.kind==='hub'?t('Trung tâm chính đang hoạt động độc lập.','Primary running without standby.'):t('Kho đang hoạt động tại máy. Để quản lý nhiều trạm, cấu hình mạng riêng và chứng thư của đơn vị.','Local vault. Configure private routes and organizational certificates to manage stations.')}</p>}
- <button className="link" onClick={()=>go('fleet')}>{t('Mở điều phối trạm','Station control')}<ArrowRight/></button></section>
+ <div className="jump11"><button id="network11" className="outline" onClick={()=>go('network')}><Globe2/>{t('Kết nối và dự phòng','Connectivity and recovery')}</button>
+ <button className="link" onClick={()=>go('fleet')}>{t('Điều phối trạm','Station control')}<ArrowRight/></button></div></section>
  <section className="state9 billing10"><h2><CreditCard/>{t('Gói và thanh toán','Plan and billing')}</h2>
  <div className="plan10"><strong>{g.edition==='business'?'Business':t('Nội bộ','Internal')}</strong><span>{duration(g.expires)}</span></div>
  <div className="pair9"><span>{t('Tài khoản còn trống','Available seats')}</span><b>{g.seats-d.users} / {g.seats}</b></div><progress value={d.users} max={g.seats}/>
  {active&&<article className="offer10"><small>payOS · #{active.order}</small><strong>{money(active.amount)}</strong><p>{active.seats} {t('tài khoản','seats')} · {duration(active.expires)}</p>
  <small>{t('Hạn thanh toán','Pay by')} {date(active.until)}</small>
  <a className="primary" target="_blank" rel="noopener noreferrer" href={active.url}>{t('Mở payOS','Open payOS')}<ArrowUpRight/></a></article>}
- <p className="note10">{active?t('Sau khi chuyển tiền, nhập biên nhận đã ký do nhà cung cấp gửi để cập nhật gói.','After payment, import the signed receipt from your provider.'):t('Nhập báo giá hoặc biên nhận đã ký. Quyền sử dụng chỉ thay đổi khi xác minh biên nhận.','Import a signed offer or receipt. Only verified receipts update your plan.')}</p>
+ <p className="note10">{active?t('Sau khi chuyển tiền, nhập biên nhận đã ký do nhà cung cấp gửi để cập nhật gói.','After payment, import the signed receipt from your provider.'):t('Nhập báo giá để xem số tiền và liên kết chuyển khoản. Chỉ biên nhận đã xác minh mới cập nhật gói.','Import a signed offer or receipt. Only verified receipts update your plan.')}</p>
  <input type="file" hidden ref={file} accept=".json,application/json" onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)run(()=>load(f))}}/>
  <button id="bill10" className="outline" disabled={busy||readonly} onClick={()=>file.current?.click()}><FileUp/>{t('Nhập chứng từ','Import document')}</button>
  <h2>{t('Đơn gần đây','Recent orders')}</h2>
  {!orders.length&&<small>{t('Chưa có đơn nào.','No orders yet.')}</small>}
- {orders.map(row=><div className="pair9" key={row.order}><span>#{row.order} · {row.status==='paid'?t('Đã trả','Paid'):row===active?t('Chờ trả','Pending'):t('Hết hạn','Expired')}</span><b>{money(row.amount)}</b></div>)}
+ {orders.map(row=><div className="pair9 billrow11" key={row.order}><span>#{row.order} · {row.status==='paid'?t('Đã trả','Paid'):row.status==='cancelled'?t('Đã đóng','Closed'):row===active?t('Chờ trả','Pending'):t('Hết hạn','Expired')}</span><b>{money(row.amount)}</b>
+ {row.status==='paid'&&<button id={'receipt-'+row.order} disabled={busy} className="link" onClick={()=>run(()=>saveReceipt(row.order))}>{t('Tải biên nhận','Save receipt')}<ArrowUpRight/></button>}</div>)}
  </section></div>}
+ {review&&<Dialog title={review.kind==='receipt'?t('Xác nhận biên nhận','Confirm receipt'):review.kind==='cancelled'?t('Xác nhận đóng đơn','Confirm closure'):t('Kiểm tra báo giá','Review offer')} close={()=>inspect(undefined)}>
+ <div className="billview11"><div className="ok10"><CheckCircle2/>{t('Chữ ký hợp lệ','Verified signature')}</div>
+ {[[t('Đơn vị','Organization'),review.customer],[t('Đơn hàng','Order'),'#'+review.order],[t('Số tiền','Amount'),money(review.amount)],[t('Tài khoản','Seats'),review.seats],[t('Hiệu lực đến','Valid through'),duration(review.expires)]].map(([name,value])=><div key={name} className="pair9 row11"><span>{name}</span><b>{value}</b></div>)}
+ <p>{review.kind==='offer'?t('Chưa chuyển tiền. Sau khi lưu, bạn có thể mở payOS để kiểm tra người nhận và thanh toán.','No payment made. Save to open payOS and verify the recipient.'):review.kind==='receipt'?t('Áp dụng quyền sử dụng mới cho kho trên máy này.','Apply the new entitlement to this vault.'):t('Đơn đã đóng. Gói hiện tại được giữ nguyên.','This order is closed. Your plan stays unchanged.')}</p>
+ <button id="accept11" className="primary" disabled={busy} onClick={()=>run(accept)}>{review.kind==='offer'?t('Lưu báo giá','Save offer'):t('Xác nhận','Confirm')}</button></div></Dialog>}
  {target&&<Dialog title={t('Thu hồi phiên đăng nhập','Revoke sessions')} close={()=>choose(undefined)}>
  <p>{target.name?t('Kết thúc phiên đã chọn của ','End selected session for ')+target.name+'?':t('Đăng xuất tất cả các phiên khác, kể cả của quản trị viên?','Sign out all other sessions, including administrators?')}</p>
  <button className="primary" onClick={()=>{choose(undefined);run(async()=>{const r=await api('team/revoke',{id:target.id});return t('Đã thu hồi ','Sessions revoked · ')+r.ended})}}>{t('Xác nhận thu hồi','Confirm revocation')}</button></Dialog>}

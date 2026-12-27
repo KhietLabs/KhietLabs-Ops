@@ -86,7 +86,8 @@ def blocked(k,reason):
     assert write_check(k,403)['error']==reason
 def enroll(k):
     workers[k]=api(k,'team/seed',{})['seed']
-    api(k,'team/factor',dict(password=pwd,seed=workers[k],otp=factors.code(base64.b32decode(workers[k]),int(time.time())//30)))
+    new=api(k,'team/factor',dict(password=pwd,seed=workers[k],otp=factors.code(base64.b32decode(workers[k]),int(time.time())//30)))
+    auth[k,'worker']=new['token']
     assert api(k,'office')['identity']['mfa']
 try:
     for k in ['hub']+sites:init(k)

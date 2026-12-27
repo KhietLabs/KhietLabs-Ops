@@ -1,4 +1,4 @@
-"""Policy-only hot path for two privately routed hubs. No business data replication."""
+"""Pinned transport for the control plane and opt-in encrypted backups."""
 from __future__ import annotations
 
 import hashlib
@@ -23,12 +23,12 @@ def endpoint(cfg):
     host,port=cfg['host'],cfg['port']
     addr=ipaddress.ip_address(host)
     check(addr.version==4 and str(addr)==host and any(addr in ipaddress.ip_network(cidr) for cidr in
-          ('127.0.0.0/8','10.0.0.0/8','172.16.0.0/12','192.168.0.0/16')),'route')
+          ('127.0.0.0/8','10.0.0.0/8','172.16.0.0/12','192.168.0.0/16','100.64.0.0/10')),'route')
     check(type(port) is int and 1<=port<=65535,'port')
     return host,port,pin(cfg['pin'])
 
 
-def exchange(route,context,path,body,timeout):
+def exchange(route,context,path,body,timeout,headers=None):
     host,port,expected=route
     conn=HTTPSConnection(host,port,context=context,timeout=timeout)
     try:
@@ -36,7 +36,8 @@ def exchange(route,context,path,body,timeout):
         if expected:
             actual=hashlib.sha256(conn.sock.getpeercert(True)).hexdigest()
             check(secrets.compare_digest(actual,expected),'server_pin')
-        conn.request('POST',path,dump(body).encode(),{'Content-Type':'application/json'})
+        if headers:conn.request('POST',path,body,headers)
+        else:conn.request('POST',path,dump(body).encode(),{'Content-Type':'application/json'})
         reply=conn.getresponse()
         check(reply.status==200,'rejected')
         data=reply.read(4097)

@@ -69,7 +69,11 @@ class Enterprise(unittest.TestCase):
     def enroll(self):
         self.key=self.post('team/seed').json()['seed']
         otp=factors.code(base64.b32decode(self.key),int(time.time())//30)
-        self.recovery=self.post('team/factor',seed=self.key,otp=otp,password=self.pwd).json()['recovery']
+        previous=self.c.headers['x-workspace']
+        result=self.post('team/factor',seed=self.key,otp=otp,password=self.pwd).json()
+        self.recovery=result['recovery']
+        self.assertNotIn(previous,self.teams.sessions)
+        self.c.headers.update({'x-workspace':result['token']})
     def test_pre_setup(self):
         self.assertEqual(self.c.get('/api/start').status_code,401)
         self.assertEqual(self.c.get('/api/office').status_code,401)

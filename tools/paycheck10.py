@@ -34,6 +34,7 @@ def respond(req):
         if mode=='PARTIAL':data.update(amountPaid=amount-1,amountRemaining=1,status='UNDERPAID')
         if mode=='DUPLICATE':data.update(transactions=[dict(tx,amount=amount//2)]*2)
         if mode=='WRONG':data.update(amount=amount+10)
+        if mode=='CLOSED':data.update(status='CANCELLED',amountPaid=0,amountRemaining=amount,transactions=[])
         if mode=='LINK':data.update(id='a'*32)
     sig=sdk.crypto.create_signature_from_object(data,sdk.checksum_key)
     if mode=='INVALID':sig='f'*64

@@ -1,6 +1,6 @@
 """A single-origin local service. Bind an ephemeral IPv4 loopback socket only."""
 from pathlib import Path
-import csv,os,socket,webbrowser,threading,time,base64,json
+import csv,os,secrets,socket,webbrowser,threading,time,base64,json
 from typing import Literal
 from fastapi import FastAPI,Request,Query
 from fastapi.exceptions import RequestValidationError
@@ -19,6 +19,20 @@ from .export import report,markdown,pdf
 
 class Body(BaseModel):
     model_config=ConfigDict(extra='forbid',strict=True)
+class Sensitive(Body):
+    password:str=Field(min_length=12,max_length=256)
+class Kit(Sensitive):
+    primary:str=Field(max_length=15)
+    standby:str=Field(max_length=15,default='')
+    sites:list[str]=Field(min_length=1,max_length=16)
+    port:int=Field(ge=1024,le=65535,default=8743)
+class AcceptKit(Sensitive):
+    content:str=Field(max_length=92000)
+    code:str=Field(min_length=16,max_length=64)
+    label:str=Field(max_length=14)
+class RecoveryAction(Sensitive):
+    action:Literal['receive','enable','pause','verify','copy']
+    phrase:str=Field(default='',max_length=256)
 class EndSessions(Body):
     id:str=Field(pattern=r'^(others|[0-9a-f]{24})$')
 class Bill(Body):
@@ -165,6 +179,9 @@ def make_app(path,host,office=None):
     from .fleet import Network
     from . import signals
     network=app.state.network=Network()
+    if office:
+        from .continuity11 import Recovery
+        network.recovery=Recovery(office,network)
     app.state.study=None
     @app.middleware('http')
     async def local(req:Request,call_next):
@@ -174,7 +191,7 @@ def make_app(path,host,office=None):
             if req.headers.get('origin')!='http://'+host or req.headers.get('x-shift')!='1':
                 return JSONResponse({'error':'origin'},403)
             size=req.headers.get('content-length','')
-            cap=90*1024*1024 if req.url.path in ('/api/import','/api/import/inspect','/api/archive/analyze','/api/archive/open','/api/pilot','/api/tickets/analyze') else 24*1024*1024 if req.url.path in ('/api/cases/inspect','/api/cases/register','/api/signals/inspect','/api/signals/register') else 270000 if req.url.path=='/api/team/receive' else 16384
+            cap=90*1024*1024 if req.url.path in ('/api/import','/api/import/inspect','/api/archive/analyze','/api/archive/open','/api/pilot','/api/tickets/analyze') else 24*1024*1024 if req.url.path in ('/api/cases/inspect','/api/cases/register','/api/signals/inspect','/api/signals/register') else 270000 if req.url.path in ('/api/team/receive','/api/team/connect') else 16384
             if not size.isdecimal() or len(size)>10 or int(size)>cap or req.headers.get('transfer-encoding'):
                 return JSONResponse({'error':'file_size'},413)
             if req.headers.get('content-type')!='application/json':
@@ -191,7 +208,7 @@ def make_app(path,host,office=None):
         gate=None
         if url.startswith('/api/') and url!='/api/team/login':
             if token is not None:
-                try:who=teams.get(token,not office or url not in ('/api/fleet','/api/office','/api/team/admin') or req.headers.get('x-active')=='1')
+                try:who=teams.get(token,not office or url not in ('/api/fleet','/api/office','/api/team/admin','/api/team/continuity') or req.headers.get('x-active')=='1')
                 except Invalid:return JSONResponse({'error':'session_expired'},401)
                 if office and not who['mfa'] and url not in ('/api/team/logout','/api/team/seed','/api/team/factor','/api/office'):
                     return JSONResponse({'error':'mfa_policy'},403)
@@ -199,7 +216,7 @@ def make_app(path,host,office=None):
                 protected=(req.method!='GET' and url not in ('/api/team/logout','/api/team/password','/api/team/seed','/api/team/factor')
                            or '/export/' in url or url in ('/api/team/backup','/api/team/audit','/api/team/seal','/api/team/repeat'))
                 if protected:
-                    if office and office.expired() and req.method!='GET' and url not in ('/api/team/snapshot','/api/team/portable','/api/team/billing','/api/team/revoke'):
+                    if office and office.expired() and req.method!='GET' and url not in ('/api/team/snapshot','/api/team/portable','/api/team/billing','/api/team/preview','/api/team/revoke'):
                         return JSONResponse({'error':'license_expired'},403)
                     vault=teams.open[who['team']]
                     def gate():
@@ -259,10 +276,55 @@ def make_app(path,host,office=None):
         with store.session() as db:
             orders=summary(db)
         return dict(sessions=sessions,orders=orders,network=network.preview(viewer.get()))
+    @app.get('/api/team/continuity')
+    def continuity_status():
+        check(office and viewer.get() and viewer.get()['mfa'],'login')
+        return dict(**network.recovery.status(),network=network.preview(viewer.get()))
+    @app.post('/api/team/kits')
+    def create_kit(d:Kit):
+        from .linkkit import generate,LOCK
+        check(office and viewer.get(),'login')
+        network.recovery.authorize(d.password,'network.issue')
+        check(LOCK.acquire(False),'analysis_busy')
+        try:
+            return generate(office.grant,d.primary,d.standby,d.sites,d.port)
+        except (ValueError,TypeError):raise Invalid('kit_fields') from None
+        finally:LOCK.release()
+    @app.post('/api/team/connect')
+    def connect(d:AcceptKit):
+        from .linkkit import prepare
+        check(office and viewer.get() and not network.node and not store.managed(),'kit_exists')
+        network.recovery.authorize(d.password,'network.install')
+        try:
+            packet=base64.b64decode(d.content,validate=True)
+            return prepare(office.root,office.grant,packet,d.code,d.label)
+        except Invalid:raise
+        except Exception:raise Invalid('kit_invalid') from None
+    @app.post('/api/team/continuity')
+    def configure_backup(d:RecoveryAction):
+        check(office and viewer.get(),'login')
+        network.recovery.authorize(d.password,'recovery.'+d.action)
+        check(d.action!='enable' or d.password!=d.phrase,'backup_password')
+        try:return network.recovery.configure(d.action,d.phrase)
+        except Invalid:raise
+        except Exception:raise Invalid('replica_failed') from None
     @app.post('/api/team/revoke')
     def end_session(d:EndSessions,req:Request):
         check(office and viewer.get(),'login')
         return teams.end_sessions(req.headers.get('x-workspace'),d.id)
+    @app.get('/api/team/receipt')
+    def signed_receipt(code:int=Query(ge=1,lt=2**53)):
+        from .billing import receipt
+        check(office and viewer.get() and viewer.get()['mfa'],'login')
+        with store.session() as db:return receipt(db,code)
+    @app.post('/api/team/preview')
+    def payment_preview(d:Bill):
+        from .billing import preview
+        check(office and viewer.get() and viewer.get()['mfa'],'login')
+        try:return preview(office,d.document)
+        except Invalid:raise
+        except (ValueError,TypeError,RecursionError,OverflowError):
+            raise Invalid('bill_invalid') from None
     @app.post('/api/team/billing')
     def import_bill(d:Bill):
         from .billing import apply
@@ -322,8 +384,11 @@ def make_app(path,host,office=None):
             current=teams.sessions[key]
             teams.revoke(who['team'],who['name'])
             who.update(mfa=bool(recovery),recovered=False)
+            if office:
+                key=secrets.token_urlsafe(36)
+                current[3]=secrets.token_hex(12)
             teams.sessions[key]=current
-        return {'recovery':recovery}
+        return dict(recovery=recovery,token=key) if office else dict(recovery=recovery)
 
     @app.post('/api/team/role')
     def role(d:NewRole):
@@ -684,7 +749,14 @@ def launch():
             office.lock_installation()
         app=make_app(opts.store,host,office)
         network=app.state.network
-        if opts.fleet:network.configure(opts.fleet,app.state.teams)
+        if office and (office.root/'link11').exists():
+            from .linkkit import load
+            check(not opts.fleet,'kit_conflict')
+            config_path,passwords=load(office.root)
+            network.configure(config_path,app.state.teams,passwords)
+            del passwords
+        elif opts.fleet:network.configure(opts.fleet,app.state.teams)
+        if office:network.recovery.start()
         if office:office.start()
         if opts.lab_network:
             if opts.study:

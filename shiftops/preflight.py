@@ -8,7 +8,7 @@ from .inputs import check,Invalid,parse_json
 from . import wan
 
 
-def inspect(path,cfg):
+def inspect(path,cfg,passwords=None):
     from cryptography import x509
     from cryptography.x509.oid import ExtendedKeyUsageOID as EKU
     from .fleet import tls,fingerprint,site
@@ -35,7 +35,8 @@ def inspect(path,cfg):
             addresses=leaf.extensions.get_extension_for_class(x509.SubjectAlternativeName).value
             check(ipaddress.ip_address(cfg['host']) in addresses.get_values_for_type(x509.IPAddress),'certificate_san')
         # Supplying an empty callback avoids a terminal prompt when a secret is missing.
-        tls(serv,root/cfg['ca'],cert,key,os.environ.get(variable) or (lambda:b''))
+        pwd=passwords[0 if variable=='KL_TLS_PASSWORD' else 1] if passwords else os.environ.get(variable)
+        tls(serv,root/cfg['ca'],cert,key,pwd or (lambda:b''))
         return fingerprint(cert)
     for ca in x509.load_pem_x509_certificates((root/cfg['ca']).read_bytes()):check_date(ca)
     identity=pair(cfg,server,'KL_TLS_PASSWORD')

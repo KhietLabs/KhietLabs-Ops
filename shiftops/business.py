@@ -86,7 +86,7 @@ def restore(src,root,grant,password=None):
 
 class Office:
     def __init__(self,license_file,store):
-        self.grant=entitlement(license_file)
+        self.base=self.grant=entitlement(license_file)
         self.team=self.grant['team']
         self.root=store.parent
         self.path=self.root/(store.name+'.teams')/('team-'+self.team+'.klo')

@@ -1,5 +1,6 @@
 """Publisher utility only. Offline client never sees the merchant account or signing key."""
 import argparse
+import hashlib
 import getpass
 import json
 import logging
@@ -36,7 +37,8 @@ def previous(path):
 
 
 class Merchant:
-    def __init__(self,ledger,key,client):
+    def __init__(self,ledger,key,client,secure=False):
+        self.secure=secure
         self.key=key
         self.client=client
         self.db=sqlite3.connect(ledger,timeout=5)
@@ -46,12 +48,17 @@ class Merchant:
             code INTEGER PRIMARY KEY,base TEXT NOT NULL,stage TEXT NOT NULL, bill TEXT NOT NULL)""")
         self.db.execute("""CREATE UNIQUE INDEX IF NOT EXISTS one_open ON orders(base)
                            WHERE stage NOT IN ('CANCELLED','EXPIRED')""")
+        self.db.execute('CREATE TABLE IF NOT EXISTS matched_refs (digest TEXT PRIMARY KEY,code INTEGER NOT NULL)')
         self.db.commit()
 
-    def save(self,obj,stage,prior=None):
+    def save(self,obj,stage,prior=None,refs=()):
         doc=document(self.key,obj)
         encoded=canonical(doc).decode()
+        if self.secure:encoded=protect(encoded.encode())
         with self.db:
+            for ref in refs:
+                ident=hashlib.sha256(ref.encode()).hexdigest()
+                check(self.db.execute('INSERT OR IGNORE INTO matched_refs VALUES(?,?)',(ident,obj['order'])).rowcount,'reference_reused')
             if prior is None:
                 self.db.execute("INSERT INTO orders VALUES(?,?,?,?)",(obj['order'],obj['previous'],stage,encoded))
             else:
@@ -82,9 +89,12 @@ class Merchant:
     def reconcile(self,code,recover=None):
         row=self.db.execute("SELECT * FROM orders WHERE code=?",(code,)).fetchone()
         check(row,'unknown_order')
-        saved=parse_json(row['bill'])
+        saved=parse_json(protect(row['bill'],True).decode() if self.secure else row['bill'])
         obj=billing.verify(saved)
         check(obj['order']==code and obj['previous']==row['base'],'ledger')
+        if row['stage'] in ('CANCELLED','EXPIRED'):
+            check(obj['kind']=='cancelled','closed')
+            return saved
         if row['stage']=='PAID':
             check(obj['kind']=='receipt','receipt')
             return saved
@@ -94,8 +104,8 @@ class Merchant:
         check(link and link!='0'*32 and item.id==link and item.order_code==code and item.amount==obj['amount'],'mismatch')
         obj['link']=link
         if item.status in ('EXPIRED','CANCELLED') and item.amount_paid==0 and not item.transactions:
-            self.save(obj,item.status,row['stage'])
-            raise Invalid('closed')
+            obj.update(kind='cancelled')
+            return self.save(obj,item.status,row['stage'])
         if item.status=='PENDING' and item.amount_paid==0 and not item.transactions:
             return self.save(obj,'PENDING',row['stage'])
         check(item.status=='PAID' and item.amount_paid==obj['amount'] and item.amount_remaining==0,'not_paid')
@@ -103,7 +113,7 @@ class Merchant:
         check(tx and all(t.amount>0 and t.reference.strip() for t in tx) and
               len({t.reference.strip() for t in tx})==len(tx) and sum(t.amount for t in tx)==item.amount_paid,'transactions')
         obj.update(kind='receipt',settled=int(time.time()))
-        return self.save(obj,'PAID',row['stage'])
+        return self.save(obj,'PAID',row['stage'],[t.reference.strip() for t in tx])
 
 
 def main():

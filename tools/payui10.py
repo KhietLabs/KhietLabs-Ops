@@ -53,6 +53,9 @@ with patch.object(publisher,'PUBLIC',bytes(case.key.verify_key).hex()),socket.so
             def upload(doc):
                 a.set_input_files('.billing10 input',dict(name='document.json',mimeType='application/json',buffer=json.dumps(doc).encode()))
             upload(case.offer)
+            a.wait_for_selector('#accept11')
+            snap(a,'review11')
+            a.click('#accept11')
             expect(a.locator('.offer10 a')).to_have_attribute('href',case.billing.URL+case.link)
             assert office.grant['seats']==1
             for w in (1440,390):
@@ -62,9 +65,12 @@ with patch.object(publisher,'PUBLIC',bytes(case.key.verify_key).hex()),socket.so
                 assert not a.evaluate("()=>[...document.querySelectorAll('.office9,.billing10,.offer10,.offer10 a')].some(e=>e.scrollWidth>e.clientWidth+2)")
             a.set_viewport_size(dict(width=1440,height=950))
             upload(case.receipt)
+            a.click('#accept11')
             expect(a.locator('.offer10')).to_have_count(0)
             expect(a.locator('.billing10')).to_contain_text('Đã trả')
             assert office.grant['seats']==3
+            with a.expect_download() as download:a.click('#receipt-'+str(case.code))
+            assert json.loads(download.value.path().read_bytes())==case.receipt
             snap(a,'receipt-test-1440')
             b.close()
         print('session terminated, offer and signed receipt applied · isolated exercise')

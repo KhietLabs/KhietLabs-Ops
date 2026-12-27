@@ -26,7 +26,7 @@ def verify(document):
         check(type(obj['order']) is int and 0<obj['order']<2**53,'order')
         check(re.fullmatch('[a-f0-9]{32}',obj['link']),'link')
         check(type(obj['valid_until']) is int and 0<obj['valid_until']<2**40,'deadline')
-        check((obj['kind']=='offer' and obj['settled'] is None) or
+        check((obj['kind'] in ('offer','cancelled') and obj['settled'] is None) or
               (obj['kind']=='receipt' and type(obj['settled']) is int and obj['settled']>0),'state')
         return obj
     except Exception:raise Invalid('bill_invalid') from None
@@ -64,9 +64,27 @@ def summary(db):
             active=pending and i==0 and obj['valid_until']>time.time()
             rows.append(dict(order=obj['order'],amount=obj['amount'],seats=obj['grant']['seats'],
                              expires=obj['grant']['expires'],until=obj['valid_until'],settled=obj['settled'],
-                             status='pending' if active else 'expired' if pending else 'paid',
+                             status='pending' if active else 'expired' if pending else 'cancelled' if obj['kind']=='cancelled' else 'paid',
                              url=URL+obj['link'] if active else None))
     return rows
+
+
+def preview(office,raw):
+    obj=verify(parse_json(raw))
+    grant=upgrade(office.grant,obj)
+    check(obj['kind']!='offer' or obj['valid_until']>time.time(),'bill_offer')
+    return dict(kind=obj['kind'],order=obj['order'],amount=obj['amount'],seats=grant['seats'],
+                expires=grant['expires'],customer=grant['customer'],until=obj['valid_until'])
+
+
+def receipt(db,code):
+    check(existing(db),'bill_missing')
+    row=db.execute('SELECT document FROM billing10 WHERE code=?',(code,)).fetchone()
+    check(row,'bill_missing')
+    doc=parse_json(row[0])
+    obj=verify(doc)
+    check(obj['order']==code and obj['kind']=='receipt','bill_missing')
+    return doc
 
 
 def apply(office,vault,raw):
@@ -82,15 +100,15 @@ def apply(office,vault,raw):
             if prior:
                 old=verify(parse_json(prior[0]))
                 check(db.execute('SELECT code FROM billing10 ORDER BY rowid DESC LIMIT 1').fetchone()[0]==obj['order'] and
-                      old['kind']=='offer' and obj['kind']=='receipt' and
-                      dict(old,kind='receipt',settled=obj['settled'])==obj,'bill_duplicate')
+                      old['kind']=='offer' and obj['kind'] in ('receipt','cancelled') and
+                      dict(old,kind=obj['kind'],settled=obj['settled'])==obj,'bill_duplicate')
                 db.execute('UPDATE billing10 SET document=? WHERE code=?',(encoded,obj['order']))
             else:
-                check(obj['kind']=='receipt' or obj['valid_until']>time.time(),'bill_offer')
+                check(obj['kind']=='receipt' or obj['kind']=='offer' and obj['valid_until']>time.time(),'bill_offer')
                 previous=db.execute('SELECT document FROM billing10 ORDER BY rowid DESC LIMIT 1').fetchone()
                 if previous:
                     last=verify(parse_json(previous[0]))
-                    check(last['kind']=='receipt' or last['valid_until']<=time.time(),'bill_pending')
+                    check(last['kind']!='offer' or last['valid_until']<=time.time(),'bill_pending')
                 db.execute('INSERT INTO billing10 VALUES(?,?)',(obj['order'],encoded))
         if obj['kind']=='receipt':office.grant=grant
     return dict(kind=obj['kind'],order=obj['order'])

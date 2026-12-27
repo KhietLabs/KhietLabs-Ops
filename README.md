@@ -1,4 +1,6 @@
-# KhietLabs Ops · Business 10.0
+# KhietLabs Ops · Business 11.0
+
+Bản P11 bổ sung bộ ghép trạm mã hóa riêng cho mỗi máy, thay hồ sơ ngoại tuyến, xác nhận lại mật khẩu, đổi phiên sau khi bật MFA, truyền và kiểm tra bản sao mã hóa ở máy dự phòng, kiểm tra báo giá, đóng đơn và xuất lại biên nhận. [Hướng dẫn P11](docs/P11.md) · [Công cụ phía bán hàng](docs/BAN-HANG-P11.md).
 
 Xem [hướng dẫn triển khai P10](docs/P10.md) và [quy trình riêng của nhà phát hành](docs/THU-TIEN-P10.md). P10 có hai tuyến mTLS, đồng bộ chính sách dự phòng, số đo đường truyền, thu hồi phiên và nhận chứng từ đã ký. Bản doanh nghiệp dùng giấy phép tổ chức đã ký, kho riêng, xác thực hai bước bắt buộc, sao lưu và khôi phục. Khởi động bằng MO-KHIETLABS.cmd trong bản phát hành đã ký. Dữ liệu và tài khoản thuộc đơn vị vận hành. Các lệnh bên dưới dành cho môi trường phát triển và diễn tập.
 

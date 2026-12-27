@@ -1,0 +1,71 @@
+.deploy11{max-width:1450px}
+.deploy11 .back11{padding:0;margin-bottom:4px}
+.grid11{display:grid;grid-template-columns:minmax(0,1.14fr) minmax(0,1fr);gap:clamp(20px,3vw,56px);margin-top:18px;align-items:start}
+.form11,.diagram11{background:var(--surface);border:1px solid var(--line);border-radius:12px;min-width:0;overflow:hidden}
+.deploy11 .visual11{min-width:0}
+.form11{padding:clamp(20px,2vw,34px)}
+.modes11,.fields11{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.modes11{background:var(--side);border-radius:9px;gap:3px;border:1px solid var(--line);margin:0 0 24px;padding:4px}
+.modes11 button{min-height:38px;color:var(--sub);font-size:14px;line-height:1.32;white-space:normal}
+.modes11 button[aria-pressed=true]{background:var(--tint);color:var(--blue);font-weight:650}
+.form11 h2,.feedback11,.ctas11,.foot11,.band11,.band11 span,.steps11>div,.pack11{display:flex;align-items:center;gap:10px}
+.form11 h2{margin:0 0 9px;font-size:19px;letter-spacing:-.02em}
+.form11 h2 svg,.foot11 svg{color:var(--blue)}
+.form11 p{font-size:14px;line-height:1.6;margin:8px 0 15px;color:var(--sub)}
+.form11 label{display:grid;gap:7px;margin-top:15px;min-width:0;font-size:13px;font-weight:550}
+.form11 input{font-weight:450;border:1px solid var(--strong);border-radius:7px;min-height:42px;font-size:15px;color:var(--ink);padding:9px 12px;background:var(--paper);width:100%;min-width:0}
+.form11 input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.form11 input[type=file]{padding:9px;font-size:13px}
+.form11 input::placeholder{color:var(--sub);opacity:.8}
+.form11 .codes11{grid-template-columns:minmax(0,1fr) 28%}
+.deploy11 small{font-size:13px;line-height:1.52}
+.form11 small,.steps11 small{display:block;margin-top:6px}
+.form11 .primary{margin-top:20px;min-height:44px;width:100%}
+.grid11 .row11{min-height:45px;border-block-start:1px solid var(--line)}
+.feedback11{border-radius:6px;background:var(--hint);color:var(--blue);padding:12px 15px;margin:0 0 15px}
+.feedback11 svg,.steps11 span{flex-shrink:0}
+.form11 .alert11{color:var(--gold);background:var(--amber);padding:12px}
+.ctas11,.pack11{flex-wrap:wrap;margin:14px 0 3px}
+.pack11{border-top:1px solid var(--line);justify-content:space-between;padding:16px 0 5px}
+.pack11 .ctas11{margin:0}
+.pack11 code{font-size:14px;overflow-wrap:anywhere;background:var(--side);padding:8px 10px;border-radius:6px;width:100%}
+.diagram11{color:#e4f8fb;background:radial-gradient(ellipse at 55% 90%,#103a45,transparent 70%),#0b1b29;border-color:#23414f}
+.band11{justify-content:space-between;background:#102535;border-bottom:1px solid #254051;padding:15px 21px;font-weight:570}
+.band11 svg{color:#61e1c8}
+.diagram11 small{color:#a1cbdb;font-size:12px}
+.map11{height:235px;position:relative;background-image:radial-gradient(#335363 1px,transparent 1px);background-size:18px 18px}
+.map11>svg{position:absolute;inset:0;width:100%;height:100%}
+.node11{display:grid;justify-items:center;gap:3px;width:35%;position:absolute;transform:translate(-50%,-50%);text-align:center;font-size:14px}
+.node11 svg{width:38px;height:38px;background:#14363f;color:#75edd6;border:1px solid #337b79;border-radius:11px;padding:8px}
+.node11 b,.node11 small{background:#0d2431;padding:0 4px;border-radius:4px;overflow-wrap:anywhere;line-height:1.4}
+.nSite11{left:18%;top:49%}.nMain11{left:81%;top:24%}.nSpare11{left:81%;top:75%}
+.nSpare11 svg{background:#19304d;border-color:#3d5e87;color:#90cdff}
+.dim11{opacity:.62}
+.steps11{margin:19px 0}
+.steps11>div{align-items:start;padding:13px 0;gap:15px}
+.steps11>div+div{border-top:1px solid var(--line)}
+.steps11 span{border:1px solid var(--strong);border-radius:50%;font-weight:550;font-size:12px;display:grid;place-items:center;width:26px;height:26px;color:var(--blue)}
+.steps11 small{margin-top:3px}
+.foot11{margin-top:16px}
+.visual11 .wan10{margin-top:16px}
+.office9 .jump11{padding-top:12px;border-top:1px solid var(--line);margin-top:12px;display:flex;flex-wrap:wrap;gap:8px}
+.billrow11{padding:8px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.billrow11 .link{padding:0;font-size:12px}
+.office9 .billview11 p{color:var(--sub);font-size:14px;line-height:1.6;margin:12px 0}
+.billview11 .primary{margin-top:12px;width:100%}
+@media(max-width:950px){.grid11{grid-template-columns:minmax(0,1fr)}.map11{height:220px}.visual11{max-width:660px}.grid11 .node11{font-size:13px}}
+@media(max-width:600px){.fields11,.form11 .codes11{grid-template-columns:minmax(0,1fr);gap:0}.form11{padding:15px}.band11{padding:14px}.grid11 .node11{font-size:12px}.grid11 .node11 small{font-size:11px}.modes11 button{font-size:13px}.pack11 code{font-size:12px}.form11 .primary{white-space:normal}}
+
+.deploy11 .form11 form{display:block}
+.deploy11 .form11 form>.link{margin:12px 0}
+.deploy11 .form11 form>p{margin:5px 0 10px}
+.deploy11 .form11 .fields11 label{margin-top:12px}
+.deploy11 .modes11{margin-bottom:18px}
+@media(min-width:951px) and (max-height:820px){
+ .deploy11.home9{padding-top:16px}.deploy11 .grid11{margin-top:9px}
+ .deploy11 .form11{padding:18px 22px}.deploy11 .modes11{margin-bottom:13px}
+ .deploy11 .form11 .primary{margin-top:14px}.deploy11 .form11 form>p{margin-bottom:0}
+ .deploy11 .form11 label{margin-top:10px}.deploy11 .steps11{margin:8px 0}
+ .deploy11 .steps11>div{padding:8px 0}
+ .deploy11 .map11{height:213px}.deploy11 .form11 input{min-height:39px}
+}

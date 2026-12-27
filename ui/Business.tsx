@@ -5,6 +5,7 @@ import {Dialog,ImportForm} from './Forms'
 import {Fold} from './Evidence'
 import {ArrowRight,ArrowUpRight,Building2,ShieldCheck,Activity,KeyRound,LockKeyhole,FileInput,UserRoundCheck,Globe2,Users,LogOut,DatabaseBackup,Check,RefreshCw,Sun,Moon,HardDrive,ChevronRight,Clock3,Download,Network,BookOpen,Ticket} from 'lucide-react'
 import './business.css'
+const Deployment=React.lazy(()=>import('./Deployment'))
 import {Control} from './Control10'
 const Operations=React.lazy(()=>import('./Operations'))
 type T=(vi:string,en:string)=>string
@@ -32,7 +33,7 @@ function Access({cfg,d,t,en,lang}:{cfg:Any,d?:Any,t:T,en:boolean,lang:()=>void})
   try{
    if(enrollment){
      const r=await api('team/factor',{password:f.password,otp:f.otp,seed})
-     save(r.recovery);key('')
+     sessionStorage.klTeam=r.token;save(r.recovery);key('')
    }else{
      if(create&&f.password!==f.confirm)throw Error('different')
      const r=await api('team/login',{team:cfg.team,name:f.name,password:f.password,otp:f.otp||'',create,activation:initial})
@@ -42,7 +43,7 @@ function Access({cfg,d,t,en,lang}:{cfg:Any,d?:Any,t:T,en:boolean,lang:()=>void})
  }
  const heading=recovery?t('Lưu mã khôi phục','Save recovery code'):enrollment?t('Kết nối ứng dụng xác thực','Connect an authenticator'):create?t('Thiết lập quản trị','Set up administrator'):t('Đăng nhập','Sign in')
  return <div className="entry9">
- <section className="intro9"><Mark/><div><small>OPERATIONS · 10</small><h1>{t('Điều hành ca trực','Shift operations')}</h1><p>{t('Kiểm tra sự kiện, xác nhận người nhận và theo dõi công việc giữa các trạm.','Review events, verify ownership and track work between sites.')}</p></div><Lines/>
+ <section className="intro9"><Mark/><div><small>OPERATIONS · 11</small><h1>{t('Điều hành ca trực','Shift operations')}</h1><p>{t('Kiểm tra sự kiện, xác nhận người nhận và theo dõi công việc giữa các trạm.','Review events, verify ownership and track work between sites.')}</p></div><Lines/>
  <footer><HardDrive/>{t('Dữ liệu lưu tại đơn vị','On-premises data')}<span/><ShieldCheck/>{t('Xác thực hai bước','Two-step verification')}</footer></section>
  <section className="sign9"><div className="top9"><span className="mini9"><Mark/></span><button className="outline" onClick={lang}>{en?'VI':'EN'}</button></div>
  <div className="auth9"><div className="org9"><Building2/>{cfg.customer}</div><h2>{heading}</h2>
@@ -115,7 +116,7 @@ export function Office({cfg,desk}:{cfg:Any,desk:React.ReactNode}){
  function go(k:string){say('');open('');if(k==='room'&&shift){location.assign('/?view='+Date.now()+'#room/'+shift.id);return}history.replaceState(null,'','#'+k);screen(k);if(k==='home')refresh()}
  const text:Any={admin:t('Quản trị','Admin'),lead:t('Trưởng ca','Lead'),operator:t('Trực ca','Operator'),viewer:t('Chỉ xem','Read only')}
  const role=text[me.role]
- const managing=admin&&mode==='admin'
+ const managing=admin&&['admin','network'].includes(mode)
  const items=[
   [Activity,t('Ca trực gần nhất','Latest shift'),shift?shift.name:t('Chưa nhập ca','No shifts yet'),shift?shift.pending+' '+t('việc chờ quyết định','pending decisions'):t('Sự kiện và ticket','Events and tickets'),shift?'room':'import'],
   [ShieldCheck,t('Đăng nhập cần rà','Sign-ins to review'),d.signals??'—',d.signals==null?t('Chưa có nhật ký','Awaiting sign-in logs'):t('Đợt mới nhất','Most recent run'),'signals'],
@@ -123,7 +124,7 @@ export function Office({cfg,desk}:{cfg:Any,desk:React.ReactNode}){
   [Network,t('Điều phối trạm','Station control'),({agent:t('Trạm','Agent'),inactive:t('Độc lập','Standalone'),hub:t('Trung tâm','Hub'),locked:t('Hạn chế','Restricted')} as Any)[d.network],t('Trạng thái kết nối','Connection status'),'fleet']]
  const labels:Any={team:t('Không gian nhóm','Team workspace'),import:t('Nhập ca trực','Import shift'),backup:t('Sao lưu chuyển máy','Portable backup')}
  const work=async()=>{wait(true);try{await api('team/snapshot',{});await refresh();say(t('Đã tạo và kiểm tra bản sao tại máy.','Local snapshot created and verified.'))}catch(e){say((e as Error).message)}finally{wait(false)}}
- const log:Any={rota:t('Lập lịch trực','Schedule updated'),'billing.offer':t('Nhập báo giá','Offer imported'),'billing.receipt':t('Đã xác nhận thanh toán','Payment confirmed'),'session.revoke':t('Thu hồi phiên','Sessions revoked'),login:t('Đăng nhập','Sign-in'),factor:t('Bật xác thực hai bước','MFA enrolled'),'backup.local':t('Sao lưu tại máy','Local snapshot'),'backup.portable':t('Xuất bản mã hóa','Portable backup'),'signals.save':t('Lưu tổng hợp đăng nhập','Sign-in summary'),'signals.review':t('Ghi kết luận SOC','SOC review'),import:t('Nhập ca','Import'),setup:t('Tạo kho','Setup')}
+ const log:Any={'network.issue':t('Yêu cầu tạo hồ sơ mạng','Profile issue requested'),'network.install':t('Yêu cầu cài hồ sơ','Pairing requested'),'recovery.enable':t('Yêu cầu bật sao lưu','Replication requested'),'recovery.verify':t('Yêu cầu kiểm tra bản sao','Verification requested'),'billing.cancelled':t('Đã đóng đơn','Order closed'),rota:t('Lập lịch trực','Schedule updated'),'billing.offer':t('Nhập báo giá','Offer imported'),'billing.receipt':t('Đã xác nhận thanh toán','Payment confirmed'),'session.revoke':t('Thu hồi phiên','Sessions revoked'),login:t('Đăng nhập','Sign-in'),factor:t('Bật xác thực hai bước','MFA enrolled'),'backup.local':t('Sao lưu tại máy','Local snapshot'),'backup.portable':t('Xuất bản mã hóa','Portable backup'),'signals.save':t('Lưu tổng hợp đăng nhập','Sign-in summary'),'signals.review':t('Ghi kết luận SOC','SOC review'),import:t('Nhập ca','Import'),setup:t('Tạo kho','Setup')}
  return <div className="office9">
  <div className="header9"><button onClick={()=>go('home')}><Mark/></button><div className="divider9"/><span className="customer9">{license.customer}</span>
  <button className="tool push" id="theme" aria-label={t('Giao diện','Theme')} onClick={()=>night(!dark)}>{dark?<Sun/>:<Moon/>}</button>
@@ -135,7 +136,7 @@ export function Office({cfg,desk}:{cfg:Any,desk:React.ReactNode}){
  <button id="gnoc9" aria-current={opsMode&&!['signals','cases','triage'].includes(mode)} onClick={()=>go('fleet')}>GNOC</button>
  <button id="people9" onClick={()=>open('team')}>{t('Nhóm','Team')}</button>{admin&&<button id="admin10" aria-current={managing} onClick={()=>go('admin')}>{t('Quản trị','Admin')}</button>}</nav>
  {(d.expired||d.restriction==='readonly'||d.backupError)&&<div className="notice9" role="alert">{d.expired?t('Giấy phép hết hạn. Quản trị viên có thể nhập biên nhận để gia hạn.','License expired. An administrator can import a renewal receipt.'):d.restriction==='readonly'?t('Chỉ đọc theo chính sách trạm.','Station is read-only.'):t('Sao lưu tự động thất bại. Kiểm tra ổ đĩa.','Automatic backup failed. Check storage.')}</div>}
- {managing?<Control t={t} d={d} refresh={refresh} go={go} team={()=>open('team')}/>:opsMode?<React.Suspense fallback={<p>…</p>}><Operations t={t} me={me} team={()=>open('team')} label={x=>x} screen={mode} show={go} info={shift?{...shift,id:shift.id}: {}} visit={id=>{location.assign('/?view='+Date.now()+'#room/'+shift.id+'/'+encodeURIComponent(id))}} demo={async()=>{}}/></React.Suspense>:
+ {admin&&mode==='network'?<React.Suspense fallback={<p>…</p>}><Deployment t={t} go={go}/></React.Suspense>:managing?<Control t={t} d={d} refresh={refresh} go={go} team={()=>open('team')}/>:opsMode?<React.Suspense fallback={<p>…</p>}><Operations t={t} me={me} team={()=>open('team')} label={x=>x} screen={mode} show={go} info={shift?{...shift,id:shift.id}: {}} visit={id=>{location.assign('/?view='+Date.now()+'#room/'+shift.id+'/'+encodeURIComponent(id))}} demo={async()=>{}}/></React.Suspense>:
  <div className="home9">
  <div className="title9"><div><div className="org9"><LockKeyhole/>{role} · {license.team}</div><h1>{t('Tổng quan vận hành','Operations overview')}</h1></div>
  <div><button className="outline" disabled={busy} onClick={refresh}><RefreshCw/>{t('Cập nhật','Refresh')}</button>{can&&<button className="primary" id="import9" onClick={()=>open('import')}><FileInput/>{t('Nhập ca','Import shift')}</button>}</div></div>
