@@ -29,6 +29,15 @@ function Rota({t,info,me,show}:Props){
  try{await api('rota',{sites:draft,version:data!.version});edit(undefined);reload(x=>x+1)}
  catch(e){fail((e as Error).message)}finally{save(false)}}
  if(!data)return <p role="status">{error||'…'}</p>
+ const editor=draft&&<Dialog title={t('Lịch trực hằng ngày','Daily coverage')} close={()=>{edit(undefined);fail('');reload(n=>n+1)}}>
+ <p>{t('Mỗi dòng là một kíp. Dùng tên múi giờ IANA và giờ địa phương. Giờ kết thúc nhỏ hơn giờ bắt đầu nghĩa là qua đêm.','Use IANA time zones and local hours. Earlier end times indicate overnight shifts.')}</p>
+ <div className="editRows">{draft.map((r,i)=><div key={i}>{['site','zone','start','stop'].map((k,j)=><label key={k}>{[t('Mã','Site'),t('Múi giờ','Time zone'),t('Vào','Start'),t('Ra','End')][j]}<input type={j<2?'text':'time'} value={r[k]} maxLength={j===0?14:72} onChange={e=>patch(i,k,e.target.value)}/></label>)}<button disabled={draft.length===1} className="tool" onClick={()=>edit(draft.filter((_,j)=>j!==i))} aria-label={t('Bỏ kíp','Remove shift')}><Trash2/></button></div>)}</div>
+ {error&&<p className="error" role="alert">{error==='conflict'?t('Lịch đã thay đổi. Đóng và mở lại để cập nhật.','Schedule changed. Close and reopen to refresh.'):error==='override_site'?t('Hủy điều chỉnh trước khi bỏ kíp.','Undo overrides before removing a site.'):t('Kiểm tra mã kíp, múi giờ và giờ trực.','Check site codes, zones and hours.')} · {error}</p>}
+ <div className="line"><button className="outline" disabled={draft.length>=16} onClick={()=>edit([...draft,{site:'',zone:'Asia/Tokyo',start:'09:00',stop:'17:00'}])}><Plus/>{t('Thêm kíp','Add shift')}</button><button className="push primary" id="saveRoster" onClick={savePlan} disabled={saving}><Check/>{t('Lưu lịch','Save schedule')}</button></div>
+ </Dialog>
+ if(data.empty)return <section className="empty9"><CalendarDays/><h1>{t('Thiết lập lịch trực','Set up coverage')}</h1>
+ <p>{t('Chưa có kíp trực tại đơn vị. Trưởng ca hoặc quản trị có thể đặt giờ và múi giờ cho từng trạm.','No schedules yet. A lead or administrator can add local shifts and time zones.')}</p>
+ {['lead','admin'].includes(me?.role)&&<button className="primary" id="plan" onClick={()=>edit([{site:'',zone:'Asia/Ho_Chi_Minh',start:'08:00',stop:'17:00'}])}><Plus/>{t('Tạo lịch trực','Create schedule')}</button>}{editor}</section>
  const local=(n:number)=>new Date(Date.parse(data.origin)+60000*n).toISOString()
  const online=data.sites.filter((s:Any)=>s.on)
  const next=data.sites.flatMap((s:Any)=>s.spans.filter(([a]:number[])=>a>360).map(([a]:number[])=>[s.site,a])).sort((a:any,b:any)=>a[1]-b[1])[0]
@@ -71,15 +80,10 @@ function Rota({t,info,me,show}:Props){
  </section>}
  <div className="opsBottom"><div><span className="muted">{t('Ca đang xem','Current shift')}</span><b>{info.name} · {clock(info.cutoff)} ICT</b></div><div><span className="muted">{t('Việc chưa quyết định','Undecided')}</span><b>{info.pending}</b></div><div><span className="muted">{t('Thiếu chứng cứ','Gaps')}</span><b>{info.gap_ids}</b></div>
  <button className="primary" onClick={()=>show('relay')}><ArrowRightLeft/>{t('Chuyển bản tin','Transfer briefing')}</button></div>
- {draft&&<Dialog title={t('Lịch trực hằng ngày','Daily coverage')} close={()=>{edit(undefined);fail('');reload(n=>n+1)}}>
- <p>{t('Mỗi dòng là một kíp. Dùng tên múi giờ IANA và giờ địa phương. Giờ kết thúc nhỏ hơn giờ bắt đầu nghĩa là qua đêm.','Use IANA time zones and local hours. Earlier end times indicate overnight shifts.')}</p>
- <div className="editRows">{draft.map((r,i)=><div key={i}>{['site','zone','start','stop'].map((k,j)=><label key={k}>{[t('Mã','Site'),t('Múi giờ','Time zone'),t('Vào','Start'),t('Ra','End')][j]}<input type={j<2?'text':'time'} value={r[k]} maxLength={j===0?14:72} onChange={e=>patch(i,k,e.target.value)}/></label>)}<button disabled={draft.length===1} className="tool" onClick={()=>edit(draft.filter((_,j)=>j!==i))} aria-label={t('Bỏ kíp','Remove shift')}><Trash2/></button></div>)}</div>
- {error&&<p className="error" role="alert">{error==='conflict'?t('Lịch đã thay đổi. Đóng và mở lại để cập nhật.','Schedule changed. Close and reopen to refresh.'):error==='override_site'?t('Hủy điều chỉnh trước khi bỏ kíp.','Undo overrides before removing a site.'):t('Kiểm tra mã kíp, múi giờ và giờ trực.','Check site codes, zones and hours.')} · {error}</p>}
- <div className="line"><button className="outline" disabled={draft.length>=16} onClick={()=>edit([...draft,{site:'',zone:'Asia/Tokyo',start:'09:00',stop:'17:00'}])}><Plus/>{t('Thêm kíp','Add shift')}</button><button className="push primary" id="saveRoster" onClick={savePlan} disabled={saving}><Check/>{t('Lưu lịch','Save schedule')}</button></div>
- </Dialog>}
+ {editor}
  </>
 }
-function Workload({t}:Props){
+function Workload({t,me}:Props){
  const [data,update]=useState<Any>(),[selection,pick]=useState(0),[range,span]=useState(90),[metric,choose]=useState('work')
  const [busy,load]=useState(false),[user,local]=useState(false),[error,fail]=useState('')
  async function inspect(f?:File){
@@ -89,13 +93,13 @@ function Workload({t}:Props){
    update(r);pick(r.cuts.findIndex((x:Any)=>x.work===r.peak));local(!!f)
   }catch(e){fail((e as Error).message)}finally{load(false)}
  }
- useEffect(()=>{inspect()},[])
+ useEffect(()=>{if(!me?.business)inspect()},[])
  const cuts:Any[]=data?.cuts||[],current=cuts[selection],start=Math.min(Math.max(0,cuts.length-range),Math.max(0,selection-Math.floor(range/2)))
  const sample=cuts.slice(start,start+range),peak=Math.max(1,...sample.map(c=>c[metric]))
  const num=(n:number)=>n.toLocaleString(t('vi-VN','en-US'))
  return <>
- <div className="opsTitle"><div><h1>{t('Tồn đọng qua ca','Shift backlog')}</h1><div className="opsMeta"><Database/>{user?t('CSV tại máy','Local CSV'):'ServiceNow · UCI 498'} {data&&' · '+data.start.slice(0,10)+' → '+cuts.at(-1)!.time.slice(0,10)}</div></div>
- <div className="opsToolbar">{user&&<button className="link" onClick={()=>inspect()} disabled={busy}>UCI 498</button>}
+ <div className="opsTitle"><div><h1>{t('Tồn đọng qua ca','Shift backlog')}</h1><div className="opsMeta"><Database/>{user?t('CSV tại máy','Local CSV'):me?.business?'ServiceNow · CSV / ZIP':'ServiceNow · UCI 498'} {data&&' · '+data.start.slice(0,10)+' → '+cuts.at(-1)!.time.slice(0,10)}</div></div>
+ <div className="opsToolbar">{!me?.business&&user&&<button className="link" onClick={()=>inspect()} disabled={busy}>UCI 498</button>}
  <label className="outline fileBtn"><FileInput/>{t('Đọc CSV / ZIP','Load CSV / ZIP')}<input type="file" accept=".csv,.zip" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)inspect(f);e.target.value=''}}/></label></div></div>
  {error&&<p className="error" role="alert">{t('Chưa đọc được tệp theo mẫu UCI 498','Cannot read UCI 498 format')} · {error}</p>}
  {busy&&<p role="status">{t('Đang đối chiếu lịch sử ticket…','Processing ticket history…')}</p>}
@@ -131,11 +135,11 @@ function Triage({info,t,me,visit,demo}:Props){
  catch(e){fail((e as Error).message)}finally{pause(false)}}
  return <><div className="opsTitle"><div><h1>{t('Liên hệ đăng nhập','Sign-in relationships')}</h1>
  <div className="opsMeta"><ShieldCheck/>{info.name} · {data?.logins??'…'} {t('lượt có đủ thông tin','eligible sign-ins')} · {data?.split??0} {t('đã tách','isolated')}</div></div>
- {me?.role!=='viewer'&&<button className="outline" id="lab6" onClick={demo}>{t('Mở ca SOC mẫu','Open sample SOC shift')}<ArrowRight/></button>}</div>
+ {!me?.business&&me?.role!=='viewer'&&<button className="outline" id="lab6" onClick={demo}>{t('Mở ca SOC mẫu','Open sample SOC shift')}<ArrowRight/></button>}</div>
  <p className="rosterNote"><Info/>{t('Cùng thiết bị có thể là máy dùng chung. Kết luận chỉ lưu cho từng cặp, không đổi dữ liệu gốc hay điều kiện nhận ca.','Devices can be shared. Pair decisions do not alter original records or sign-off rules.')}</p>
  {error&&<p className="error" role="alert">{error}</p>}
  {data?.limited&&<p className="warn">{t('Đã chạm giới hạn rà soát. Tách ca để kiểm tra tiếp.','Review limit reached. Split the input to continue.')}</p>}
- {data?.items.length===0&&<div className="opsEmpty"><Network/><h2>{t('Chưa có cặp phù hợp trong ca','No matching pairs for this shift')}</h2><p>{t('Chọn ca có nhật ký đăng nhập hoặc mở ca SOC mẫu để thử ba loại bằng chứng.','Choose a sign-in log or open the sample shift to inspect three evidence types.')}</p></div>}
+ {data?.items.length===0&&<div className="opsEmpty"><Network/><h2>{t('Chưa có cặp phù hợp trong ca','No matching pairs for this shift')}</h2><p>{t('Chọn ca có nhật ký đăng nhập để xem liên hệ.','Choose a shift with sign-in records.')}</p></div>}
  {rows.length>0&&<div className="pairTabs">{[['all',t('Tất cả','All'),rows.length],['verify',t('Cần xác minh','To verify'),rows.filter(r=>r.reason==='device_review'&&!r.review).length],['done',t('Đã kết luận','Reviewed'),rows.filter(r=>r.review).length]].map(([k,v,n])=><button key={k} aria-pressed={filter===k} onClick={()=>choose(String(k))}>{v} · {n}</button>)}</div>}
  {rows.filter(r=>filter==='all'||(filter==='done'?!!r.review:r.reason==='device_review'&&!r.review)).map((r:Any)=><section className="link6" key={r.left.id+'-'+r.right.id}><div className="pair6">
  <div><b className={r.reason==='device_review'?'warn':'ok'}>{({device_review:t('Cần xác minh thiết bị','Review device'),trace_ref:t('Trùng mã truy vết','Same trace'),session_ref:t('Cùng phiên','Same session'),entity:t('Cùng dịch vụ','Same service')} as Any)[r.reason]}</b>
@@ -148,7 +152,7 @@ function Triage({info,t,me,visit,demo}:Props){
 export default function Operations(props:Props){
  const {t,show,screen}=props
  return <article className="analysis ops6"><div className="opsContent">
- <nav className="opsNav">{[['fleet',t('Trung tâm','Control')],['gnoc',t('Lịch trực','Roster')],['tickets',t('Ticket','Tickets')],['signals',t('Đăng nhập','Sign-ins')],['triage',t('Liên hệ','Links')],['cases',t('Khắc phục SOC','Remediation')],['relay',t('Chuyển ca','Exchange')]].map(([key,name],i)=>{const Icon=[MapPin,Globe2,Database,Signal,Network,ShieldCheck,ArrowRightLeft][i];return <button key={key} id={'ops-'+key} aria-pressed={screen===key} onClick={()=>show(key)}><Icon/>{name}</button>})}</nav>
+ <nav className="opsNav">{[['fleet',t('Trung tâm','Control')],['gnoc',t('Lịch trực','Roster')],['tickets',t('Ticket','Tickets')],['signals',t('Đăng nhập','Sign-ins')],['triage',t('Liên hệ','Links')],['cases',t('Khắc phục SOC','Remediation')],['relay',t('Chuyển ca','Exchange')]].map(([key,name],i)=>{const Icon=[MapPin,Globe2,Database,Signal,Network,ShieldCheck,ArrowRightLeft][i];if(props.me?.business&&!props.info.id&&['gnoc','relay','triage'].includes(key))return null;return <button key={key} id={'ops-'+key} aria-pressed={screen===key} onClick={()=>show(key)}><Icon/>{name}</button>})}</nav>
  {screen==='fleet'?<Fleet {...props}/>:screen==='signals'?<Signals {...props}/>:screen==='cases'?<Cases {...props}/>:screen==='tickets'?<Workload {...props}/>:screen==='triage'?<Triage key={props.info.id} {...props}/>:screen==='relay'?<Relay {...props}/>:<Rota {...props}/>}
  </div></article>
 }

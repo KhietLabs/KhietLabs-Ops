@@ -22,7 +22,8 @@ import {Stream,Comparison,Palette,Impact} from './Desk'
 import {Team,ProofDesk} from './Access'
 import {Command,GitCompareArrows,FilePlus2,PanelRight,ShieldCheck,Users,KeyRound} from 'lucide-react'
 
-function App(){
+import {Office} from './Business'
+function App({business=false}:{business?:boolean}){
  const [en,english]=useState(localStorage.lang==='en'),[dark,night]=useState(localStorage.theme!=='light')
  const t=(v:string,e:string)=>en?e:v
  const [me,login]=useState<Any>(),[stream,toggleStream]=useState(true)
@@ -39,6 +40,7 @@ function App(){
    login(start.identity);setTerms(start.terms);setShifts(start.shifts)
    let id=target||Number(location.hash.split('/')[1])||Number(localStorage.sid)
    if(!start.shifts.some((s:Shift)=>s.id===id))id=start.shifts[0]?.id
+   if(!id&&business){location.replace('/');return}
    if(!id){const demo=await api('demo/noc',{});return init(Number(location.hash.split('/')[1])===demo.id?undefined:demo.id)}
    const code=!target&&Number(location.hash.split('/')[1])===id?decodeURIComponent(location.hash.split('/')[2]||''):''
    if(code){
@@ -77,7 +79,7 @@ function App(){
  useEffect(()=>{
   const key=(e:KeyboardEvent)=>{
     if(modal)return
-    if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==='p'){e.preventDefault();popup('commands');return}
+    if(!business&&(e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==='p'){e.preventDefault();popup('commands');return}
     if(reviewing){if(e.key==='Escape')seek(null);return}
     if(e.key==='Escape'&&panel){hidePanel();return}
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(mode==='cases'||mode==='signals'){document.querySelector<HTMLInputElement>('.find7 input,.alias8')?.focus();return}openMobile(false);if(matchMedia('(max-width:800px)').matches)expand(false);setTimeout(()=>{searchBox.current?.focus();searchBox.current?.select()},0);return}
@@ -151,7 +153,7 @@ function App(){
 
  return <div style={{'--qw':width?width+'px':'clamp(292px,22vw,360px)'} as React.CSSProperties} className={'app '+(alt?'alt ':'')+(dense?'dense ':'')+(mobile?'detail ':'')+(panel?'expanded ':'')+(fold?'fold ':'')+(reviewing?'replaying ':'')+(brief?'bulletin ':'')}>
  <header>
- <a href="/overview.html" className="brand" aria-label="KhietLabs Ops"><Fold size={31}/><b>KhietLabs <span>Ops</span></b></a>
+ <a href={business?'/':'/overview.html'} className="brand"  aria-label="KhietLabs Ops"><Fold size={31}/><b>KhietLabs <span>Ops</span></b></a>
  {!reviewing&&<><button id="shift" onClick={()=>popup('shift')}><b>{info?title(info,en)+(info.parent?t(' · Nhận',' · In'):''):'…'}</b><ChevronDown/></button>
  {info?.simulated&&<small className="demo">{info.family==='import'?t('Dựng lại','Replay'):t('Mô phỏng','Demo')}</small>}
  {['cases','signals','fleet'].includes(mode)?<div className="context7"><Database/>{mode==='fleet'?t('Điều phối','Coordination'):t('Đối soát SOC','Security')}</div>:<label className="search"><Search/><input type="search" maxLength={100} value={q} placeholder={t('Tìm ID, ticket, người nhận','Find ID, ticket, owner')} ref={searchBox} onChange={e=>{view('room');query(e.target.value);filter('');openMobile(false);if(matchMedia('(max-width:800px)').matches)expand(false)}}/>{!q&&<kbd>Ctrl K</kbd>}</label>}
@@ -188,7 +190,7 @@ function App(){
  <button id="room" className="tab" aria-current={!brief} onClick={()=>{view('room');back()}}><LayoutList/>{t('Điều tra','Investigate')}</button>
  <button id="brief" className="tab" aria-current={mode==='brief'} onClick={()=>{view('brief');expand(false);pin(false)}}><BookOpen/>{t('Tổng hợp','Briefing')}</button>
  <button id="cross" className="tab" aria-current={mode==='cross'} onClick={()=>changeMode('cross')}><GitCompareArrows/>{t('Đối chiếu','Compare')}</button>
- <button id="analytics" className="tab" aria-current={analytics} onClick={()=>changeMode('analysis')}><BarChart3/>{t('Phân tích','Analytics')}</button>
+ {!business&&<button id="analytics" className="tab" aria-current={analytics} onClick={()=>changeMode('analysis')}><BarChart3/>{t('Phân tích','Analytics')}</button>}
  <button id="gnoc" className="tab" aria-current={globalMode} onClick={()=>changeMode('gnoc')}><Globe2/>GNOC</button>
  <button id="proofs" className="tab" onClick={()=>popup('proofs')}><ShieldCheck/>{t('Chứng từ','Proofs')}{info.submitted>0&&<b>{info.submitted}</b>}</button>
  <button className="gate push" onClick={()=>popup('handoff')}><span className={info.ack?'ok':!info.eligible_for_review?'warn':''}>{!info.current_policy?t('Hồ sơ cũ','Historical'):info.ack?t('Đã nhận','Accepted'):info.responsibility?t('Nhận có điều kiện','Conditional'):info.evidence_complete?(info.pending?t('Chờ quyết định','Pending review'):t('Đủ hồ sơ','Evidence complete')):t('Thiếu chứng cứ','Evidence gap')}</span> · {info.pending} {t('chờ quyết định','pending')}</button>
@@ -210,15 +212,15 @@ function App(){
  {modal==='proofs'&&info&&<ProofDesk {...props} d={cur||null} info={info} me={me} refresh={()=>refresh(v=>v+1)} visit={visit}/>}
  {modal==='actions'&&<>
  <button className="choice" onClick={()=>changeMode('gnoc')}><Globe2/>GNOC · {t('Lịch trực và chuyển ca','Duty and exchange')}</button>
- <button className="choice" onClick={()=>changeMode('analysis')}><BarChart3/>{t('Phân tích & đo thử','Analytics & pilot')}</button>
- <button className="choice" onClick={()=>popup('commands')}><Command/>{captions.commands}<kbd className="push">Ctrl Shift P</kbd></button>
+ {!business&&<button className="choice" onClick={()=>changeMode('analysis')}><BarChart3/>{t('Phân tích & đo thử','Analytics & pilot')}</button>}
+ {!business&&<button className="choice" onClick={()=>popup('commands')}><Command/>{captions.commands}<kbd className="push">Ctrl Shift P</kbd></button>}
  <button className="choice" onClick={()=>popup('team')}><Users/>{captions.team}</button>
  <button className="choice" onClick={()=>popup('proofs')}><FilePlus2/>{captions.proofs}</button>
  <button className="choice" onClick={()=>changeMode('cross')}><GitCompareArrows/>{t('Đối chiếu nhiều hồ sơ','Compare records')}</button>
  <button className="choice" disabled={readOnly} id="import" onClick={()=>popup('import')}><FileInput/>{captions.import}</button>
  <button className="choice" disabled={!lead} id="export" onClick={()=>popup('export')}><Download/>{captions.export}</button>
  <button className="choice" id="variant" onClick={()=>{localStorage.variant=alt?'a':'b';toggleAlt(!alt);close()}}><PanelTop/>{alt?t('Bố cục A · Trục ngang','A · Time axis'):t('Bố cục B · Sổ trực','B · Shift log')}</button>
- <a className="choice" href="/overview.html"><ArrowUpRight/>{t('Giới thiệu và chi phí','Overview and costs')}</a></>}
+ {business?<a className="choice" href="/"><ArrowUpRight/>{t('Tổng quan vận hành','Operations overview')}</a>:<a className="choice" href="/overview.html"><ArrowUpRight/>{t('Giới thiệu và chi phí','Overview and costs')}</a>}</>}
  {modal==='sort'&&<p>{t('Ưu tiên thông báo quá hạn, gán ngược, việc mất dấu, hạn kỹ thuật rồi đến việc thiếu chủ. Cần làm đếm việc chờ quyết định. Thiếu chứng cứ đếm hồ sơ còn thiếu dữ liệu. Một hồ sơ có thể thuộc cả hai nhóm. Hạn được tính tại giờ chốt. Mức ảnh hưởng chỉ hiện khi nguồn cung cấp.','Priority starts with overdue notices, reassignment, lost work, technical deadlines and missing owners. Pending decisions and evidence gaps may overlap. Timing is relative to cutoff. Impact is shown when available.')}</p>}
  {modal==='receipt'&&cur&&info&&<><p><b>#{cur.id} · {info.policy}</b> / notice</p><h3>{t('Hạn gửi','Notice due')} · {clock(cur.facts.notice_due,true)} ICT</h3>
  <div className="log">{t('Sổ gửi','Delivery log')} · {cur.facts.notice_record?t('Có bản ghi kiểm tra','Log available'):t('Chưa rõ','Unknown')}</div>
@@ -228,12 +230,12 @@ function App(){
  {modal==='compare'&&cur&&<><p>{t('Số sự kiện / ticket theo phạm vi. Chưa thấy bằng chứng đóng.','Events / tickets by scope. Closure evidence missing.')}</p>{cur.series.map(x=><div className="log" key={x.sid}>{clock(x.cutoff,true)}　{x.scope} · {x.counts.join(' / ')}　<b>{x.present||x.ticket?t('Có mặt','Seen'):t('Vắng','Absent')}</b></div>)}</>}
  {['receipt','assign','compare'].includes(modal)&&cur&&<div className="line"><button className="link" onClick={()=>popup('raw')}>{captions.raw}</button><button className="primary push" id="verify" disabled={readOnly||!!info?.child||!!info?.ack} onClick={()=>{close();showPanel('verify')}}>{t('Yêu cầu xác minh','Request verification')}</button></div>}
  {modal==='points'&&info&&d&&points(d,info,t).filter(v=>v.known<=(replay??Date.parse(info.cutoff))).map(x=><div key={x.key} className="log"><b>{x.text}</b><code>{x.key}　{x.raw}</code></div>)}
- {modal==='import'&&!readOnly&&<ImportForm label={label} team={me?.team} t={t} send={async args=>{const next=await api('import',args);view('room');await init(next.id)}}/>}
- {modal==='shift'&&<><p>{t('Chọn kịch bản mô phỏng','Choose a simulation')}</p>
+ {modal==='import'&&!readOnly&&<ImportForm business={business} label={label} team={me?.team} t={t} send={async args=>{const next=await api('import',args);view('room');await init(next.id)}}/>}
+ {modal==='shift'&&<>{!business&&<><p>{t('Chọn kịch bản mô phỏng','Choose a simulation')}</p>
  <button disabled={readOnly} className="choice" id="demo-security" onClick={()=>demo('security')}><ShieldAlert/>SOC · {t('Ba ca đăng nhập','Three shifts')}</button>
  <button disabled={readOnly} className="choice" id="demo-connector" onClick={()=>demo('connector')}><Database/>Zabbix × Jira · {t('Máy chủ mô phỏng','Local simulator')}</button>
  {['noc','soc','base'].map((s,i)=><button disabled={readOnly} className="choice" id={'demo-'+s} key={s} onClick={()=>demo(s)}>{i===1?<ShieldAlert/>:<Activity/>}{[t('NOC · Có nhật ký bổ sung','NOC · With shift journal'),t('SOC · Đăng nhập bất thường','SOC · Unusual sign-in'),t('NOC · Hai nguồn P0','NOC · P0 sources only')][i]}<ArrowRight/></button>)}
- <h3>{t('Ca đã lưu trên máy','Local shifts')}</h3>{shifts.map(s=><button className="choice" key={s.id} onClick={()=>change(s.id)}>{s.family==='import'?<Database/>:<FileClock/>}{title(s,en)} · {(s as Any).org&&s.family==='import'?(s as Any).org+' · ':''}{s.parent?t('Ca nhận','Incoming'):t('Ca giao','Outgoing')} · #{s.id} · {clock((s as Any).cutoff,true)}{s.id===sid&&<Check/>}</button>)}
+ </>}<h3>{t('Ca đã lưu trên máy','Local shifts')}</h3>{shifts.map(s=><button className="choice" key={s.id} onClick={()=>change(s.id)}>{s.family==='import'?<Database/>:<FileClock/>}{title(s,en)} · {(s as Any).org&&s.family==='import'?(s as Any).org+' · ':''}{s.parent?t('Ca nhận','Incoming'):t('Ca giao','Outgoing')} · #{s.id} · {clock((s as Any).cutoff,true)}{s.id===sid&&<Check/>}</button>)}
  {admin&&info?.family!=='import'&&<button className="link bad" id="reset" onClick={()=>popup('reset')}><RotateCcw/>{t('Đặt lại ca mẫu này','Reset this demo')}</button>}</>}
  {modal==='reset'&&<><p>{t('Xóa ghi chú và xác nhận của hai phía trong ca mẫu này. Các ca nhập được giữ nguyên.','Clear both sides of this demo only. Imports are preserved.')}</p><button className="primary" onClick={()=>action(async()=>init((await api(sid+'/reset',{confirm:'demo'})).id))}>{t('Đặt lại ca mẫu','Reset demo')}</button></>}
  {(modal==='export'&&!lead||modal==='import'&&readOnly)&&<p>{t('Tài khoản này không có quyền thực hiện thao tác.','Your role cannot perform this action.')}</p>}
@@ -266,4 +268,9 @@ function App(){
  </Dialog>}
  </div>
 }
-createRoot(document.getElementById('root')!).render(<App/>)
+const root=createRoot(document.getElementById('root')!)
+fetch('/deployment',{cache:'no-store'}).then(async r=>{
+ if(!r.ok)throw Error()
+ const cfg=await r.json()
+ root.render(cfg.business?<Office cfg={cfg} desk={<App business/>}/>:<App/>)
+}).catch(()=>root.render(<p role="alert">Không thể đọc cấu hình. <button onClick={()=>location.reload()}>Tải lại</button></p>))

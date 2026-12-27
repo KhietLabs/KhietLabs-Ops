@@ -68,6 +68,7 @@ class Identity(Body):
     name:str
     password:str
     create:bool=False
+    activation:str=Field(default='',max_length=64)
     otp:str=Field(default='',max_length=32)
 class Member(Body):
     name:str
@@ -147,9 +148,13 @@ class Review(Body):
     allowed:bool
     reviewer:str
 
-def make_app(path,host):
-    teams=Teams(path)
-    store=Scoped(Store(path),teams)
+class PortableBackup(Body):
+    password:str=Field(min_length=16,max_length=256)
+
+def make_app(path,host,office=None):
+    teams=Teams(path,office)
+    if office:office.attach(teams)
+    store=Scoped(None if office else Store(path),teams)
     app=FastAPI(docs_url=None,redoc_url=None,openapi_url=None)
     app.state.store=store
     app.state.teams=teams
@@ -171,17 +176,27 @@ def make_app(path,host):
             if req.headers.get('content-type')!='application/json':
                 return JSONResponse({'error':'format'},415)
         url=req.url.path
+        if office:
+            if (url.startswith('/api/demo/') or url.endswith('/reset') or url in
+                ('/overview.html','/api/archive','/api/archive/open','/api/archive/analyze','/api/pilot','/api/tickets')):
+                return JSONResponse({'error':'disabled'},403)
+            if url=='/api/team/controls' and req.method!='GET':
+                return JSONResponse({'error':'mfa_policy'},403)
         token=req.headers.get('x-workspace')
         who=None
         gate=None
         if url.startswith('/api/') and url!='/api/team/login':
             if token is not None:
-                try:who=teams.get(token)
+                try:who=teams.get(token,not office or url not in ('/api/fleet','/api/office') or req.headers.get('x-active')=='1')
                 except Invalid:return JSONResponse({'error':'session_expired'},401)
+                if office and not who['mfa'] and url not in ('/api/team/logout','/api/team/seed','/api/team/factor','/api/office'):
+                    return JSONResponse({'error':'mfa_policy'},403)
                 if not access(who['role'],req.method,url):return JSONResponse({'error':'role'},403)
                 protected=(req.method!='GET' and url not in ('/api/team/logout','/api/team/password','/api/team/seed','/api/team/factor')
                            or '/export/' in url or url in ('/api/team/backup','/api/team/audit','/api/team/seal','/api/team/repeat'))
                 if protected:
+                    if office and office.expired() and req.method!='GET' and url not in ('/api/team/snapshot','/api/team/portable'):
+                        return JSONResponse({'error':'license_expired'},403)
                     vault=teams.open[who['team']]
                     def gate():
                         rule=network.restriction(who,vault)
@@ -192,7 +207,7 @@ def make_app(path,host):
                         return JSONResponse({'error':'central_readonly'},403)
                     if not who.get('mfa') and (restriction=='mfa' or await run_in_threadpool(vault.sensitive_mfa)):
                         return JSONResponse({'error':'mfa_policy'},403)
-            elif url.startswith('/api/team/'):
+            elif office or url.startswith('/api/team/'):
                 return JSONResponse({'error':'login'},401)
         parts=url.split('/')
         guard=write_policy.set(gate)
@@ -214,9 +229,48 @@ def make_app(path,host):
     async def bad(req,exc):return JSONResponse({'error':'schema'},422)
     @app.exception_handler(Exception)
     async def internal(req,exc):return JSONResponse({'error':'storage'},500)
+    @app.get('/healthz')
+    def health():
+        if not office:return JSONResponse({'state':'standalone'})
+        state=('setup' if not office.ready else 'expired' if office.expired() else
+               'backup_error' if office.fault else 'readonly' if network.restriction({'team':office.team},teams.open[office.team])=='readonly' else 'ready')
+        return JSONResponse({'state':state},200 if state in ('setup','ready') else 503)
+    @app.get('/deployment')
+    def deployment():
+        return dict(business=bool(office),setup=bool(office and not office.ready),
+                    team=office.team if office else '',customer=office.grant['customer'] if office else '')
+    @app.get('/api/office')
+    def dashboard():
+        check(office and viewer.get(),'login')
+        return office.status(teams.open[office.team],viewer.get(),network)
+    @app.post('/api/team/snapshot')
+    def snapshot():
+        check(office and viewer.get(),'login')
+        request_info.set(('backup.local',None,None))
+        with store.session(True):pass
+        try:return office.snapshot(True)
+        except (OSError,ValueError):
+            office.fault=True
+            raise Invalid('snapshot') from None
+    @app.post('/api/team/portable')
+    def portable(d:PortableBackup):
+        from .business import seal,sanity
+        check(office and viewer.get(),'login')
+        check(office.snap_lock.acquire(False),'analysis_busy')
+        try:
+            request_info.set(('backup.portable',None,None))
+            with store.lock:
+                with store.session(True):pass
+                raw=store.conn.serialize()
+            sanity(raw,office.team)
+            return Response(seal(raw,d.password),media_type='application/octet-stream',
+                            headers={'Content-Disposition':'attachment; filename="protected.klb"'})
+        finally:office.snap_lock.release()
     @app.post('/api/team/login')
     def login(d:Identity):
-        result=teams.login(**d.model_dump())
+        if office and d.create:return office.activate(d.model_dump())
+        if office:check(office.ready and d.team==office.team,'login')
+        result=teams.login(**d.model_dump(exclude={'activation'}))
         if d.create:
             from .scenarios import seed
             seed(teams.open[result['identity']['team']],'noc')
@@ -232,6 +286,7 @@ def make_app(path,host):
     @app.post('/api/team/factor')
     def factor(d:Factor,req:Request):
         who=viewer.get()
+        if office:check(d.seed and not who.get('mfa'),'mfa_policy')
         with teams.lock:
             key=req.headers.get('x-workspace')
             check(teams.get(key)==who,'session_expired')
@@ -329,6 +384,9 @@ def make_app(path,host):
         return network.policy(viewer.get(),d.site,d.version,d.mode)
     @app.get('/api/signals')
     def simulation():
+        if office:
+            runs=signals.recent(store)
+            return dict(**signals.recent(store,runs[0]['id']),origin='vault') if runs else dict(origin='empty')
         if app.state.study is not None and not viewer.get():
             return dict(**app.state.study,origin='research')
         return dict(**signals.sample(),origin='sample')
@@ -364,7 +422,7 @@ def make_app(path,host):
         return signals.decide(store,d.run,d.alias,d.verdict,d.ref,who['name'])
     @app.get('/api/team/controls')
     def controls():
-        return dict(enabled=store.sensitive_mfa())
+        return dict(enabled=True if office else store.sensitive_mfa())
     @app.post('/api/team/controls')
     def control(d:Control):
         request_info.set(('mfa.enforced' if d.enabled else 'mfa.optional',None,None))
@@ -376,6 +434,9 @@ def make_app(path,host):
 
     @app.get('/api/cases')
     def cases():
+        if office:
+            runs=remediation.ledger(store)
+            return remediation.retrieve(store,runs[0]['id']) if runs else dict(empty=True)
         return remediation.inspect()
     def parse_cases(d):
         check(analysis_lock.acquire(False),'analysis_busy')
@@ -388,6 +449,7 @@ def make_app(path,host):
         who=viewer.get()
         check(who,'team_required')
         result=parse_cases(d)
+        if office:check(not result['template'],'template')
         check(result['digest']==d.digest,'conflict')
         request_info.set(('cases.register',None,result['digest'][:16]))
         return remediation.register(store,result,who)
@@ -431,6 +493,7 @@ def make_app(path,host):
         with store.session() as db:
             info=store.info(db,sid)
             version,rows=operations.roster(db)
+            if office and version==0:return dict(empty=True,version=0)
             revision,items=overrides.load(db)
         from datetime import datetime,timedelta,timezone
         from .inputs import instant
@@ -484,6 +547,7 @@ def make_app(path,host):
         return {'id':store.ingest('Statuspage-ICT','import',items,settings,user['team'] if user else 'local')}
 
     def prepare(data):
+        if office:check(not data.replay,'simulation')
         parts=[intake.decode(x) if x is not None else None for x in data.parts]
         if viewer.get():
             data.org=data.org.lower()
@@ -576,15 +640,24 @@ def launch():
     modes.add_argument('--fleet',type=Path)
     modes.add_argument('--lab-network',action='store_true')
     p.add_argument('--study',type=Path)
+    p.add_argument('--business',type=Path)
+    p.add_argument('--port',type=int,default=0)
     opts=p.parse_args()
+    if opts.business and (opts.study or opts.lab_network):p.error('business mode excludes exercises')
     if opts.study and not opts.lab_network:p.error('study requires the isolated exercise')
     opts.store.parent.mkdir(parents=True,exist_ok=True)
     with socket.socket(socket.AF_INET,socket.SOCK_STREAM) as sock:
-        sock.bind(('127.0.0.1',0))
+        sock.bind(('127.0.0.1',opts.port))
         host='127.0.0.1:'+str(sock.getsockname()[1])
-        app=make_app(opts.store,host)
+        office=None
+        if opts.business:
+            from .business import Office
+            office=Office(opts.business,opts.store)
+            office.lock_installation()
+        app=make_app(opts.store,host,office)
         network=app.state.network
         if opts.fleet:network.configure(opts.fleet,app.state.teams)
+        if office:office.start()
         if opts.lab_network:
             if opts.study:
                 from .signals import analyze
@@ -600,11 +673,15 @@ def launch():
         def ready():
             for _ in range(200):
                 if server.started:
-                    print('http://'+host,flush=True)
-                    if not opts.no_browser:webbrowser.open('http://'+host+('/#fleet' if opts.lab_network else ''))
+                    url='http://'+host
+                    dest=office.link_to(url) if office else url+('/#fleet' if opts.lab_network else '')
+                    print(url,flush=True)
+                    if not opts.no_browser:webbrowser.open(office.link.resolve().as_uri() if office else dest)
                     return
                 time.sleep(.05)
         threading.Thread(target=ready,daemon=True).start()
         try:server.run(sockets=[sock])
-        finally:network.stop()
+        finally:
+            network.stop()
+            if office:office.stop()
 if __name__=='__main__':launch()

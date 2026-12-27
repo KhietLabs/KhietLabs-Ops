@@ -6,6 +6,7 @@ type T=Labels['t']
 const values=(form:HTMLFormElement)=>Object.fromEntries(new FormData(form).entries())
 function reason(code:string,t:T){
  return ({
+  seats:t('Đã dùng hết số tài khoản. Hãy vô hiệu hóa tài khoản không còn sử dụng.','All seats are in use.'),
   station_required:t('Tạo mã trạm tại GNOC trước khi ký.','Set a station ID in GNOC first.'),
   otp_required:t('Nhập mã từ ứng dụng xác thực.','Enter your authenticator code.'),
   otp_invalid:t('Mã hết hạn hoặc đã dùng. Hãy dùng mã mới.','Use a fresh authenticator code.'),
@@ -54,10 +55,10 @@ export function Team({me,t,change}:{me?:Any;t:T;change:(v:Any)=>void}){
  return <><div className="line"><ShieldCheck/><strong>{me.name} · {me.team}</strong><span>{title(me.role)}</span>
  <button className="link push" id="logout" onClick={()=>action(async()=>{await api('team/logout',{});switchSpace()})}><LogOut/>{t('Đăng xuất','Sign out')}</button></div>
  <p>{t('Phiên hết hạn sau 30 phút không hoạt động hoặc tối đa 8 giờ. Kho chỉ mở được trong cùng tài khoản Windows.','Session ends after 30 idle minutes or 8 hours. The vault is bound to this Windows user.')}</p>
- {admin&&guard!==undefined&&<details className="conditional" id="guard7"><summary>{t('Chính sách xác thực','Authentication policy')} · {guard?t('Bắt buộc','Required'):t('Tùy chọn','Optional')}</summary>
+ {!me.business&&admin&&guard!==undefined&&<details className="conditional" id="guard7"><summary>{t('Chính sách xác thực','Authentication policy')} · {guard?t('Bắt buộc','Required'):t('Tùy chọn','Optional')}</summary>
  <p>{t('Yêu cầu xác thực hai bước khi ghi dữ liệu và tải bản sao lưu, báo cáo hoặc nhật ký. Vẫn cho phép xem, đổi mật khẩu và thiết lập xác thực.','Require MFA to write data or download backups, reports or logs. Reading, password changes and MFA enrollment stay available.')}</p>
  {!me.mfa?<small>{t('Bật xác thực hai bước trước khi đổi chính sách.','Enable MFA first.')}</small>:<button id="policy7" disabled={busy} className="outline" onClick={()=>action(async()=>{const r=await api('team/controls',{enabled:!guard});policy(r.enabled)})}>{guard?t('Cho phép tùy chọn','Make optional'):t('Bắt buộc cho nhóm','Require for team')}</button>}</details>}
- <details className="conditional" id="securityFactor"><summary>{t('Xác thực hai bước','Two-step verification')} · {me.mfa?t('Đã bật','Enabled'):t('Chưa bật','Off')}</summary>
+ {me.business?<p className="ok">{t("Xác thực hai bước bắt buộc","MFA required")}</p>:<details className="conditional" id="securityFactor"><summary>{t('Xác thực hai bước','Two-step verification')} · {me.mfa?t('Đã bật','Enabled'):t('Chưa bật','Off')}</summary>
  {recovery?<><p>{t('Cất riêng mã khôi phục dùng một lần. Dùng mã này khi đăng nhập sẽ tắt xác thực hai bước.','Store this one-time recovery code securely. Signing in with it disables two-step verification.')}</p><code className="secret">{recovery}</code>
  <button className="link" onClick={()=>save('')}>{t('Tôi đã lưu mã','I saved the code')}</button></>:<>
  {!me.mfa&&!seed&&<button id="beginOtp" className="link" onClick={()=>action(async()=>setup((await api('team/seed',{})).seed))}>{t('Tạo khóa cho ứng dụng xác thực','Set up authenticator')}</button>}
@@ -67,7 +68,7 @@ export function Team({me,t,change}:{me?:Any;t:T;change:(v:Any)=>void}){
  <label>{t('Mã mới từ ứng dụng','Fresh authenticator code')}<input name="otp" required pattern="[0-9]{6}" inputMode="numeric" autoComplete="one-time-code"/></label>
  <button className="outline" disabled={busy}>{me.mfa?t('Tắt xác thực hai bước','Disable two-step verification'):t('Xác nhận bật','Enable')}</button>
  </form>}</>}
- </details>
+ </details>}
  <details className="conditional"><summary>{t('Đổi mật khẩu','Change password')}</summary>
  <form id="passwordChange" onSubmit={e=>{e.preventDefault();const v=values(e.currentTarget);action(async()=>{await api('team/password',v);switchSpace()})}}>
  <label>{t('Mật khẩu hiện tại','Current password')}<input name="current" autoComplete="current-password" required minLength={12} type="password"/></label>

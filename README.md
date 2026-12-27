@@ -1,4 +1,8 @@
-# KhietLabs Ops · Shift Review P8
+# KhietLabs Ops · Business 9.0
+
+Xem [hướng dẫn triển khai P9](docs/P9.md). Bản doanh nghiệp dùng giấy phép tổ chức đã ký, kho riêng, xác thực hai bước bắt buộc, sao lưu và khôi phục. Khởi động bằng MO-KHIETLABS.cmd trong bản phát hành đã ký. Dữ liệu và tài khoản thuộc đơn vị vận hành. Các lệnh bên dưới dành cho môi trường phát triển và diễn tập.
+
+## Nền tảng Shift Review P8
 
 Công cụ cục bộ giúp người trực kiểm tra ngoại lệ khi bàn giao. Đối chiếu sự kiện, ticket, biên nhận bản xuất và nhật ký bổ sung. Có hai vùng dữ liệu tách biệt. Khu mô phỏng mặc định dùng bí danh và SQLite thông thường. Kho nhóm Windows có tài khoản riêng, bốn vai trò, duyệt chứng từ hai người và bảo vệ tệp bằng DPAPI. Nguồn xuất vẫn do con người xác minh. Chưa được dùng cho ca sản xuất.
 

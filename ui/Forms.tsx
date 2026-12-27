@@ -7,7 +7,7 @@ export function Dialog({close,title,children}:{close:()=>void;title:string;child
  useEffect(()=>{let d=ref.current!,f=document.activeElement as HTMLElement;d.showModal();return()=>{d.close();f?.focus({preventScroll:true})}},[])
  return <dialog ref={ref} aria-labelledby="modal-title" onCancel={close} onClick={e=>{if(e.target===ref.current)close()}}><div className="modal"><div className="sub"><h2 id="modal-title">{title}</h2><button onClick={close} className="icon" aria-label="Esc"><X/></button></div>{children}</div></dialog>
 }
-export function ImportForm({t,send,team,label}:{label:(code:string)=>string;team?:string;t:Labels['t'];send:(v:Any)=>Promise<void>}){
+export function ImportForm({t,send,team,label,business}:{business?:boolean;label:(code:string)=>string;team?:string;t:Labels['t'];send:(v:Any)=>Promise<void>}){
  const [busy,set]=useState(false),[replay,toggle]=useState(false),[jira,format]=useState(false),[preview,inspect]=useState<Any>()
  const [error,err]=useState(''),[sealed,useSealed]=useState(false)
  const revision=useRef(0)
@@ -37,7 +37,7 @@ export function ImportForm({t,send,team,label}:{label:(code:string)=>string;team
  <div className="two">{['source','register','receipt','context'].map((k,i)=><label key={k}>{[t('Sự kiện','Events'),'Ticket',t('Biên nhận v1','Receipt v1'),t('Nhật ký bổ sung','Context')][i]} · {i===1&&!jira?'CSV':'JSON'}<input type="file" name={k} accept={i===1&&!jira?'.csv':'.json'}/></label>)}</div>
  <p>{t('Ghi giờ xuất thực tế kèm múi giờ ISO 8601. Đối chiếu định danh với hướng dẫn nguồn độc lập khi có biên nhận.','Enter actual export times with ISO 8601 offsets. Confirm receipt identifiers independently.')}</p>
  <div className="two">{['observed','ticket_time','event_source','ticket_source','filter_id'].map((k,i)=><label key={k}>{[t('Giờ xuất sự kiện','Event time'),t('Giờ xuất ticket','Ticket time'),t('Nguồn sự kiện','Event source'),t('Nguồn ticket','Ticket source'),t('Bộ lọc','Filter ID')][i]}<input name={k} placeholder={['2026-12-14T14:00:00Z','2026-12-14T14:00:00Z','monitor.lab','register.lab','handover.v1'][i]}/></label>)}</div>
- <label className="check"><input type="checkbox" checked={replay} onChange={e=>toggle(e.target.checked)}/>{t('Mô phỏng tại thời điểm cố định','Simulate at a fixed time')}</label>
+ {!business&&<label className="check"><input type="checkbox" checked={replay} onChange={e=>toggle(e.target.checked)}/>{t('Mô phỏng tại thời điểm cố định','Simulate at a fixed time')}</label>}
  {replay&&<label>{t('Mốc chốt mô phỏng','Simulated cutoff')}<input required name="replay" placeholder="2026-12-14T14:00:00Z"/></label>}
  </>}
  {error&&<p className="error" role="alert">{t('Kiểm tra tệp, cấu trúc và giờ. Mã lỗi','Check files, schema and clocks. Error')} · {error}</p>}

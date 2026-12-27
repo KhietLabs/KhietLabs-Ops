@@ -34,7 +34,7 @@ export function Fleet({t,me,team,show}:Props){
  if(d.kind!=='hub')return <section className="scheduleBox off8"><Globe2/><h1>{t('Trung tâm liên trạm','Station control')}</h1>
  {d.kind==='agent'?<><div className="bar7">{d.site} · {status(d.health)} · {name[d.mode]} · v{d.version}</div><p>{hint[d.mode]}</p>{d.error&&<p role="alert">{t('Lần gửi gần nhất thất bại. Kiểm tra trung tâm.','Last upload failed. Check the hub.')}</p>}</>:
  d.kind==='locked'?<><p>{t('Dùng tài khoản trưởng ca hoặc quản trị của nhóm đã cấu hình và bật xác thực hai bước.','Sign in as an enrolled team lead or admin with MFA.')}</p><button className="primary" onClick={team}>{t('Mở nhóm','Open team')}</button></>:
- <><p>{t('Phiên này chạy độc lập. Mở Exercise.cmd để thử ba trạm mô phỏng trên máy, hoặc dùng cấu hình trạm của đơn vị.','Standalone session. Run Exercise.cmd for three local test stations, or use your deployment configuration.')}</p><button className="outline" onClick={()=>show('gnoc')}>{t('Xem lịch trực','Open roster')}<ArrowRight/></button></>}</section>
+ <><p>{t('Phiên này chạy độc lập. Dùng cấu hình và chứng thư trạm của đơn vị để kết nối trung tâm.','Standalone session. Use your site configuration and certificates to connect.')}</p>{!me?.business&&<button className="outline" onClick={()=>show('gnoc')}>{t('Xem lịch trực','Open roster')}<ArrowRight/></button>}</>}</section>
  const sites:Any[]=d.sites
  const selected=sites.find(r=>r.site===id)||sites[0],counts=selected.counts
  const online=sites.filter(r=>r.health==='online')
@@ -97,6 +97,19 @@ export function Signals({t,me,show,team}:Props){
  }
  const alert=error&&<p className="error" role="alert">{t('Không thể thực hiện','Could not complete')} · {error}</p>
  if(!d)return <div role="status">{error||'…'} {error&&<button onClick={initial}>{t('Thử lại','Retry')}</button>}</div>
+ const uploadForm=<form className="form7" id="file8" onSubmit={upload}>
+ <p>{t('Chỉ dùng bản xuất được phép. Loại dữ liệu định danh, khóa và thông tin bí mật trước khi nhập.','Use authorized, de-identified exports without secrets.')}</p>
+ <label>{t('Nguồn','Format')}<select name="kind" value={kind} onChange={e=>type(e.target.value)}><option value="ssh">OpenSSH · log / tar.gz</option><option value="entra">Entra ID · JSON</option><option value="windows">Windows 4624 / 4625 · JSON</option></select></label>
+ <label>{t('Tệp tối đa 16 MiB','Up to 16 MiB')}<input type="file" name="file" required/></label>
+ {kind==='ssh'&&<label>{t('Năm của dòng đầu','First year')}<input name="year" type="number" defaultValue="2000" min="1970" max="2099" required/></label>}
+ <div className="fields7"><label>{t('Số lỗi tối thiểu','Minimum failures')}<input name="threshold" type="number" required defaultValue="5" min="2" max="50"/></label>
+ <label>{t('Cửa sổ (phút)','Minutes')}<input name="minutes" type="number" defaultValue="10" min="1" max="60" required/></label></div>
+ <button className="primary" disabled={busy}>{busy?t('Đang đọc…','Reading…'):t('Phân tích tại máy','Analyze locally')}</button></form>
+ if(d.origin==='empty')return <section className="empty9">
+ <ShieldCheck/><h1>{t('Giám sát đăng nhập','Sign-in review')}</h1>
+ <p>{t('Chưa có bản tổng hợp trong kho nhóm. Dùng bản xuất OpenSSH, Entra ID hoặc Windows 4624/4625 đã loại định danh.','No sign-in summaries yet. Import a de-identified OpenSSH, Entra ID or Windows 4624/4625 export.')}</p>
+ {me?.role!=='viewer'&&<button className="primary" id="upload8" onClick={()=>open('import')}><FileInput/>{t('Đọc nhật ký','Load events')}</button>}
+ {modal==='import'&&<Dialog title={t('Đọc nhật ký','Load events')} close={()=>{if(!busy)open('')}}>{uploadForm}{alert}</Dialog>}</section>
  const ssh=d.kind==='ssh',stats=d.stats,bins:number[][]=d.series
  const time=(v:number)=>{const z=new Date(v*1000).toISOString();return z.slice(8,10)+'/'+z.slice(5,7)+' '+z.slice(11,16)}
  const label=({sample:t('Dữ liệu mô phỏng','Simulated'),research:t('Loghub · Nghiên cứu','Loghub · Research'),file:t('Tệp cục bộ','Local file'),vault:t('Đợt đã lưu','Saved run')+' #'+d.run} as Any)[d.origin]
@@ -144,14 +157,7 @@ export function Signals({t,me,show,team}:Props){
  {!items.length&&<p className="note8">{t('Không có mục theo bộ lọc này.','No matching items.')}</p>}
  <div className="bar7 foot7"><span>{t('Chỉ là gợi ý kiểm tra.','Review leads only.')}</span><button className="tool" disabled={!offset} onClick={()=>move(offset-8)} aria-label="−8"><ChevronLeft/></button><button className="tool" disabled={offset+8>=items.length} onClick={()=>move(offset+8)} aria-label="+8"><ChevronRight/></button></div>
  {modal&&<Dialog title={event?event.id+' · '+title(event):modal==='history'?t('Bản đã lưu','Saved summaries'):modal==='import'?t('Đọc nhật ký','Import events'):t('Nguồn và cách tính','Source and method')} close={close}>
- {modal==='import'&&<form className="form7" id="file8" onSubmit={upload}>
- <p>{t('Chỉ dùng bản xuất được phép. Loại dữ liệu định danh, khóa và thông tin bí mật trước khi nhập.','Use authorized, de-identified exports without secrets.')}</p>
- <label>{t('Nguồn','Format')}<select name="kind" value={kind} onChange={e=>type(e.target.value)}><option value="ssh">OpenSSH · log / tar.gz</option><option value="entra">Entra ID · JSON</option><option value="windows">Windows 4624 / 4625 · JSON</option></select></label>
- <label>{t('Tệp tối đa 16 MiB','Up to 16 MiB')}<input type="file" name="file" required/></label>
- {kind==='ssh'&&<label>{t('Năm của dòng đầu','First year')}<input name="year" type="number" defaultValue="2000" min="1970" max="2099" required/></label>}
- <div className="fields7"><label>{t('Số lỗi tối thiểu','Minimum failures')}<input name="threshold" type="number" required defaultValue="5" min="2" max="50"/></label>
- <label>{t('Cửa sổ (phút)','Minutes')}<input name="minutes" type="number" defaultValue="10" min="1" max="60" required/></label></div>
- <button className="primary" disabled={busy}>{busy?t('Đang đọc…','Reading…'):t('Phân tích tại máy','Analyze locally')}</button></form>}
+ {modal==='import'&&uploadForm}
  {modal==='method'&&<div className="form7"><p>{t('Đếm lần thành công sau ít nhất','Count success after at least')} {d.threshold} {t('lần lỗi của cùng tài khoản và nguồn trong','failures for the same account and source within')} {d.minutes} {t('phút. Thành công đặt lại chuỗi.','minutes. Success resets the sequence.')}</p>
  <p>{t('Mỗi khung từ 1.000 lỗi tạo một mục rà soát. Khung trống có thể do thiếu nhật ký. Không suy ra xâm nhập từ tần suất.','Every bin with 1,000 or more failures is queued. Empty windows can reflect missing records. Volume alone does not establish compromise.')}</p>
  {d.origin==='research'&&<small>Loghub · Zhu, He, He, Liu & Lyu · ISSRE 2023 · Zenodo 8196385 · {t('Chỉ nghiên cứu. Không rõ năm và múi giờ.','Research only. Year and time zone unknown.')}</small>}<small>SHA-256</small><code>{d.digest}</code></div>}

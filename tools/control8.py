@@ -2,10 +2,14 @@
 from look import *
 import socket,base64,secrets,urllib.request as net,urllib.error as err
 sys.path.insert(0,str(p))
-from shiftops import fleet,factors,lab
+from shiftops import fleet,factors,lab,business
 from shiftops.teams import Teams
 portable='--portable' in sys.argv
-root=s/'Thử gói sạch'/'KhietLabs Shift Review' if portable else p
+enterprise='--business' in sys.argv
+root=s/('review9' if enterprise else 'Thử gói sạch')/'KhietLabs Shift Review' if portable else p
+grant=root/'organization.json' if portable else e/'KhietLabs-Business.json'
+team=business.entitlement(grant)['team'] if enterprise else 'ops'
+workers={}
 exe=root/'runtime/python.exe' if portable else sys.executable
 out=s/('mesh'+str(time.time_ns()))
 cert=out/'cert'
@@ -24,20 +28,21 @@ def record(label):
     log.append(label)
     print(label,flush=True)
 def init(k):
-    store=out/(k+'.db')
-    obj=Teams(store)
-    obj.login('ops','manager',pwd,True)
-    v=obj.open['ops']
+    store=out/k/'business.db'
+    obj=Teams(store,business.Office(grant,store) if enterprise else None)
+    obj.login(team,'manager',pwd,True)
+    v=obj.open[team]
     v.add('worker','operator',pwd)
     if k=='hub':
         v.factor('manager',pwd,otp,factors.code(base64.b32decode(otp),int(time.time())//30-1))
     v.close()
-    cfg=dict(team='ops',port=port,host='127.0.0.1',interval=1,ca='cert/ca.crt',cert='cert/'+k+'.crt',key='cert/'+k+'.pem')
+    cfg=dict(team=team,port=port,host='127.0.0.1',interval=1,ca='cert/ca.crt',cert='cert/'+k+'.crt',key='cert/'+k+'.pem')
     if k=='hub':cfg.update(role='hub',peers={n:fleet.fingerprint(cert/(n+'.crt')) for n in sites})
     else:cfg.update(role='agent',site=k)
     (out/(k+'.json')).write_text(json.dumps(cfg))
 def launch(k,standalone=False):
-    cmd=[exe,'-B','-m','shiftops.server','--no-browser','--store',out/(k+'.db')]
+    cmd=[exe,'-B','-m','shiftops.server','--no-browser','--store',out/k/'business.db']
+    if enterprise:cmd.extend(['--business',grant])
     if not standalone:cmd.extend(['--fleet',out/(k+'.json')])
     runs[k]=proc=subprocess.Popen(cmd,cwd=root,env={**os.environ,'KL_TLS_PASSWORD':passwords[k]},stdout=subprocess.PIPE)
     urls[k]=proc.stdout.readline().decode().strip()
@@ -60,7 +65,9 @@ def api(k,path='fleet',data=None,status=200,who='worker'):
         return value
 def login(k,who='worker',offset=0):
     token=factors.code(base64.b32decode(otp),int(time.time())//30+offset) if who=='manager' else ''
-    auth[k,who]=api(k,'team/login',dict(name=who,team='ops',password=pwd,otp=token))['token']
+    if enterprise and who=='worker' and k in workers:
+        token=factors.code(base64.b32decode(workers[k]),int(time.time())//30+1)
+    auth[k,who]=api(k,'team/login',dict(name=who,team=team,password=pwd,otp=token))['token']
 def wait(k,**expect):
     until=time.monotonic()+14
     while time.monotonic()<until:
@@ -70,13 +77,23 @@ def wait(k,**expect):
     raise AssertionError((k,expect,r))
 def setmode(k,v,mode,code=200,who='manager'):
     return api('hub','fleet/control',dict(site=k,version=v,mode=mode),code,who)
+def write_check(k,status=200):
+    if not enterprise:return api(k,'demo/noc',{},status)
+    data=dict(kind='entra',data=base64.b64encode(json.dumps(dict(value=[
+        dict(id='1',createdDateTime='2026-01-01T00:00:00Z',status=dict(errorCode=0))])).encode()).decode())
+    return api(k,'signals/inspect',data,status)
 def blocked(k,reason):
-    assert api(k,'demo/noc',{},403)['error']==reason
+    assert write_check(k,403)['error']==reason
+def enroll(k):
+    workers[k]=api(k,'team/seed',{})['seed']
+    api(k,'team/factor',dict(password=pwd,seed=workers[k],otp=factors.code(base64.b32decode(workers[k]),int(time.time())//30)))
+    assert api(k,'office')['identity']['mfa']
 try:
     for k in ['hub']+sites:init(k)
     for k in ['hub']+sites:launch(k)
     login('hub','manager')
     login('hub')
+    if enterprise:enroll('hub')
     for k in sites:
         login(k)
         assert wait(k,applied=1,health='online')['counts']['users']==2
@@ -87,13 +104,21 @@ try:
     setmode('HAN',1,'local')
     setmode('HAN',1,'readonly',409)
     wait('HAN',applied=2)
-    api('HAN','demo/noc',{})
+    if enterprise:enroll('HAN')
+    write_check('HAN')
     from measure import dataset
     encode=lambda b:base64.b64encode(b).decode()
     tick='2026-12-14T14:00:00Z'
-    api('HAN','import',dict(name='example',adapter='zabbix',scope='lab',org='ops',observed=tick,ticket_time=tick,replay=tick,
+    files=dataset(25)
+    if enterprise:
+        from datetime import datetime,timezone
+        from shiftops.demo import make_receipt
+        tick=datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+        files[2]=make_receipt(*files[:2],config=dict(scope='lab',observed=tick,ticket_time=tick,event_source='monitor.lab',
+                                ticket_source='register.lab',filter_id='handover.v1'))
+    api('HAN','import',dict(name='example',adapter='zabbix',scope='lab',org=team,observed=tick,ticket_time=tick,replay=None if enterprise else tick,
         event_source='monitor.lab',ticket_source='register.lab',filter_id='handover.v1',
-        parts=[encode(x) for x in dataset(25)]+[None]))
+        parts=[encode(x) for x in files]+[None]))
     source=dict(kind='entra',data=encode(json.dumps(dict(value=[
         dict(id=str(i),userId='source-identity',ipAddress='client-alias',createdDateTime=f'2026-01-01T00:0{i}:00Z',
              status=dict(errorCode=int(i!=5))) for i in range(6)])).encode()))
@@ -105,10 +130,13 @@ try:
         if state['counts']['flags']==1:break
         assert time.monotonic()<until
         time.sleep(.12)
-    assert state['counts']['pending']==25 and state['counts']['reports']==1 and state['demo']
+    assert state['counts']['pending']==25 and state['counts']['reports']==1 and state['demo']==(not enterprise)
     assert 'source-identity' not in json.dumps(state)
     record('station shift and SOC imports -> 25 pending, 1 review at hub, source identifiers absent')
     blocked('TYO','mfa_policy')
+    if enterprise:
+        enroll('TYO')
+        enroll('LON')
     record('admin + MFA, operator denied, stale version rejected, per-site enforcement')
     setmode('HAN',2,'readonly')
     wait('HAN',applied=3)
@@ -117,7 +145,7 @@ try:
     setmode('LON',1,'local')
     wait('LON',applied=2)
     blocked('TYO','central_readonly')
-    api('LON','demo/noc',{})
+    write_check('LON')
     record('read-only, revoked site and independent writable site')
     stop('hub')
     time.sleep(3.4)
@@ -128,7 +156,7 @@ try:
     wait('LON',applied=2)
     wait('HAN',applied=3,mode='readonly')
     wait('TYO',health='blocked')
-    api('LON','demo/noc',{})
+    write_check('LON')
     assert len(api('hub',who='manager')['history'])==4
     record('persistent policies, history and reconnection')
     stop('LON')
@@ -136,6 +164,6 @@ try:
     login('LON')
     blocked('LON','central_readonly')
     record('managed vault remains read-only without agent configuration')
-    (e/('control-portable.json' if portable else 'control.json')).write_text(json.dumps(dict(flow=log,portable=portable,stations=3,transport='TLS1.3 mTLS loopback'),indent=2))
+    (e/(('business-' if enterprise else '')+('control-portable.json' if portable else 'control.json'))).write_text(json.dumps(dict(flow=log,portable=portable,stations=3,transport='TLS1.3 mTLS loopback'),indent=2))
 finally:
     for k in list(runs):stop(k)

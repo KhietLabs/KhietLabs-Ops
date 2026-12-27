@@ -51,6 +51,17 @@ export function Cases({t,me,team}:{t:T,me?:Any,team:()=>void}){
  }
  const alert=error&&<p className="error" role="alert">{error}</p>
  if(!data)return <p role="status">{error||'…'}</p>
+ const uploadForm=<form className="form7" onSubmit={upload}>
+ <p>{t('Chỉ nhập mã đã ẩn danh. Mỗi hồ sơ còn mở liên kết tối đa một ticket và một xác nhận mới nhất.','Use pseudonyms only. One current ticket and latest acceptance per open case.')}</p>
+ <a className="link" href="/cases.json" download><ArrowDownToLine/>{t('Tải JSON mẫu','Download example JSON')}</a>
+ <label>{t('Hồ sơ, ticket và xác nhận · JSON','Cases, tickets and receipts · JSON')}<input name="data" required type="file" accept=".json"/></label>
+ <label>{t('Danh mục CISA KEV mới hơn · tùy chọn','Newer CISA KEV catalog · optional')}<input name="feed" type="file" accept=".json"/></label>
+ <small>{t('Chỉ dùng danh mục từ nguồn tin cậy. Kiểm tra tệp ở máy này, chưa ghi vào kho.','Use trusted catalogs. Local inspection does not save the data.')}</small>
+ <button className="primary" disabled={busy}>{busy?'…':t('Đối soát','Review')}</button></form>
+ if(data.empty)return <section className="empty9"><ShieldCheck/><h1>{t('Đối soát khắc phục','Remediation review')}</h1>
+ <p>{t('Chưa nhập hồ sơ. Đối chiếu hồ sơ nội bộ, ticket và xác nhận với danh mục CISA KEV.','Import case, ticket and receipt records to check against CISA KEV.')}</p>
+ {canImport&&<button className="primary" id="import7" onClick={()=>open('import')}><FileInput/>{t('Nhập hồ sơ','Import cases')}</button>}
+ {modal==='import'&&<Dialog title={t('Nhập hồ sơ','Import cases')} close={()=>{if(!busy)open('')}}>{uploadForm}{alert}</Dialog>}</section>
  const rows:Any[]=data.rows, source=data.catalog
  const isGap=(r:Any)=>r.status!=='matched'
  const isOpen=(r:Any)=>!data.actions?.[r.id]
@@ -94,7 +105,7 @@ export function Cases({t,me,team}:{t:T,me?:Any,team:()=>void}){
  <div className="feed7"><Database/><span>CISA KEV · {source.version} · {count(source.count)} {t('mục','entries')}{data.custom?t(' · Tệp tự cung cấp',' · Supplied file'):''}</span>
  {stale&&<b className="warn">{t('Danh mục quá 7 ngày','Catalog over 7 days old')}</b>}
  <button className="link" onClick={()=>open('source')}>{t('Nguồn & quy tắc','Source & rules')}<ArrowUpRight/></button>
- {!data.sample&&<button className="link" onClick={()=>perform(async()=>show(await api('cases')))}>{t('Ca mẫu','Demo')}</button>}</div>
+ {!me?.business&&!data.sample&&<button className="link" onClick={()=>perform(async()=>show(await api('cases')))}>{t('Ca mẫu','Demo')}</button>}</div>
  {raw&&<div className="bar7 preview7">{me?<button disabled={busy} className="primary" id="keep7" onClick={()=>perform(async()=>{
  const r=await api('cases/register',{...raw,digest:data.digest});await archive();show(await api('cases/runs/'+r.run))
  })}><FileCheck2/>{t('Lưu đợt đối soát','Save review')}</button>:<button className="link" onClick={team}>{t('Vào kho nhóm để lưu','Join a team to save')}</button>}
@@ -118,13 +129,7 @@ export function Cases({t,me,team}:{t:T,me?:Any,team:()=>void}){
  <section className="proof7">{detail||<small>{t('Chọn một hồ sơ để xem bằng chứng.','Select a case to inspect evidence.')}</small>}</section></div>
  {modal&&<Dialog title={({import:t('Nhập hồ sơ','Import cases'),source:t('Nguồn và quy tắc','Source and rules'),history:t('Các đợt đã lưu','Saved runs'),detail:t('Bằng chứng','Evidence'),confirm:t('Xác nhận quyết định','Confirm decision')} as Any)[modal]} close={close}>
  {modal==='detail'&&detail}
- {modal==='import'&&<form className="form7" onSubmit={upload}>
- <p>{t('Chỉ nhập mã đã ẩn danh. Mỗi hồ sơ còn mở liên kết tối đa một ticket và một xác nhận mới nhất.','Use pseudonyms only. One current ticket and latest acceptance per open case.')}</p>
- <a className="link" href="/cases.json" download><ArrowDownToLine/>{t('Tải JSON mẫu','Download example JSON')}</a>
- <label>{t('Hồ sơ, ticket và xác nhận · JSON','Cases, tickets and receipts · JSON')}<input name="data" required type="file" accept=".json"/></label>
- <label>{t('Danh mục CISA KEV mới hơn · tùy chọn','Newer CISA KEV catalog · optional')}<input name="feed" type="file" accept=".json"/></label>
- <small>{t('Chỉ dùng danh mục từ nguồn tin cậy. Kiểm tra tệp ở máy này, chưa ghi vào kho.','Use trusted catalogs. Local inspection does not save the data.')}</small>
- <button className="primary" disabled={busy}>{busy?'…':t('Đối soát','Review')}</button></form>}
+ {modal==='import'&&uploadForm}
  {modal==='history'&&(!runs.length?<p>{t('Chưa có đợt lưu.','No saved runs.')}</p>:runs.map(r=><button key={r.id} className="choice" disabled={busy} onClick={()=>perform(async()=>show(await api('cases/runs/'+r.id)))}>#{r.id} · {utc(r.cutoff)} UTC · {r.actor}</button>))}
  {modal==='source'&&<div className="form7"><h3>CISA KEV · {source.version}</h3>
  <p>{t('Chỉ đối chiếu mã CVE đã có trong hồ sơ, theo ngày thêm UTC. Đây là danh mục tĩnh. Hạn CISA để tham khảo. Hạn nội bộ xác định việc đến hạn.','Static catalog joined by supplied CVE and UTC addition date. Only the internal deadline controls due status.')}</p>

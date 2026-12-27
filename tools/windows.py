@@ -31,12 +31,12 @@ for name in deps:
 for f in lib.glob('_cffi_backend*.pyd'):cp(f,runtime/'lib'/f.name)
 for f in (src/'shiftops').glob('*.py'):cp(f,dest/'shiftops'/f.name)
 for f in ('fixtures','fonts','static'):folder(src/'shiftops'/f,dest/'shiftops'/f)
-for f in ('check_shift.py','reconcile.py','Shift Review.cmd','README.md','docs/HUONG_DAN.md','docs/THUONG_MAI.md','docs/PILOT.md','docs/P3.md','docs/P4.md','docs/P5.md','docs/P6.md','docs/P7.md','docs/P8.md','Exercise.cmd','docs/QUYEN.md','examples/pilot.csv','examples/sources.json','capture.cmd'):cp(src/f,dest/f)
+for f in ('check_shift.py','reconcile.py','Business.cmd','docs/P9.md','docs/QUYEN.md','docs/P8.md','docs/P6.md','docs/P7.md','docs/P5.md','capture.cmd'):cp(src/f,dest/f)
 for dep in ('@fontsource/be-vietnam-pro','@fontsource-variable/inter','lucide-react','react','react-dom','scheduler'):
     d=src/'ui/node_modules'/dep
     f=next(d.glob('LICENSE*'))
     cp(f,dest/'notices'/(d.name+'.txt'))
-archive=out/'KhietLabs-Shift-Review-8.0.0-win-x64.zip'
+archive=out/'KhietLabs-Shift-Review-9.0.0-win-x64.zip'
 bad=[]
 banned=[x.lower().encode() for d in (Path.home(),src,lib,embed.parent,out) for x in (str(d),d.as_posix())]
 banned.extend(v.lower().encode() for v in os.environ.get('SR_EXCLUDE','').split('|') if v)

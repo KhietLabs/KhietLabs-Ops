@@ -53,7 +53,8 @@ def derive(password,salt):
     return hashlib.scrypt(password.encode('utf8'),salt=salt,n=32768,r=8,p=3,maxmem=64*1024*1024)
 
 class Vault(Store):
-    def __init__(self,path,create=False):
+    def __init__(self,path,create=False,office=None):
+        self.office=office
         import msvcrt
         self.path=path
         self.lock=threading.RLock()
@@ -74,6 +75,13 @@ class Vault(Store):
                 upgrade(path,self.conn,DDL)
                 self.conn.execute('CREATE TABLE member(name TEXT PRIMARY KEY,role TEXT, salt BLOB, digest BLOB, active INTEGER DEFAULT 1)')
                 self.conn.commit()
+            exists=self.conn.execute("SELECT 1 FROM sqlite_master WHERE name='business_install'").fetchone()
+            if create and office:
+                self.conn.execute('CREATE TABLE business_install(team TEXT PRIMARY KEY)')
+                self.conn.execute('INSERT INTO business_install VALUES(?)',(office.team,))
+            elif not create:
+                check(bool(office)==bool(exists),'deployment')
+                if office:check(self.conn.execute('SELECT team FROM business_install').fetchone()[0]==office.team,'tenant')
             factors.enroll(self.conn)
             self.conn.commit()
             self.conn.execute('PRAGMA temp_store=MEMORY')
@@ -146,6 +154,8 @@ class Vault(Store):
         salt=secrets.token_bytes(16)
         secret=derive(password,salt)
         with self.session(True) as db:
+            if self.office:
+                check(db.execute('SELECT count(*) FROM member WHERE active').fetchone()[0]<self.office.grant['seats'],'seats')
             check(db.execute('INSERT OR IGNORE INTO member(name,role,salt,digest) VALUES(?,?,?,?)',
                         (name.lower(),role,salt,secret)).rowcount,'member_exists')
 
@@ -175,7 +185,8 @@ class Vault(Store):
         self.guard.close()
 
 class Teams:
-    def __init__(self,path):
+    def __init__(self,path,office=None):
+        self.office=office
         self.root=Path(path).parent/(Path(path).name+'.teams')
         self.open={}
         self.lock=threading.RLock()
@@ -183,6 +194,7 @@ class Teams:
         self.failures=[]
 
     def vault(self,team,create=False):
+        if self.office:check(team==self.office.team,'team_scope')
         check(os.name=='nt','windows_required')
         check(re.fullmatch('[a-z0-9][-a-z0-9]{1,39}',team),'team_id')
         if team in self.open:
@@ -191,7 +203,7 @@ class Teams:
         target=self.root/('team-'+team+'.klo')
         if not create:check(target.is_file(),'login')
         self.root.mkdir(exist_ok=True,parents=True)
-        obj=Vault(target,create)
+        obj=Vault(target,create,self.office)
         self.open[team]=obj
         return obj
 
@@ -232,17 +244,18 @@ class Teams:
             token=secrets.token_urlsafe(36)
             for k,v in list(self.sessions.items()):
                 if ts-v[1]>1800 or ts-v[2]>28800:self.sessions.pop(k,None)
+            if self.office:identity['business']=True
             self.sessions[token]=[dict(identity,mfa=enabled and not recovered,recovered=recovered),ts,ts]
             return dict(token=token,identity=self.sessions[token][0])
 
-    def get(self,token):
+    def get(self,token,touch=True):
         with self.lock:
             pair=self.sessions.get(token)
             ts=time.monotonic()
             if not pair or ts-pair[1]>1800 or ts-pair[2]>28800:
                 self.sessions.pop(token,None)
                 raise Invalid('session_expired')
-            pair[1]=ts
+            if touch:pair[1]=ts
             return pair[0]
 
     def revoke(self,team,name):
