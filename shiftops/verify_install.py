@@ -21,7 +21,8 @@ def verify(root):
     for sub in ('runtime','shiftops'):
         for f in (folder/sub).rglob('*'):
             if f.is_file() and f.relative_to(root).as_posix() not in names:raise ValueError('unexpected_file')
-    if not {'KhietLabs Shift Review/organization.json','KhietLabs Shift Review/Business.cmd'}<=names:
+    grants={'KhietLabs Shift Review/organization.json','KhietLabs Shift Review/store.json'}
+    if len(names & grants)!=1 or 'KhietLabs Shift Review/Business.cmd' not in names:
         raise ValueError('missing')
     return len(names)+2
 if __name__=='__main__':

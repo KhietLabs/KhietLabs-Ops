@@ -1,0 +1,189 @@
+// KhietLabs 13. The signed catalog and secrets are configured by the publisher.
+const encoder=new TextEncoder()
+const bytes=s=>encoder.encode(s)
+const hex=data=>Array.from(new Uint8Array(data),n=>n.toString(16).padStart(2,'0')).join('')
+const digest=async value=>hex(await crypto.subtle.digest('SHA-256',bytes(value)))
+const now=()=>Math.floor(Date.now()/1000)
+const api='https://api-merchant.payos.vn/v2/payment-requests'
+const url='https://pay.payos.vn/web/'
+const ordered=o=>Object.fromEntries(Object.keys(o).sort().map(k=>[k,o[k]]))
+const day=n=>new Date(n*1000).toISOString().slice(0,10)
+const baseHeaders={'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'}
+const json=(body,status=200)=>Response.json(body,{status,headers:baseHeaders})
+const error=(msg,status=400)=>json({error:msg},status)
+function check(ok,code){if(!ok)throw Error(code)}
+function stringify(data){
+  return Object.keys(data).sort().map(k=>{
+    let v=data[k]
+    if(Array.isArray(v))v=JSON.stringify(v.map(x=>x&&typeof x==='object'?ordered(x):x))
+    if(v==null||v==='null'||v==='undefined')v=''
+    return k+'='+v
+  }).join('&')
+}
+async function merchant(env,method,order){
+  const key=await crypto.subtle.importKey('raw',bytes(env.CHECKSUM_KEY),{name:'HMAC',hash:'SHA-256'},false,['sign','verify'])
+  const headers={'x-api-key':env.API_KEY,'x-client-id':env.CLIENT_ID,'Content-Type':'application/json'}
+  const args={method,headers,redirect:'manual',signal:AbortSignal.timeout(8000)}
+  if(method==='POST'){
+    const dest=env.RETURN_ORIGIN+'/'
+    check(/^https:\/\/[a-z0-9.-]+\/$/.test(dest),'configuration')
+    const fields={amount:order.amount,cancelUrl:dest,description:'K'+order.code,orderCode:order.code,returnUrl:dest}
+    args.body=JSON.stringify({...fields,expiredAt:order.until_at,signature:hex(await crypto.subtle.sign('HMAC',key,bytes(stringify(fields))))})
+  }
+  const response=await fetch(api+(method==='GET'?'/'+order.code:''),args)
+  if(!response.ok)throw Error('provider_unavailable')
+  const {code,data,signature}=await response.json()
+  check(code==='00'&&data,'provider_unavailable')
+  check(/^[a-f0-9]{64}$/i.test(signature)&&await crypto.subtle.verify('HMAC',key,
+    Uint8Array.from(signature.match(/../g),s=>parseInt(s,16)),bytes(stringify(data))),'signature')
+  check(data.orderCode===order.code&&data.amount===order.amount,'order_mismatch')
+  return data
+}
+function publicState(row){
+  const view={order:row.code,status:row.state,amount:row.amount,seats:row.seats,days:row.days,until:row.until_at}
+  if(row.state==='pending'&&row.until_at>now())view.checkout=url+row.link
+  if(row.state==='paid')view.receipt=JSON.parse(row.receipt)
+  return json(view)
+}
+const one=(env,device)=>env.DB.prepare('SELECT * FROM purchases WHERE device=?').bind(device).first()
+const sql=(env,query,...args)=>env.DB.prepare(query).bind(...args)
+async function hold(env,row,reason){
+  await sql(env,"UPDATE purchases SET state='review',reason=? WHERE code=? AND state IN ('creating','pending')",reason,row.code).run()
+}
+async function order(env,device,policy,ip){
+  const stamp=now()
+  const slot=Math.floor(stamp/3600)
+  const bucket=await digest(ip+'|'+slot+'|'+env.LIMIT_SALT)
+  const throttle=await sql(env,'INSERT INTO limits(bucket,used,expires) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET used=used+1 RETURNING used',bucket,stamp+7200).first()
+  if(throttle.used>5)return error('limit',429)
+  // A durable reservation precedes the only POST. Never retry uncertain creates.
+  const code=10000000+crypto.getRandomValues(new Uint32Array(1))[0]%90000000
+  const result=await sql(env,`INSERT OR IGNORE INTO purchases
+    (device,code,campaign,created,until_at,amount,seats,days,state,next_poll)
+    SELECT ?,?,?,?,?,?,?,?,'creating',? WHERE
+    (SELECT count(*) FROM purchases WHERE campaign=? AND created>=?)<?`,
+    device,code,policy.id,stamp,stamp+3600,policy.amount,policy.seats,policy.days,stamp+60,
+    policy.id,stamp-86400,policy.daily).run()
+  let row=await one(env,device)
+  if(!row)return error('capacity',429)
+  if(result.meta.changes!==1)return publicState(row)
+  try{
+    const data=await merchant(env,'POST',row)
+    check(data.status==='PENDING'&&data.currency==='VND'&&/^[0-9a-f]{32}$/.test(data.paymentLinkId)&&
+      data.checkoutUrl===url+data.paymentLinkId,'link')
+    await sql(env,"UPDATE purchases SET state='pending',link=?,next_poll=? WHERE code=? AND state='creating'",
+      data.paymentLinkId,now()+8,code).run()
+  }catch{
+    // A lost POST goes to manual review. Do not guess the payment link or POST twice.
+    await sql(env,"UPDATE purchases SET next_poll=? WHERE code=? AND state='creating'",now()+15,code).run()
+  }
+  return publicState(await one(env,device))
+}
+async function issue(env,row,data){
+  const policy=JSON.parse(env.PROFILE).data
+  const tx=data.transactions
+  check(row.campaign===policy.id&&row.amount===policy.amount&&row.days===policy.days&&row.seats===policy.seats,'policy')
+  check(data.status==='PAID'&&data.amountPaid===row.amount&&data.amountRemaining===0&&
+    Array.isArray(tx)&&tx.length>0&&tx.length<=12&&tx.every(t=>Number.isSafeInteger(t.amount)&&t.amount>0&&typeof t.reference==='string'&&t.reference.trim())&&
+    tx.reduce((a,t)=>a+t.amount,0)===row.amount,'amount')
+  const refs=await Promise.all(tx.map(t=>digest(t.reference.trim())))
+  check(new Set(refs).size===refs.length,'duplicate')
+  const stamp=now()
+  check(stamp>=row.created&&stamp<=policy.until+86400,'late')
+  const payload=ordered({v:'kl-online-13',device:row.device,order:row.code,link:row.link,
+    amount:row.amount,issued:stamp,expires:day(stamp+(row.days-1)*86400),seats:row.seats,
+    campaign:row.campaign,serial:(await digest(row.device+'|'+row.link)).slice(0,32)})
+  const secret=Uint8Array.from(atob(env.LICENSE_KEY),c=>c.charCodeAt(0))
+  const key=await crypto.subtle.importKey('pkcs8',secret,{name:'Ed25519'},false,['sign'])
+  const signature=hex(await crypto.subtle.sign('Ed25519',key,bytes(JSON.stringify(payload))))
+  const doc=JSON.stringify({data:payload,signature})
+  try{
+    await env.DB.batch([
+      ...refs.map(ref=>sql(env,'INSERT INTO transfer_refs(ref,code) VALUES(?,?)',ref,row.code)),
+      sql(env,"UPDATE purchases SET state='paid',receipt=?,settled=?,reason=NULL WHERE code=? AND state='pending'",doc,stamp,row.code)
+    ])
+  }catch{
+    await hold(env,row,'reference_check')
+  }
+}
+async function poll(env,row){
+  const stamp=now()
+  if(!['pending','creating'].includes(row.state)||row.next_poll>stamp)return
+  const claimed=await sql(env,"UPDATE purchases SET next_poll=?,attempts=attempts+1 WHERE code=? AND state=? AND next_poll<=?",stamp+30,row.code,row.state,stamp).run()
+  if(!claimed.meta.changes)return
+  try{
+    const data=await merchant(env,'GET',row)
+    if(row.state==='creating'){
+      // An unknown link must be reviewed by the seller; never auto-attach by order code alone.
+      return await hold(env,row,'confirm_link')
+    }
+    check(data.id===row.link,'link')
+    if(data.status==='PAID')return await issue(env,row,data)
+    check(data.amountPaid===0&&Array.isArray(data.transactions)&&data.transactions.length===0,'amount')
+    if(['EXPIRED','CANCELLED'].includes(data.status)){
+      await sql(env,"UPDATE purchases SET state='closed' WHERE code=? AND state='pending'",row.code).run()
+    }else check(data.status==='PENDING'||data.status==='PROCESSING','status')
+  }catch(e){
+    if(['signature','order_mismatch','link','amount','policy','late','duplicate','status'].includes(e.message))
+      await hold(env,row,e.message)
+    else if((row.state==='creating'&&row.attempts>=2)||stamp>row.until_at+86400)await hold(env,row,'provider_check')
+    else await sql(env,"UPDATE purchases SET next_poll=? WHERE code=? AND state IN ('pending','creating')",stamp+Math.min(300,30*(1+row.attempts)),row.code).run()
+  }
+}
+async function scheduled(env){
+  const due=await sql(env,"SELECT * FROM purchases WHERE state IN ('pending','creating') AND next_poll<=? ORDER BY next_poll LIMIT 6",now()).all()
+  for(const row of due.results)await poll(env,row)
+  await sql(env,'DELETE FROM limits WHERE expires<?',now()).run()
+}
+async function handle(req,env){
+  const path=new URL(req.url).pathname
+  const configured=!!(env.DB&&env.PROFILE&&env.LICENSE_KEY&&env.API_KEY&&env.CHECKSUM_KEY&&env.CLIENT_ID&&env.LIMIT_SALT&&env.RETURN_ORIGIN)
+  const saleOpen=configured&&env.SALES==='public'&&JSON.parse(env.PROFILE).data.until>=now()+3600
+  const trialOpen=configured&&env.SALES==='pilot'&&!!env.PILOT_DEVICE&&JSON.parse(env.PROFILE).data.until>=now()+3600
+  if(req.method==='GET'&&path==='/health')return json({service:'KhietLabs',configured,saleOpen,trialOpen})
+  if(req.method==='GET'&&env.ASSETS){
+    if(path==='/download'&&saleOpen){
+      const parts=await Promise.all([0,1].map(i=>env.ASSETS.fetch(new URL('/bundle'+i+'.bin',req.url).href)))
+      check(parts.every(p=>p.ok),'asset')
+      const stream=new ReadableStream({async start(c){for(const p of parts){const reader=p.body.getReader()
+        for(;;){const v=await reader.read();if(v.done)break;c.enqueue(v.value)}}c.close()}})
+      return new Response(stream,{headers:{...baseHeaders,'Content-Type':'application/zip','Content-Disposition':'attachment; filename="KhietLabs-Business-13.zip"'}})
+    }
+    if(path==='/'&&saleOpen){
+      const file=await env.ASSETS.fetch(new URL('/index.html',req.url).href)
+      check(file.status===200,'site')
+      return new Response(file.body,{headers:{...baseHeaders,'Content-Type':'text/html; charset=utf-8',
+        'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'"}})
+    }
+    if(path==='/')return new Response('KhietLabs · Tạm ngừng nhận đơn mới. Đơn đã tạo vẫn được đối soát trong ứng dụng.',
+      {status:503,headers:{...baseHeaders,'Content-Type':'text/plain; charset=utf-8'}})
+  }
+  if(req.method!=='POST'||!['/v1/create','/v1/status','/v1/ack'].includes(path))return error('unavailable',404)
+  if(req.headers.has('origin')||req.headers.get('content-type')!=='application/json'||
+     !/^[1-9][0-9]{0,3}$/.test(req.headers.get('content-length')||'')||Number(req.headers.get('content-length'))>768)return error('request')
+  const body=await req.json()
+  if(!/^[a-f0-9]{64}$/.test(body.key)||typeof body.key!=='string')return error('request')
+  const device=await digest(body.key)
+  let row=await one(env,device)
+  if(path==='/v1/create'&&!row){
+    if(!configured||env.SALES!=='public'&&!(env.SALES==='pilot'&&device===env.PILOT_DEVICE))return error('paused',403)
+    const p=JSON.parse(env.PROFILE).data
+    if(body.campaign!==p.id||body.amount!==p.amount||p.from>now()||p.until<now()+3600)return error('changed',409)
+    return order(env,device,p,req.headers.get('CF-Connecting-IP')||'local')
+  }
+  if(!row)return error('unknown',404)
+  if(path==='/v1/ack'){
+    if(row.state!=='paid'||body.order!==row.code)return error('not_paid',409)
+    if(!row.acknowledged)await sql(env,"UPDATE purchases SET acknowledged=? WHERE code=? AND acknowledged IS NULL",now(),row.code).run()
+    return json({acknowledged:true})
+  }
+  if(row.next_poll<=now()&&['pending','creating'].includes(row.state)){
+    await poll(env,row)
+    row=await one(env,device)
+  }
+  return publicState(row)
+}
+export default {
+  async fetch(req,env){try{return await handle(req,env)}catch{return error('unavailable',503)}},
+  async scheduled(_event,env,ctx){ctx.waitUntil(scheduled(env))}
+}

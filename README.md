@@ -1,4 +1,10 @@
-# KhietLabs Ops · Business 12.0
+# KhietLabs Ops · Business 13.0
+
+Khách tải ứng dụng Windows, xem gói, tạo đơn payOS ngay trên bản cài cần kích hoạt. Worker đối soát định kỳ trên D1, ký giấy phép theo bản cài và chờ máy khách báo nhận. Khách có thể đóng ứng dụng rồi mở lại. Mã nguồn không kèm thông tin đăng nhập hoặc giấy phép đã cấp. Trạng thái dịch vụ phụ thuộc vào việc triển khai và cấu hình thực tế.
+
+[Hướng dẫn người mua](docs/P13.md) · [Vận hành cửa hàng và nghiệm thu](docs/PHAN-PHOI-P13.md)
+
+## Các phiên bản trước
 
 P12 cho phép đặt giá theo hợp đồng hoặc theo gói tự phục vụ. Khách ghép máy một lần, duyệt báo giá rồi thanh toán qua payOS. Máy bán đối soát, ký và giữ biên nhận cho đến khi máy khách xác nhận đã áp dụng. Có thể tiếp tục dùng chứng từ ngoại tuyến. [Hướng dẫn máy khách](docs/P12.md) · [Vận hành máy bán](docs/PHAN-PHOI-P12.md).
 

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KhietLabs Ops · Kích hoạt Business</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#09131e;color:#f2f7fa;font:16px/1.55 'Segoe UI',Arial,sans-serif;min-height:100dvh}
+header,main,footer{width:min(1060px,92%);margin:auto}header,footer,.brand,.row,li{display:flex;align-items:center;gap:12px}
+header,footer,.row{justify-content:space-between;flex-wrap:wrap}header{padding:26px 0;border-bottom:1px solid #273a4d}
+.brand{font-size:21px;letter-spacing:-.8px;font-weight:650}.brand em{font-style:normal;color:#68e3cc}
+small,dt,p,footer{color:#abc0d1}small{font-size:14px}main{padding:clamp(35px,7vh,92px) 0}
+h1,h2,p{margin:0}h1{font-size:clamp(27px,3.5vw,42px);line-height:1.18;letter-spacing:-1.2px;margin:8px 0 14px}
+h2{font-size:20px;letter-spacing:-.4px}.grid{display:grid;grid-template-columns:1.02fr 1fr;border:1px solid #354b61;border-radius:18px;margin-top:36px;overflow:hidden;background:#101e2c}
+section{padding:clamp(24px,3.2vw,43px);min-width:0}section+section{border-left:1px solid #354b61;background:#0e1a26}
+dl{margin:24px 0 0}.row{gap:6px;padding:13px 0;border-bottom:1px solid #273b4f}dd{margin:0;font-weight:600}
+strong{font-size:clamp(32px,4vw,46px);letter-spacing:-1px;display:block;margin:8px 0}strong,dd{font-variant-numeric:tabular-nums}
+#price{color:#75ead5}ol{list-style:none;padding:0;margin:22px 0}li{margin:14px 0;color:#98b0c2}
+li i{font:600 14px/28px 'Segoe UI';text-align:center;color:#a8bacb;width:28px;border-radius:50%;background:#1c2e40}
+li.current{color:white}li.current i{outline:1px solid #63e9cf;color:#63e9cf}li.ok{color:#60e1c7}li.ok i{background:#123a38;color:#71ebd6}
+button,a{font:600 16px/1.3 'Segoe UI';cursor:pointer;padding:15px 16px;border-radius:9px;border:0;color:#051d24;background:#5ee2cb;display:block;width:100%;text-decoration:none;text-align:center;transition:background .2s,transform .2s}
+button:hover,a:hover{background:#8cebdc;transform:translateY(-1px)}button:disabled{opacity:.6;cursor:default}
+button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:4px}button.secondary{color:#c1d6e6;background:none;border:1px solid #455e70;margin-top:12px}
+[hidden]{display:none!important}#note,#warn{font-size:14px;margin-top:18px}#warn{color:#ffc683}
+#tag{color:#63e1c9;font-size:13px;letter-spacing:1.2px;font-weight:650}footer{font-size:13px;padding:18px 0 32px;border-top:1px solid #273a4d}
+@media(max-width:740px){header{padding:16px 0}.grid{grid-template-columns:1fr;margin-top:22px}section+section{border:0;border-top:1px solid #354b61}main{padding:26px 0}.row{font-size:14px;padding:9px 0}section{padding:20px}ol{display:flex;justify-content:space-between;gap:6px}li{flex-direction:column;gap:6px;font-size:12px;margin:0}header small{font-size:12px}.brand{font-size:18px}dl{margin-top:10px}p{font-size:14px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head>
+<body>
+<header><div class="brand"><svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true" fill="none" stroke-width="4" stroke-linecap="round"><path stroke="#fff" d="M8 7v22M8 21h4L25 8h3"/><path stroke="#56e0c7" d="M17 20h4l7 8h1"/></svg><span>KhietLabs <em>Ops</em></span></div><small>Business · 13.0</small></header>
+<main>
+<div id="tag">GIẤY PHÉP WINDOWS</div>
+<h1 id="title" role="status">Đang kiểm tra bản quyền</h1>
+<p id="intro">Chờ ứng dụng xác minh thông tin đã lưu trên máy.</p>
+<div class="grid"><section>
+<h2>KhietLabs Ops Business</h2><strong id="price">—</strong><small>Thanh toán một lần qua payOS</small>
+<dl>
+<div class="row"><dt>Số tài khoản</dt><dd id="seats">—</dd></div>
+<div class="row"><dt>Thời hạn</dt><dd id="days">—</dd></div>
+<div class="row"><dt>Mã đơn</dt><dd id="code">Chưa tạo</dd></div>
+</dl></section>
+<section><h2>Tiến trình kích hoạt</h2>
+<ol><li><i>1</i>Xác nhận</li><li><i>2</i>Thanh toán</li><li><i>3</i>Kích hoạt</li></ol>
+<button hidden id="buy">Tạo đơn thanh toán</button>
+<a id="pay" target="_blank" rel="noopener noreferrer" hidden>Mở mã QR payOS ↗</a>
+<button hidden class="secondary" id="refresh">Kiểm tra lại</button>
+<p id="note"></p><p id="warn" role="alert" hidden></p></section></div>
+</main><footer><span>KhietLabs · Máy khách Windows x64</span><span id="update">Chưa kết nối</span></footer>
+<script>
+const el=id=>document.getElementById(id)
+if(location.hash.length===49)sessionStorage.setItem('kl13',location.hash.slice(1))
+history.replaceState(null,'','/')
+const token=sessionStorage.getItem('kl13')
+let finished=false,locked=false
+const msg={new:['Xác nhận gói của bạn','Kiểm tra giá và thời hạn trước khi tạo đơn.','Chỉ chuyển tiền sau khi kiểm tra đúng người thụ hưởng trong ứng dụng ngân hàng.'],
+creating:['Đang chuẩn bị thanh toán','Đơn của bạn được lưu trên máy này.','Không tạo thêm đơn. Ứng dụng sẽ tự kiểm tra.'],
+pending:['Chờ thanh toán','Mở payOS và quét mã bằng ứng dụng ngân hàng.','Chỉ chuyển một lần, giữ nguyên số tiền và nội dung. Sau khi nhận đủ tiền, ứng dụng sẽ tự kích hoạt.'],
+active:['Đã kích hoạt bản quyền','KhietLabs Ops sẽ mở trong ít giây.','Không cần nhập mã. Bạn có thể mở lại ứng dụng trên máy này.'],
+closed:['Đơn đã đóng','Liên hệ bên bán nếu đã chuyển tiền.','Không chuyển thêm vào mã cũ.'],
+review:['Cần đối soát','Ghi lại mã đơn để bên bán kiểm tra.','Không chuyển thêm tiền cho đến khi có kết quả.']}
+const issues={offline:'Đang chờ kết nối lại. Không chuyển tiền thêm.',paused:'Kênh bán đang tạm dừng hoặc chưa cấp quyền cho máy này.',limit:'Đã đạt giới hạn yêu cầu. Hãy thử lại sau.',changed:'Gói đã hết thời hạn đăng ký. Hãy lấy bộ cài mới.'}
+async function query(path,method='GET'){
+ const r=await fetch('/'+path,{method,headers:{'x-enrollment':token},cache:'no-store'})
+ if(!r.ok)throw Error()
+ return r.json()
+}
+function display(s){
+ const a=msg[s.status]||msg.review
+ if(s.test)el('tag').textContent='NGHIỆM THU · MÁY CỤC BỘ'
+ el('title').textContent=a[0];el('intro').textContent=a[1];el('note').textContent=a[2]
+ el('price').textContent=s.amount.toLocaleString('vi-VN')+' ₫';el('seats').textContent=s.seats
+ el('days').textContent=s.expires?'Đến '+s.expires+' UTC':s.days+' ngày theo UTC'
+ el('code').textContent=s.order?'#'+s.order:'Chưa tạo'
+ const i={new:0,creating:0,pending:1,active:3,review:1,closed:0}[s.status]
+ document.querySelectorAll('li').forEach((v,n)=>{v.className=n<i?'ok':n===i?'current':'';v.firstElementChild.textContent=n<i?'✓':n+1})
+ el('buy').hidden=s.status!=='new'||locked||!!s.issue
+ el('pay').hidden=!s.checkout||!!s.issue||s.until*1000<=Date.now()
+ if(!el('pay').hidden)el('pay').href=s.checkout
+ el('refresh').hidden=['active','new','closed'].includes(s.status)&&!s.issue
+ el('warn').hidden=!s.issue
+ el('warn').textContent=s.issue?(issues[s.issue]||'Chưa xác minh được đơn. Hãy kiểm tra với bên bán.'):''
+ if(s.status==='pending'&&!s.checkout)el('note').textContent='Liên kết đã hết hạn. Chờ bên bán xác nhận.'
+ el('update').textContent='Cập nhật trên máy lúc '+new Date().toLocaleTimeString('vi-VN')
+ finished=s.status==='active'
+}
+async function poll(){
+ if(finished)return
+ try{display(await query('status'))}catch{el('warn').hidden=false;el('warn').textContent='Kiểm tra ứng dụng đang chạy trên máy. Đừng thanh toán lại.';el('pay').hidden=true}
+ if(!finished)setTimeout(poll,1800)
+}
+for(const [id,route] of [['buy','create'],['refresh','refresh']])el(id).onclick=async()=>{
+ el(id).disabled=true
+ try{await query(route,'POST');if(id==='buy'){locked=true;el('buy').hidden=true;el('title').textContent='Đang chuẩn bị thanh toán'}}
+ catch{el('warn').hidden=false;el('warn').textContent='Chưa gửi được yêu cầu. Kiểm tra phiên ứng dụng hoặc hạn đăng ký.'}
+ finally{el(id).disabled=false}
+}
+poll()
+</script></body></html>

@@ -1,0 +1,75 @@
+"""Exercise deployment control flow without a Cloudflare account or an Internet request."""
+import contextlib,io,json,os,secrets,uuid,zipfile
+from pathlib import Path
+from unittest.mock import patch
+import httpx
+import cloud13 as cloud
+import oauth13
+from host13 import SigningKey,publisher,canonical,policy,load,device_hash
+from verify_delivery import verify
+from hashlib import sha256
+
+def main():
+    home=Path(os.environ['SR_LAB'])/('cloud-test-'+secrets.token_hex(6))
+    home.mkdir()
+    dbid=str(uuid.uuid4())
+    acc='f'*32
+    requests=[]
+    variables={}
+    commands=[]
+    issuer=SigningKey.generate()
+    pub=bytes(issuer.verify_key).hex()
+    def mock(request):
+        path=request.url.path
+        requests.append([request.method,path.split('/')[-1]])
+        assert request.url.host=='api.cloudflare.com'
+        if path.endswith('/workers/subdomain'):obj={'subdomain':'test'}
+        elif path.endswith('/d1/database'):obj={'uuid':dbid}
+        elif path.endswith('/query'):obj=[{'success':True,'results':[]}]
+        elif path.endswith('/secrets'):
+            arg=json.loads(request.content)
+            assert arg['type']=='secret_text' and 'ISSUER' not in arg['name']
+            variables[arg['name']]=arg['text']
+            obj={}
+        else:raise AssertionError('unexpected request')
+        return httpx.Response(200,json={'success':True,'result':obj})
+    def probe(url,**opts):
+        status={'trialOpen':variables.get('SALES')=='pilot','configured':True,'saleOpen':False}
+        assert url.endswith(('/health','/download'))
+        return httpx.Response(404 if url.endswith('/download') else 200,json=status)
+    def mockpack(folder):
+        filename='KhietLabs Shift Review/store.json'
+        raw=(folder/'store.json').read_bytes()
+        manifest=(sha256(raw).hexdigest()+'  '+filename+'\n').encode()
+        with zipfile.ZipFile(folder/'KhietLabs-Ops-13-Windows.zip','w') as z:
+            z.writestr(filename,raw)
+            z.writestr('SHA256SUMS.txt',manifest)
+            z.writestr('SHA256SUMS.sig',issuer.sign(manifest).signature)
+    def fake_config(home,profile,mode,device):
+        assert mode=='pilot' and policy(profile)['amount']==2000
+        return {'SALES':mode,'PILOT_DEVICE':device,'API_KEY':'fixture'}
+    def command(folder,argv,*_):
+        commands.append(argv[0])
+        if 'deploy' in argv and '--dry-run' not in argv:
+            assert 'assets' not in json.loads((folder/'wrangler.jsonc').read_bytes())
+    real=httpx.Client
+    def client(**opts):return real(transport=httpx.MockTransport(mock),**opts)
+    with patch.object(publisher,'PUBLIC',pub),patch.object(cloud,'PUBLIC',pub),patch.object(cloud,'HOME',home),\
+         patch.object(cloud,'issuer',lambda:issuer),patch.object(cloud,'run',command),patch.object(cloud,'pack',mockpack),\
+         patch.object(cloud,'config',fake_config),patch.object(oauth13,'auth',lambda:(acc,'fixture')),\
+         patch.object(httpx,'Client',client),patch.object(httpx,'get',probe),contextlib.redirect_stdout(io.StringIO()):
+        cloud.publish(trial=True,oauth=True)
+        cloud.publish(trial=True,oauth=True)
+        cloud.publish(trial=True,action='report',oauth=True)
+        try:cloud.publish(trial=False,oauth=True)
+        except cloud.Invalid:pass
+        else:raise AssertionError('public deployment allowed')
+    assert requests.count(['POST','database'])==1 and commands.count('d1')==2
+    assert variables['SALES']=='pilot' and len(variables['PILOT_DEVICE'])==64
+    local=home/'cloud-pilot'/'windows'/'KhietLabs Shift Review'/'local'/'license13.klo'
+    assert device_hash(load(local)['key'])==variables['PILOT_DEVICE']
+    out=dict(cloudflare='mock',merchant='mock',trial=True,repeat_reuses_database=True,restricted_to_installation=True,
+             public_rejected=True,report=True)
+    Path(os.environ['SR_EVIDENCE'],'deploytest13.json').write_text(json.dumps(out,indent=2))
+    print(out)
+if __name__=='__main__':main()

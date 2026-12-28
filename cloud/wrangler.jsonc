@@ -1,0 +1,11 @@
+{
+  "name": "khietlabs-licenses",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-01-10",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "triggers": { "crons": ["* * * * *"] },
+  "d1_databases": [{"binding":"DB","database_name":"khietlabs-orders","database_id":"REPLACE_WITH_KHIETLABS_DB_ID"}],
+  "assets":{"directory":"./public","binding":"ASSETS","run_worker_first":true,"html_handling":"none"}
+}

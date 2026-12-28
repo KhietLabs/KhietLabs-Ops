@@ -23,6 +23,10 @@ def validate(doc):
     return doc
 
 def entitlement(path):
+    if path.name=='license13.klo':
+        from .online13 import grant
+        try:return grant(path)
+        except Exception:raise Invalid('license_invalid') from None
     from .publisher import PUBLIC
     try:
         check(path.stat().st_size<=4096,'license')

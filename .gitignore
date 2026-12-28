@@ -32,6 +32,14 @@
 !/tests/*.py
 !/tools/
 !/tools/*.py
+!/cloud/
+!/cloud/*.mjs
+!/cloud/*.sql
+!/cloud/wrangler.jsonc
+!/cloud/*.html
+!/tools/*.cjs
+!/tools/CHU-CUA-HANG-P13.cmd
+!/shiftops/*.html
 !/examples/
 !/examples/*.csv
 !/examples/*.json
