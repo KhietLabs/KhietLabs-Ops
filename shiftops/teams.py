@@ -136,7 +136,7 @@ class Vault(Store):
                     if guard:guard()
                     action,sid,eid=request_info.get()
                     db.execute('INSERT INTO activity(actor,action,sid,eid,stamp) VALUES(?,?,?,?,?)',
-                            (actor['name'] if actor else 'setup',action or 'setup',sid,eid,now()))
+                            (actor['name'] if actor else 'delivery' if action.startswith('billing.') else 'setup',action or 'setup',sid,eid,now()))
                 db.commit()
                 committed=True
                 if write:self.persist()

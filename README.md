@@ -1,4 +1,6 @@
-# KhietLabs Ops · Business 11.0
+# KhietLabs Ops · Business 12.0
+
+P12 cho phép đặt giá theo hợp đồng hoặc theo gói tự phục vụ. Khách ghép máy một lần, duyệt báo giá rồi thanh toán qua payOS. Máy bán đối soát, ký và giữ biên nhận cho đến khi máy khách xác nhận đã áp dụng. Có thể tiếp tục dùng chứng từ ngoại tuyến. [Hướng dẫn máy khách](docs/P12.md) · [Vận hành máy bán](docs/PHAN-PHOI-P12.md).
 
 Bản P11 bổ sung bộ ghép trạm mã hóa riêng cho mỗi máy, thay hồ sơ ngoại tuyến, xác nhận lại mật khẩu, đổi phiên sau khi bật MFA, truyền và kiểm tra bản sao mã hóa ở máy dự phòng, kiểm tra báo giá, đóng đơn và xuất lại biên nhận. [Hướng dẫn P11](docs/P11.md) · [Công cụ phía bán hàng](docs/BAN-HANG-P11.md).
 

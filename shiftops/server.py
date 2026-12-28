@@ -166,6 +166,11 @@ class Review(Body):
     allowed:bool
     reviewer:str
 
+class BuyAction(Body):
+    action:Literal['preview','pair','request','approve','refresh']
+    document:str=Field(default='',max_length=8192)
+    approval:str=Field(default='',max_length=64)
+
 class PortableBackup(Body):
     password:str=Field(min_length=16,max_length=256)
 
@@ -182,6 +187,8 @@ def make_app(path,host,office=None):
     if office:
         from .continuity11 import Recovery
         network.recovery=Recovery(office,network)
+        from .delivery12 import Delivery
+        app.state.delivery=Delivery(office,network)
     app.state.study=None
     @app.middleware('http')
     async def local(req:Request,call_next):
@@ -208,7 +215,7 @@ def make_app(path,host,office=None):
         gate=None
         if url.startswith('/api/') and url!='/api/team/login':
             if token is not None:
-                try:who=teams.get(token,not office or url not in ('/api/fleet','/api/office','/api/team/admin','/api/team/continuity') or req.headers.get('x-active')=='1')
+                try:who=teams.get(token,not office or url not in ('/api/fleet','/api/office','/api/team/admin','/api/team/continuity','/api/team/delivery') or req.headers.get('x-active')=='1')
                 except Invalid:return JSONResponse({'error':'session_expired'},401)
                 if office and not who['mfa'] and url not in ('/api/team/logout','/api/team/seed','/api/team/factor','/api/office'):
                     return JSONResponse({'error':'mfa_policy'},403)
@@ -216,7 +223,7 @@ def make_app(path,host,office=None):
                 protected=(req.method!='GET' and url not in ('/api/team/logout','/api/team/password','/api/team/seed','/api/team/factor')
                            or '/export/' in url or url in ('/api/team/backup','/api/team/audit','/api/team/seal','/api/team/repeat'))
                 if protected:
-                    if office and office.expired() and req.method!='GET' and url not in ('/api/team/snapshot','/api/team/portable','/api/team/billing','/api/team/preview','/api/team/revoke'):
+                    if office and office.expired() and req.method!='GET' and url not in ('/api/team/snapshot','/api/team/portable','/api/team/billing','/api/team/preview','/api/team/revoke','/api/team/delivery'):
                         return JSONResponse({'error':'license_expired'},403)
                     vault=teams.open[who['team']]
                     def gate():
@@ -268,6 +275,15 @@ def make_app(path,host,office=None):
     def dashboard():
         check(office and viewer.get(),'login')
         return office.status(teams.open[office.team],viewer.get(),network)
+    @app.get('/api/team/delivery')
+    def delivery_state():
+        check(office and viewer.get() and viewer.get()['mfa'],'login')
+        return app.state.delivery.status()
+    @app.post('/api/team/delivery')
+    def delivery_action(d:BuyAction):
+        check(office and viewer.get() and viewer.get()['mfa'],'login')
+        if d.action=='preview':return app.state.delivery.preview(d.document)
+        return app.state.delivery.action(d.action,d.document,d.approval)
     @app.get('/api/team/admin')
     def admin_view(req:Request):
         from .billing import summary
@@ -757,7 +773,9 @@ def launch():
             del passwords
         elif opts.fleet:network.configure(opts.fleet,app.state.teams)
         if office:network.recovery.start()
-        if office:office.start()
+        if office:
+            office.start()
+            app.state.delivery.start()
         if opts.lab_network:
             if opts.study:
                 from .signals import analyze
@@ -782,6 +800,7 @@ def launch():
         threading.Thread(target=ready,daemon=True).start()
         try:server.run(sockets=[sock])
         finally:
+            if office:app.state.delivery.stop()
             network.stop()
             if office:office.stop()
 if __name__=='__main__':launch()

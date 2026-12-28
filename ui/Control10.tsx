@@ -4,6 +4,7 @@ import {Any,api,clock} from './types'
 import {Dialog} from './Forms'
 import './control10.css'
 import './deploy11.css'
+import {Delivery} from './Delivery'
 
 type T=(vi:string,en:string)=>string
 const seconds=(s:number)=>s<60?s+' s':Math.floor(s/60)+' min'
@@ -42,6 +43,7 @@ type AdminProps={t:T,d:Any,refresh:()=>Promise<void>,go:(s:string)=>void,team:()
 export function Control({t,d,refresh,go,team}:AdminProps){
  const [info,set]=useState<Any>(),[busy,wait]=useState(false),[notice,say]=useState(''),[error,fail]=useState('')
  const [target,choose]=useState<Any>(),[review,inspect]=useState<Any>()
+ const [online,setOnline]=useState<number>()
  const file=useRef<HTMLInputElement>(null)
  const current=useRef(0)
  const reload=async()=>{
@@ -82,7 +84,7 @@ export function Control({t,d,refresh,go,team}:AdminProps){
  const g=d.license
  const sessions:Any[]=info?.sessions||[]
  const orders:Any[]=info?.orders||[]
- const active=orders.find(r=>r.status==='pending'&&r.until*1000>Date.now())
+ const active=orders.find(r=>r.order!==online&&r.status==='pending'&&r.until*1000>Date.now())
  const n=info?.network
  const overview:Any={inactive:t('Độc lập','Standalone'),hub:t('Trung tâm','Hub'),agent:t('Trạm','Station')}
  const net=n?.ha?(n.ha.ready?t('Đã đồng bộ','Synchronized'):t('Chờ đồng bộ','Sync pending')):n?.wan?(n.health==='online'?t('Trực tuyến','Connected'):t('Ngoại tuyến','Offline')):overview[n?.kind]
@@ -96,6 +98,7 @@ export function Control({t,d,refresh,go,team}:AdminProps){
  <div><button className="outline" disabled={busy} onClick={()=>{say('');reload();refresh()}}><RefreshCw/>{t('Cập nhật','Refresh')}</button><button className="primary" onClick={team}><Users/>{t('Thành viên','Members')}</button></div></div>
  <div className="stats9">{stats.map(([Icon,label,value,act]:any[])=><button key={label} onClick={act}><span><Icon/>{label}<ArrowUpRight className="push"/></span><strong>{value}</strong></button>)}</div>
  {error&&<p role="alert">{error}</p>}{notice&&<p role="status" className="result10">{notice}</p>}
+ <Delivery d={d} t={t} readonly={!!readonly} onOrder={setOnline} updated={async()=>{await Promise.all([reload(),refresh()])}}/>
  {info&&<div className="cols9 admin10">
  <section><div className="line10"><h2><Monitor/>{t('Phiên đăng nhập','Sessions')} · {sessions.length}</h2>
  {sessions.length>1&&<button className="link" disabled={busy||readonly} onClick={()=>choose({id:'others'})}>{t('Đóng các phiên khác','End other sessions')}</button>}</div>
@@ -115,12 +118,12 @@ export function Control({t,d,refresh,go,team}:AdminProps){
  {active&&<article className="offer10"><small>payOS · #{active.order}</small><strong>{money(active.amount)}</strong><p>{active.seats} {t('tài khoản','seats')} · {duration(active.expires)}</p>
  <small>{t('Hạn thanh toán','Pay by')} {date(active.until)}</small>
  <a className="primary" target="_blank" rel="noopener noreferrer" href={active.url}>{t('Mở payOS','Open payOS')}<ArrowUpRight/></a></article>}
- <p className="note10">{active?t('Sau khi chuyển tiền, nhập biên nhận đã ký do nhà cung cấp gửi để cập nhật gói.','After payment, import the signed receipt from your provider.'):t('Nhập báo giá để xem số tiền và liên kết chuyển khoản. Chỉ biên nhận đã xác minh mới cập nhật gói.','Import a signed offer or receipt. Only verified receipts update your plan.')}</p>
+ <p className="note10">{online?t('Đơn trực tuyến sẽ tự cập nhật. Chỉ nhập tệp cho đơn ngoại tuyến.','Online orders update automatically. Use file import only for offline orders.'):active?t('Sau khi chuyển tiền, nhập biên nhận đã ký do nhà cung cấp gửi để cập nhật gói.','After payment, import the signed receipt from your provider.'):t('Nhập báo giá để xem số tiền và liên kết chuyển khoản. Chỉ biên nhận đã xác minh mới cập nhật gói.','Import a signed offer or receipt. Only verified receipts update your plan.')}</p>
  <input type="file" hidden ref={file} accept=".json,application/json" onChange={e=>{const f=e.target.files?.[0];e.target.value='';if(f)run(()=>load(f))}}/>
- <button id="bill10" className="outline" disabled={busy||readonly} onClick={()=>file.current?.click()}><FileUp/>{t('Nhập chứng từ','Import document')}</button>
+ <button id="bill10" className="outline" disabled={busy||readonly} onClick={()=>file.current?.click()}><FileUp/>{t('Nhập chứng từ ngoại tuyến','Import offline document')}</button>
  <h2>{t('Đơn gần đây','Recent orders')}</h2>
  {!orders.length&&<small>{t('Chưa có đơn nào.','No orders yet.')}</small>}
- {orders.map(row=><div className="pair9 billrow11" key={row.order}><span>#{row.order} · {row.status==='paid'?t('Đã trả','Paid'):row.status==='cancelled'?t('Đã đóng','Closed'):row===active?t('Chờ trả','Pending'):t('Hết hạn','Expired')}</span><b>{money(row.amount)}</b>
+ {orders.map(row=><div className="pair9 billrow11" key={row.order}><span>#{row.order} · {row.status==='paid'?t('Đã trả','Paid'):row.status==='cancelled'?t('Đã đóng','Closed'):row.status==='pending'?t('Chờ trả','Pending'):t('Hết hạn','Expired')}</span><b>{money(row.amount)}</b>
  {row.status==='paid'&&<button id={'receipt-'+row.order} disabled={busy} className="link" onClick={()=>run(()=>saveReceipt(row.order))}>{t('Tải biên nhận','Save receipt')}<ArrowUpRight/></button>}</div>)}
  </section></div>}
  {review&&<Dialog title={review.kind==='receipt'?t('Xác nhận biên nhận','Confirm receipt'):review.kind==='cancelled'?t('Xác nhận đóng đơn','Confirm closure'):t('Kiểm tra báo giá','Review offer')} close={()=>inspect(undefined)}>
