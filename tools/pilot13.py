@@ -9,6 +9,9 @@ from shiftops.online13 import grant,load
 
 def run(amount,show):
     home=HOME/'pilot'
+    cloud=HOME/'cloud-pilot'/'windows'/'KhietLabs Shift Review'/'local'/'license13.klo'
+    if cloud.exists() and load(cloud)['accepted']:
+        raise SystemExit('Đã có đơn thử qua Cloudflare. Chọn mục 4 để kiểm tra. Không tạo thêm đơn cục bộ.')
     if not (home/'store.json').exists():
         profile=setup(home,address(),issuer(),amount,3,2,1,3)
     else:profile=json.loads((home/'store.json').read_bytes())

@@ -141,6 +141,22 @@ async function handle(req,env){
   const saleOpen=configured&&env.SALES==='public'&&JSON.parse(env.PROFILE).data.until>=now()+3600
   const trialOpen=configured&&env.SALES==='pilot'&&!!env.PILOT_DEVICE&&JSON.parse(env.PROFILE).data.until>=now()+3600
   if(req.method==='GET'&&path==='/health')return json({service:'KhietLabs',configured,saleOpen,trialOpen})
+  // The redirect is never evidence of payment. Do not render any query data.
+  if(req.method==='GET'&&path==='/'&&new URL(req.url).searchParams.has('orderCode')){
+    return new Response(`<!doctype html><html lang="vi"><meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      <title>Kiểm tra đơn · KhietLabs Ops</title>
+      <style>*{box-sizing:border-box}body{background:#09131e;color:#edf6fa;font:17px/1.6 'Segoe UI',sans-serif;margin:0}
+      main{max-width:620px;margin:12vh auto;padding:24px}strong{font-size:22px}em{font-style:normal;color:#67e1c9}
+      h1{letter-spacing:-.035em;line-height:1.15;font-size:clamp(30px,6vw,46px)}p{color:#c0d1de}
+      aside{margin-top:28px;border-left:3px solid #67e1c9;padding:12px 18px;background:#142433}</style>
+      <main><strong>KhietLabs <em>Ops</em></strong><h1>Kiểm tra đơn trong ứng dụng</h1>
+      <p>Quay lại KhietLabs trên máy đã tạo đơn. Nếu đã đóng ứng dụng, hãy mở lại MO-KHIETLABS.cmd trong cùng thư mục.</p>
+      <p>Ứng dụng sẽ tự kích hoạt khi đối soát đủ tiền. Trang này không xác nhận giao dịch thành công.</p>
+      <aside>Nếu ngân hàng đã trừ tiền, đừng chuyển lần nữa. Giữ mã đơn để được hỗ trợ.</aside></main></html>`,
+      {headers:{...baseHeaders,'Content-Type':'text/html; charset=utf-8',
+      'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'"}})
+  }
   if(req.method==='GET'&&env.ASSETS){
     if(path==='/download'&&saleOpen){
       const parts=await Promise.all([0,1].map(i=>env.ASSETS.fetch(new URL('/bundle'+i+'.bin',req.url).href)))

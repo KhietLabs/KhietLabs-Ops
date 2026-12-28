@@ -19,6 +19,13 @@ def main():
         profile=setup(folder,address(),key,2000,3,2,20,7)
         edge=Edge(folder,profile,'mock')
         try:
+            import httpx
+            with httpx.Client(base_url=profile['data']['origin'],trust_env=False) as client:
+                landing=client.get('/?orderCode=77777777&status=PAID')
+                assert landing.status_code==200 and '77777777' not in landing.text and 'PAID' not in landing.text
+                assert 'Kiểm tra đơn trong ứng dụng' in landing.text
+                assert not edge.command(op='stats')['rows']
+                passed('payOS browser redirect never creates or settles orders')
             for i,mode in enumerate(['paid','partial','bad-signature','wrong-link','closed']):
                 d=folder/str(i)
                 user=Enrollment(d,profile)
