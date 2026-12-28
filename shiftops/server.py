@@ -29,6 +29,22 @@ class WatchQuery(Body):
     locate:str=Field(default='',max_length=70)
     page:int=Field(default=1,ge=1,le=1000000)
 
+class SourceSetup(Body):
+    kind:Literal['zabbix','wazuh','wcs']
+    site:str=Field(min_length=1,max_length=32)
+    url:str=Field(min_length=8,max_length=300)
+    secret:str=Field(min_length=1,max_length=4096)
+    user:str=Field(default='',max_length=120)
+    ca:str=Field(default='',max_length=16384)
+    period:Literal[60,300,900]=300
+    save:bool=False
+    rev:int=Field(default=0,ge=0)
+
+class SourceCommand(Body):
+    id:str=Field(pattern='^[a-f0-9]{24}$')
+    rev:int=Field(ge=1)
+    action:Literal['pull','pause','resume','revoke']
+
 class WatchImport(Body):
     kind:Literal['zabbix','wazuh','auth']
     site:str=Field(min_length=1,max_length=44)
@@ -213,6 +229,8 @@ def make_app(path,host,office=None):
     from . import signals
     network=app.state.network=Network()
     if office:
+        from .links16 import Poller
+        app.state.links16=Poller(office,network,teams)
         from .continuity11 import Recovery
         network.recovery=Recovery(office,network)
         from .delivery12 import Delivery
@@ -226,7 +244,7 @@ def make_app(path,host,office=None):
             if req.headers.get('origin')!='http://'+host or req.headers.get('x-shift')!='1':
                 return JSONResponse({'error':'origin'},403)
             size=req.headers.get('content-length','')
-            cap=90*1024*1024 if req.url.path in ('/api/import','/api/import/inspect','/api/archive/analyze','/api/archive/open','/api/pilot','/api/tickets/analyze') else 24*1024*1024 if req.url.path in ('/api/cases/inspect','/api/cases/register','/api/signals/inspect','/api/signals/register') else 6*1024*1024 if req.url.path=='/api/watch/import' else 270000 if req.url.path in ('/api/team/receive','/api/team/connect') else 16384
+            cap=90*1024*1024 if req.url.path in ('/api/import','/api/import/inspect','/api/archive/analyze','/api/archive/open','/api/pilot','/api/tickets/analyze') else 24*1024*1024 if req.url.path in ('/api/cases/inspect','/api/cases/register','/api/signals/inspect','/api/signals/register') else 6*1024*1024 if req.url.path=='/api/watch/import' else 270000 if req.url.path in ('/api/team/receive','/api/team/connect') else 32768 if req.url.path=='/api/watch/configure' else 16384
             if not size.isdecimal() or len(size)>10 or int(size)>cap or req.headers.get('transfer-encoding'):
                 return JSONResponse({'error':'file_size'},413)
             if req.headers.get('content-type')!='application/json':
@@ -243,7 +261,7 @@ def make_app(path,host,office=None):
         gate=None
         if url.startswith('/api/') and url!='/api/team/login':
             if token is not None:
-                try:who=teams.get(token,not office or url not in ('/api/fleet','/api/office','/api/team/admin','/api/team/continuity','/api/team/delivery','/api/watch','/api/watch/trail','/api/watch/sync','/api/watch/query','/api/watch/history') or req.headers.get('x-active')=='1')
+                try:who=teams.get(token,not office or url not in ('/api/fleet','/api/office','/api/team/admin','/api/team/continuity','/api/team/delivery','/api/watch','/api/watch/trail','/api/watch/sync','/api/watch/query','/api/watch/history','/api/watch/links') or req.headers.get('x-active')=='1')
                 except Invalid:return JSONResponse({'error':'session_expired'},401)
                 if office and not who['mfa'] and url not in ('/api/team/logout','/api/team/seed','/api/team/factor','/api/office'):
                     return JSONResponse({'error':'mfa_policy'},403)
@@ -306,6 +324,18 @@ def make_app(path,host,office=None):
     from . import watch14,watch15,import15
     def check_watch():
         check(office and viewer.get() and viewer.get()['mfa'],'login')
+    @app.get('/api/watch/links')
+    def link_status():
+        check_watch()
+        return app.state.links16.view()
+    @app.post('/api/watch/configure')
+    def link_configure(d:SourceSetup):
+        check_watch()
+        return app.state.links16.configure(d)
+    @app.post('/api/watch/control')
+    def link_control(d:SourceCommand):
+        check_watch()
+        return app.state.links16.control(d)
     @app.post('/api/watch/query')
     def watch_query(d:WatchQuery):
         check_watch()
@@ -553,6 +583,14 @@ def make_app(path,host,office=None):
     @app.get('/api/fleet')
     def fleet():
         return network.preview(viewer.get())
+    @app.post('/api/fleet/exercise')
+    def drill(site:str=Query(min_length=2,max_length=14)):
+        check(not office and network.lab and site in network.simulators,'role')
+        proc=network.simulators[site]
+        check(proc.poll() is None,'unavailable')
+        proc.stdin.write(b'interrupt\n')
+        proc.stdin.flush()
+        return dict(seconds=15)
     @app.post('/api/fleet/control')
     def change_policy(d:PolicyChange):
         return network.policy(viewer.get(),d.site,d.version,d.mode)
@@ -841,6 +879,7 @@ def launch():
         if office:
             office.start()
             app.state.delivery.start()
+            app.state.links16.start()
         if opts.lab_network:
             if opts.study:
                 from .signals import analyze
@@ -865,7 +904,9 @@ def launch():
         threading.Thread(target=ready,daemon=True).start()
         try:server.run(sockets=[sock])
         finally:
-            if office:app.state.delivery.stop()
+            if office:
+                app.state.links16.stop()
+                app.state.delivery.stop()
             network.stop()
             if office:office.stop()
 if __name__=='__main__':launch()

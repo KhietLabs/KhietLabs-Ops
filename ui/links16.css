@@ -1,0 +1,63 @@
+.watch14 .rail16,.links16 .top16,.item16>div,.rail16 .short16,.links16 .status16,.links16 .confirm16{display:flex;align-items:center;gap:10px}
+.watch14 .rail16{flex:none;min-width:0;gap:14px;border:1px solid var(--line);background:var(--sheet);border-radius:10px;padding:6px 10px}
+.watch14 .rail16 button{background:transparent;border:0;color:var(--ink);min-height:34px;font-size:13px;padding:6px 9px;gap:7px;white-space:nowrap}
+.watch14 .rail16 button:hover,.watch14 #links16{color:var(--teal);background:var(--sea)}
+#links16 b{font:600 12px 'Inter Variable';min-width:20px}
+.watch14 #links16.problem16,.links16 [role=alert],.links16 .confirm16{color:var(--red)}
+.rail16 .short16{gap:4px;overflow:hidden;flex:1}
+.rail16 .short16>span,.links16 small,.links16 .values16>span,.empty16>span,.links16 .top16>div,.rail16 button small{font-size:12px;line-height:1.5;font-weight:450;color:var(--sub)}
+.short16 i,.status16 i{width:7px;height:7px;border-radius:50%;background:var(--sub)}
+.short16 .online i,.online .status16 i{background:#0fa88a;box-shadow:0 0 0 3px var(--sea)}
+.short16 :is(.stale,.error) i,:is(.stale,.error) .status16 i{background:var(--red)}
+.watch14 #public16{color:var(--sub);margin-left:auto}
+#public16[aria-expanded=true] svg{transform:rotate(180deg)}
+.watch14.w15 .feed14:not(.expanded15){display:none}
+.watch14.w15 .feed14.expanded15{display:flex}
+dialog:has(.links16){width:min(645px,96vw);max-width:96vw}
+.modal:has(.links16){width:100%;max-width:100%;padding:22px}
+.watch14 .links16,.links16 form,.links16 fieldset,.item16,.empty16,.links16 label,#preview16{display:grid;gap:14px;min-width:0;padding:0;border:0;margin:0}
+.links16,.links16 form{margin-top:14px;font-size:14px}
+.links16 label{font-weight:550;font-size:13px;gap:6px}
+.links16 .pair16{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.links16 :is(input,select){width:100%;min-width:0;font-size:14px;min-height:40px;background:var(--sheet);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:8px 10px}
+.links16 input[type=file]{font-size:12px;padding:8px}
+.links16 small svg{vertical-align:middle}
+.links16 .top16,.links16 .item16>div{justify-content:space-between}
+.links16 .top16 strong{font-size:17px;color:var(--teal)}
+.links16 p,.links16 [role=status],#preview16,.links16 .confirm16{border-radius:7px;font-size:13px;padding:10px 12px;margin:0;background:var(--bg14);line-height:1.55;overflow-wrap:anywhere}
+.links16 [role=status],#preview16{background:var(--sea);color:var(--teal);gap:6px}
+.empty16,.item16{border:1px solid var(--line);padding:14px 16px;border-radius:10px;gap:11px;background:var(--sheet)}
+.empty16{text-align:center;padding:28px 15px;justify-items:center}
+.empty16 svg{height:30px;width:30px;color:var(--teal)}
+.item16 .go16{padding:0;min-height:28px;font-size:15px;border:0;overflow-wrap:anywhere;white-space:normal}
+.go16 strong{font-weight:500;color:var(--sub);font-size:14px;flex:none}
+.item16 .status16{font-size:12px;color:var(--sub);flex-shrink:0}
+.item16.online .status16{color:var(--teal)}
+.item16 .values16{align-items:end;display:grid;grid-template-columns:1.35fr 1fr 1fr 1fr;padding-block:2px 5px;font-variant-numeric:tabular-nums}
+.item16 .values16 b{display:block;font-weight:550;font-size:14px;color:var(--ink)}
+.spark16{display:flex;align-items:end;justify-content:end;gap:3px;height:34px;padding-bottom:4px}
+.spark16 i{border-radius:2px;flex:1;max-width:6px;background:var(--teal)}
+.spark16 i.sampleEmpty16{background:var(--line)}.spark16 i.sampleFailed16{background:var(--red)}
+.links16 .item16 .controls16{border-top:1px solid var(--line);padding-top:10px;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.controls16 small{margin-right:auto}
+.controls16 button,.confirm16 button{min-height:32px;padding:6px 9px;font-size:12px}
+.controls16 button svg{height:14px;width:14px}
+.links16 .confirm16{flex-wrap:wrap}
+@media(max-width:945px){.watch14 .short16 button small{display:none}.watch14 .rail16{gap:5px}.rail16 .short16{gap:0}}
+@media(max-width:850px){.w15:has(.detail14) .rail16{display:none}.watch14 .short16{display:none}.watch14 .rail16{padding:5px;justify-content:space-between}.watch14 .rail16 button{min-height:39px}}
+@media(max-width:560px){.modal:has(.links16){padding:15px}.links16 .pair16,.item16 .values16{grid-template-columns:1fr 1fr}.links16 button{min-height:40px;font-size:12px;padding:6px 8px}.item16{padding:10px}.item16>div,.links16 .top16,.rail16{flex-wrap:wrap}.links16 .controls16 small{width:100%}.links16 .item16 .controls16{justify-content:start}.watch14 .rail16 button{font-size:12px;gap:5px;padding:4px}.watch14 #public16{font-size:11px}.links16 label{font-size:12px}.links16 :is(input,select){font-size:13px}}
+@media(max-width:380px){.links16 .pair16{grid-template-columns:1fr}.watch14 #public16 svg{display:none}.rail16 #links16 svg{display:none}}
+.watch14 .links16 .top16 button{padding:9px 14px}
+.watch14 .links16 .controls16 button{border:1px solid var(--line);padding:6px 10px;border-radius:7px}
+.watch14 .item16 .values16{min-width:0}
+.links16 .spark16 i{min-height:0;min-width:0;padding:0}
+.modal:has(.links16) .sub{gap:8px;display:flex}
+.modal:has(.links16) h2{font-size:clamp(17px,3vw,23px);line-height:1.28}
+.watch14 .links16 .go16{padding:2px 0}
+@media(max-width:560px){.links16 .controls16 button{flex:1;white-space:nowrap}.links16 .controls16 button:last-child{flex:0}.watch14 .links16 .top16 button{padding:8px}.links16 .item16 .controls16{justify-content:flex-start}.links16 .values16 b{font-size:13px}.links16 .item16 .values16{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}.links16 .item16 .spark16{justify-content:start}}
+@media(max-width:560px){.watch14 .links16 .item16 .controls16{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.links16 .controls16 small{grid-column:1/-1}.links16 .controls16 button:last-child::after{content:attr(title)}
+.links16 .controls16 button{justify-content:center}.watch14 .links16 .controls16 button{min-height:40px;padding:5px 6px}
+.watch14 .item16 .go16{max-width:100%}.watch14 .links16 .top16{gap:6px}.watch14 .links16 .top16 button{min-height:40px}}
+.watch14 .short16 button{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.watch14 .links16 .item16 .status16{white-space:nowrap}

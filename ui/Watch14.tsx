@@ -1,8 +1,9 @@
 import React,{useState,useEffect,useRef} from 'react'
 import {api,Any} from './types'
 import {Dialog} from './Forms'
-import {ArrowUpRight,ArrowLeft,CalendarClock,CheckCheck,Clock3,Download,History,Plus,RefreshCw,Search,ShieldCheck,UserCheck,Radio,ChevronLeft,ChevronRight,FileInput,Network,ChevronDown} from 'lucide-react'
+import {ArrowUpRight,ArrowLeft,CalendarClock,CheckCheck,Clock3,Download,History,Plus,RefreshCw,Search,ShieldCheck,UserCheck,Radio,ChevronLeft,ChevronRight,FileInput,Network} from 'lucide-react'
 import Import15 from './Import15'
+import Links16 from './Links16'
 import './watch14.css'
 import './desk15.css'
 
@@ -135,7 +136,7 @@ export default function Watch({t,me,blocked,go}:{t:T,me:Any,blocked:boolean,go:(
   <header><div><small><Radio/> {t('PHÒNG TRỰC','OPERATIONS')} <i/> ICT · UTC+7</small><h1>{t('Điều phối sự cố','Incident watch')}</h1></div>
    <div>{data.sites.length>0&&<button id="sites15" onClick={()=>showSites(true)}><Network/>{t('Trạm','Sites')} · {data.sites.length}</button>}{lead&&<button id="export15" disabled={!data.open||blocked||busy} onClick={()=>showExport(true)}><Download/>{t('Xuất bàn giao','Export handoff')}</button>}
    {writable&&<><button id="import15" disabled={busy} onClick={()=>showImport(true)}><FileInput/>{t('Nhập dữ liệu','Import')}</button><button disabled={busy} className="wmain" id="open14" onClick={()=>open('open')}><Plus/>{labels.open}</button></>}</div></header>
-  <button className="toggle15" onClick={()=>showFeeds(!feedOpen)} aria-expanded={feedOpen}><Radio/>{t('Nguồn công khai','Public feeds')} · {data.feeds.length-failures.length}/2<ChevronDown/></button>
+  <Links16 t={t} admin={me.role==='admin'&&!blocked} view={(site,source)=>update({site,source,order:'new'},'',true)} refresh={()=>load(filter)} expanded={feedOpen} toggle={()=>showFeeds(!feedOpen)} online={data.feeds.length-failures.length}/>
   <div className={'feed14 '+(feedOpen?'expanded15':'')}><b>{t('Nguồn công khai','Public feeds')}</b>
    {['github','cloudflare'].map(s=>{const f=data.feeds.find((x:Any)=>x.source===s)
     return <span key={s} className={!f?'':failures.includes(f)?'old':'fresh'}><i/>{source[s]} <small>{!f?t('Chưa kết nối','Not connected'):f.error?t('Lỗi nguồn','Feed error'):fmt(f.success)}</small></span>})}

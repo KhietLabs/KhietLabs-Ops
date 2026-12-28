@@ -45,6 +45,7 @@ def exercise(network,local):
     root=local/('exercise-'+secrets.token_hex(8))
     secrets_by_name=provision(root,names)
     network.lab=True
+    network.simulators={}
     network.node=Hub(None,{name:fingerprint(root/(name+'.crt')) for name in names},interval=3,lab=True)
     network.listener=Listener(network.node,('127.0.0.1',0),channel(root,'hub',secrets_by_name['hub']))
     port=network.listener.server_address[1]
@@ -52,6 +53,7 @@ def exercise(network,local):
         child=subprocess.Popen([sys.executable,'-B','-m','shiftops.lab'],stdin=subprocess.PIPE,
                                stdout=subprocess.DEVNULL,creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
         network.children.append(child)
+        network.simulators[name]=child
         cfg=dict(root=str(root.resolve()),name=name,password=secrets_by_name[name],port=port,index=n)
         child.stdin.write((json.dumps(cfg)+'\n').encode())
         child.stdin.flush()
@@ -61,14 +63,23 @@ def simulate():
     name,i=cfg['name'],cfg['index']
     agent=Agent(name,'127.0.0.1',cfg['port'],channel(Path(cfg['root']),name,cfg['password']),3)
     done=threading.Event()
+    paused_until=0
     def watch():
-        sys.stdin.buffer.read()
+        nonlocal paused_until
+        for message in sys.stdin.buffer:
+            if message.strip()==b'interrupt':
+                paused_until=time.monotonic()+15
         done.set()
     threading.Thread(target=watch,daemon=True).start()
     tick=0
     while not done.is_set():
         count=dict(zip(COUNT,[[12,3,2,9,4,8,6],[4,0,4,5,4,6,6],[8,1,3,7,3,7,4]][i]))
         count['pending']+=(0,1,0,-1,-2,0)[(tick+i)%6]
+        if time.monotonic()<paused_until:
+            done.wait(.25)
+            continue
+        if agent.desk:
+            count.update(opened=count['pending'],late=i,unowned=i+1,sources=2,impaired=int(i==1))
         try:agent.sync(count,True)
         except (OSError,ValueError):pass
         tick+=1

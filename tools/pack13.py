@@ -34,7 +34,10 @@ def build(profile,output,signer,template,expected,*,internal=None):
       '"runtime\\python.exe" -B -m shiftops.shop13\r\nif not errorlevel 1 exit /b 0\r\n:failed\r\npause\r\nexit /b 1\r\n').encode()
     if internal is not None:
         files[BASE+'Business.cmd']=files[BASE+'Business.cmd'].replace(b'-m shiftops.shop13',b'-m shiftops.server --business organization.json --store local\\business.db')
-        files[BASE+'docs/P15.md']=files['HUONG-DAN.md']=(PROJECT/'docs/P15.md').read_bytes()
+        files['DIEN-TAP-GNOC.cmd']=('@echo off\r\nsetlocal\r\ncd /d "%~dp0KhietLabs Shift Review" || exit /b 1\r\n'
+          '"runtime\\python.exe" -B -m shiftops.verify_install || exit /b 1\r\n'
+          '"runtime\\python.exe" -B -m shiftops.server --lab-network --store exercise16\\demo.db\r\n').encode()
+        files[BASE+'docs/P16.md']=files['HUONG-DAN.md']=(PROJECT/'docs/P16.md').read_bytes()
     files['MO-KHIETLABS.cmd']=b'@echo off\r\nsetlocal\r\ncd /d "%~dp0KhietLabs Shift Review" || exit /b 1\r\ncall "Business.cmd"\r\n'
     files['VERIFY-KEY.txt']=(publisher.PUBLIC+'\n').encode()
     for k,data in files.items():

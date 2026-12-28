@@ -1,3 +1,4 @@
+import './regional16.css'
 import React,{useEffect,useRef,useState} from 'react'
 import {ArrowRight,ArrowUpRight,Check,ChevronLeft,ChevronRight,Clock3,Database,FileInput,Globe2,History,Info,LockKeyhole,Radio,RefreshCw,ShieldCheck,SlidersHorizontal} from 'lucide-react'
 import {api,Any,readPart} from './types'
@@ -18,6 +19,7 @@ function Trace({values}:{values:number[]}){
 export function Fleet({t,me,team,show,info}:Props & {info?:Any}){
  const [d,set]=useState<Any>(),[id,pick]=useState(''),[error,fail]=useState(''),[busy,load]=useState(false)
  const [draft,edit]=useState<Any>(),[issue,say]=useState('')
+ const [drill,exercise]=useState<Any|null>(null)
  const stamp=useRef(0)
  async function refresh(){
   const n=++stamp.current
@@ -39,6 +41,8 @@ export function Fleet({t,me,team,show,info}:Props & {info?:Any}){
  const sites:Any[]=d.sites
  const selected=sites.find(r=>r.site===id)||sites[0],counts=selected.counts
  const online=sites.filter(r=>r.health==='online')
+ const capable=online.filter(x=>x.counts?.opened!=null)
+ const remaining=drill?Math.max(0,Math.ceil((drill.until-Date.now())/1000)):0
  const total=(key:string)=>online.reduce((n,r)=>n+r.counts[key],0)
  const applied=(r:Any)=>!r.monitoring&&r.mode!=='blocked'&&r.health==='online'&&r.version===r.applied
  const choose=(r:Any)=>{pick(r.site);say('')}
@@ -55,6 +59,14 @@ export function Fleet({t,me,team,show,info}:Props & {info?:Any}){
  <div className="opsToolbar"><button className="outline" onClick={refresh}><RefreshCw/>{t('Cập nhật','Refresh')}</button>{(!me?.business||info?.id)&&<button className="primary" onClick={()=>show('gnoc')}>{t('Lịch trực','Roster')}<ArrowUpRight/></button>}</div></div>
  <Wan d={d} t={t}/>
  <Totals items={[[t('Đang kết nối','Connected'),online.length+' / '+sites.length,t('Trạm đúng nhịp','On-time stations')],[t('Chờ quyết định','Undecided'),num(total('pending')),t('Ca nhập gần nhất','Latest imported shift')],[t('Cần rà soát SOC','SOC to review'),num(total('flags')-total('reviewed')),t('Đợt gần nhất mỗi trạm','Latest run per station')],[t('Đã áp dụng','Confirmed'),sites.filter(applied).length+' / '+sites.length,t('Đúng phiên bản chính sách','Current policy version')]]}/>
+ {d.lab&&<div className="drill16"><div><b>{t('Diễn tập mất tín hiệu','Signal loss drill')} · {selected.site}</b>
+ <span>{remaining&&drill?drill.site+' · '+t('Tự nối lại sau ','Resumes in ')+remaining+'s':t('Ngừng báo cáo 15 giây. Trễ sau 6 giây, mất tín hiệu sau 9 giây.','Pause reports for 15s. Late after 6s, offline after 9s.')}</span></div>
+ <button id="interrupt16" className="outline" disabled={busy||remaining>0||selected.health!=='online'} onClick={async()=>{
+ load(true)
+ try{const r=await api('fleet/exercise?site='+encodeURIComponent(selected.site),{});exercise({site:selected.site,until:Date.now()+r.seconds*1000})}
+ catch{fail('unavailable')}finally{load(false)}
+ }}><Radio/>{t('Ngắt thử','Pause signal')}</button></div>}
+ {capable.length>0&&<div className="summary16">{[[t('Sự cố mở','Open incidents'),'opened'],[t('Quá hạn','Overdue'),'late'],[t('Chưa nhận','Unassigned'),'unowned'],[t('Nguồn cần kiểm tra','Feeds to check'),'impaired']].map(([label,key])=><div key={key}><b>{capable.reduce((n,x)=>n+x.counts[key],0)}</b>{label}</div>)}<small>{capable.length} / {sites.length} {t('trạm có số liệu mới','current sites')}</small></div>}
  <div className="grid8">
  <section className="board8">
  <div className="head8"><h2>{t('Trạng thái trạm','Network status')}</h2><small><Radio/>{t('Chỉ cộng trạm đúng nhịp','On-time stations only')}</small></div>
@@ -69,6 +81,8 @@ export function Fleet({t,me,team,show,info}:Props & {info?:Any}){
  {d.history.slice(0,6).map((r:Any)=><div className="change8" key={r.site+'-'+r.version}><b>{r.site}</b><span>{name[r.mode]} · v{r.version}</span><small>{r.actor} · {utc(r.stamp)} UTC</small></div>)}
  {!d.history.length&&<p className="note8">{t('Chưa có thay đổi chính sách.','No policy changes yet.')}</p>}</section>
  <section className="panel8"><div className="head8"><h2>{selected.site}</h2>{status(selected.health)}</div>
+ {counts&&selected.health!=='online'&&<div className="detailStale16">{t('Số liệu cuối trước gián đoạn. Đã loại khỏi tổng trực tuyến.','Last report before interruption. Excluded from online totals.')}</div>}
+ {counts?.opened!=null&&<>{[[t('Sự cố đang mở','Open incidents'),counts.opened],[t('Quá hạn','Overdue'),counts.late],[t('Chưa nhận','Unassigned'),counts.unowned],[t('Nguồn cần kiểm tra','Sources to check'),counts.impaired+' / '+counts.sources]].map(([k,v])=><div key={k} className="fact8"><span>{k}</span><b>{v}</b></div>)}</>}
  {counts&&<>{[ [t('Thiếu bằng chứng','Evidence gaps'),counts.gaps],[t('Đã rà soát SOC','SOC reviewed'),counts.reviewed+' / '+counts.flags],[t('Tài khoản có MFA','Accounts with MFA'),counts.factors+' / '+counts.users],[t('Bản tin phiên này','Reports this session'),selected.samples] ].map(([k,v])=><div key={k} className="fact8"><span>{k}</span><b>{v}</b></div>)}</>}
  <div className="policy8"><ShieldCheck/><b>{name[selected.mode]}</b><p>{hint[selected.mode]}</p><small>{t('Phiên bản đã nhận','Last confirmed version')} · {selected.applied?'v'+selected.applied:'—'}</small></div>
  {d.canEdit&&<button id="edit8" className="primary" onClick={()=>{say('');edit({site:selected.site,mode:selected.mode,version:selected.version})}}><SlidersHorizontal/>{t('Đổi chính sách','Change policy')}</button>}

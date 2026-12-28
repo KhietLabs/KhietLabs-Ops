@@ -121,40 +121,47 @@ def process(store,d):
     request_info.set(('watch.import',None,d.kind))
     with store.session(write) as db:
         if d.kind=='auth':records,skipped=from_signals(db,d,site)
-        exists=w.exists(db)
-        batch={}
-        for r in records:
-            old=batch.get(r['id'])
-            check(not old or old==r,'watch_collision')
-            batch[r['id']]=r
-        preview=[]
-        totals=dict(add=0,archive=0,recover=0,unchanged=0)
-        plan=[]
-        for key,r in batch.items():
-            old=db.execute('SELECT body,rev FROM watch14 WHERE id=?',(key,)).fetchone() if exists else None
-            if old:
-                prev=json.loads(old['body'])
-                check((prev['start'],prev['site'])==(r['start'],site),'watch_collision')
-                if d.kind=='zabbix' and prev['status']!='resolved' and r['status']=='resolved':
-                    op='recover'
-                else:op='unchanged'
-            else:op='archive' if r['status']=='resolved' else 'add'
-            totals[op]+=1
-            plan.append((r,op,old['rev'] if old else None))
-            preview.append(dict(title=r['title'],ref=r['ref'],op=op,severity=r['severity'],start=r['start']))
+        batch,preview,totals,plan=prepare(db,d.kind,site,records)
         digest=fingerprint([d.kind,site,d.run,skipped,plan])
         if write:
             check(d.digest==digest,'conflict')
             check(totals['add']+totals['archive']+totals['recover'],'watch_unchanged')
-            w.schema(db)
-            for r,op,_ in plan:
-                if op=='unchanged':continue
-                if op=='recover':
-                    # A source recovery does not close an open follow-up or change the assignee.
-                    db.execute('UPDATE watch14 SET body=?,rev=rev+1 WHERE id=?',(dump(r),r['id']))
-                    w.log(db,r['id'],who['name'],'recovered',r['ref'])
-                else:
-                    w.ingest(db,r)
-                    w.log(db,r['id'],who['name'],'import',site+' · '+r['ref'])
+            commit(db,plan,site,who['name'])
         return dict(**totals,site=site,records=len(records)+skipped,skipped=skipped,repeats=len(records)-len(batch),
                     digest=digest,items=preview if not write else [])
+
+def prepare(db,kind,site,records):
+    exists=w.exists(db)
+    batch={}
+    for r in records:
+        old=batch.get(r['id'])
+        check(not old or old==r,'watch_collision')
+        batch[r['id']]=r
+    preview=[]
+    totals=dict(add=0,archive=0,recover=0,unchanged=0)
+    plan=[]
+    for key,r in batch.items():
+        old=db.execute('SELECT body,rev FROM watch14 WHERE id=?',(key,)).fetchone() if exists else None
+        if old:
+            prev=json.loads(old['body'])
+            check((prev['start'],prev['site'])==(r['start'],site),'watch_collision')
+            if kind=='zabbix' and prev['status']!='resolved' and r['status']=='resolved':
+                op='recover'
+            else:op='unchanged'
+        else:op='archive' if r['status']=='resolved' else 'add'
+        totals[op]+=1
+        plan.append((r,op,old['rev'] if old else None))
+        preview.append(dict(title=r['title'],ref=r['ref'],op=op,severity=r['severity'],start=r['start']))
+    return batch,preview,totals,plan
+
+def commit(db,plan,site,actor):
+    w.schema(db)
+    for r,op,_ in plan:
+        if op=='unchanged':continue
+        if op=='recover':
+            # A source recovery does not close an open follow-up or change the assignee.
+            db.execute('UPDATE watch14 SET body=?,rev=rev+1 WHERE id=?',(dump(r),r['id']))
+            w.log(db,r['id'],actor,'recovered',r['ref'])
+        else:
+            w.ingest(db,r)
+            w.log(db,r['id'],actor,'import',site+' · '+r['ref'])

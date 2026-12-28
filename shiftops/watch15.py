@@ -40,8 +40,14 @@ def index(db,search):
       id TEXT PRIMARY KEY,rev INTEGER,owner TEXT,target TEXT,stage TEXT,due INTEGER,first_seen INTEGER,
       site TEXT,src TEXT,severity TEXT,updated INTEGER,searchable TEXT)""")
     db.execute('CREATE TEMP TABLE IF NOT EXISTS mark15(version INTEGER)')
-    mark=db.execute('SELECT version FROM mark15').fetchone()
-    dirty=not mark or mark[0]!=db.total_changes
+    db.execute('CREATE TEMP TABLE IF NOT EXISTS archived16(site TEXT PRIMARY KEY,n INTEGER)')
+    db.execute('CREATE INDEX IF NOT EXISTS temp.desk16_due ON desk15(due,site)')
+    db.execute('CREATE INDEX IF NOT EXISTS temp.desk16_history ON desk15(first_seen DESC,updated DESC,id) WHERE due=0')
+    # An unrelated heartbeat or source check must not rescan the incident table.
+    # These connection-local triggers roll back atomically with the corresponding row.
+    for event in ('INSERT','UPDATE','DELETE'):
+        db.execute(f'CREATE TEMP TRIGGER IF NOT EXISTS invalidate15_{event} AFTER {event} ON main.watch14 BEGIN DELETE FROM mark15; END')
+    dirty=not db.execute('SELECT 1 FROM mark15').fetchone()
     if dirty:
         # All app-level owner, note, state and source changes advance the row revision.
         db.execute('DELETE FROM desk15 WHERE id NOT IN (SELECT id FROM watch14)')
@@ -49,6 +55,8 @@ def index(db,search):
            SELECT w.id,w.rev,w.owner,w.target,w.stage,w.due,w.first_seen,{SITE},
              json_extract(body,'$.source'),json_extract(body,'$.severity'),json_extract(body,'$.updated'),NULL
            FROM watch14 w LEFT JOIN desk15 d ON d.id=w.id WHERE d.rev IS NOT w.rev""")
+        db.execute('DELETE FROM archived16')
+        db.execute('INSERT INTO archived16 SELECT site,count(*) FROM desk15 WHERE due=0 GROUP BY site')
     if search and db.execute('SELECT 1 FROM desk15 WHERE searchable IS NULL LIMIT 1').fetchone():
         db.create_function('fold15',1,fold,deterministic=True)
         db.execute(f"""UPDATE desk15 SET searchable=(SELECT fold15(w.id||' '||w.owner||' '||w.target
@@ -58,7 +66,7 @@ def index(db,search):
         dirty=True
     if dirty:
         db.execute('DELETE FROM mark15')
-        db.execute('INSERT INTO mark15 VALUES(?)',(db.total_changes+1,))
+        db.execute('INSERT INTO mark15 VALUES(1)')
 
 def page(store,d):
     args=dict(now=w.stamp(),user=viewer.get()['name'],site=d.site,src=d.source,severity=d.severity)
@@ -70,11 +78,14 @@ def page(store,d):
         out['feeds']=[dict(x) for x in db.execute('SELECT * FROM feeds14 ORDER BY source')]
         q=fold(d.query.strip())
         index(db,bool(q))
-        out['sites']=[dict(r) for r in db.execute("""SELECT site AS name,
-           sum(due>0) AS n,sum(due>0 AND due<=:now) AS late,count(*) AS total,
-           sum(due>0 AND severity='critical') AS critical, sum(due>0 AND owner='') AS waiting,
-           sum(due>0 AND target<>'') AS pending
-           FROM desk15 WHERE site<>'' GROUP BY site ORDER BY late DESC,n DESC,site COLLATE NOCASE""",args)]
+        # History usually dominates a shift. Re-evaluate deadlines on the open subset only.
+        out['sites']=[dict(r) for r in db.execute("""SELECT site AS name,sum(n) n,sum(late) late,
+            sum(total) total,sum(critical) critical,sum(waiting) waiting,sum(pending) pending FROM (
+                SELECT site,0 n,0 late,n total,0 critical,0 waiting,0 pending FROM archived16 WHERE site<>''
+                UNION ALL
+                SELECT site,count(*),sum(due<=:now),count(*),sum(severity='critical'),sum(owner=''),sum(target<>'')
+                FROM desk15 WHERE due>0 AND site<>'' GROUP BY site)
+            GROUP BY site ORDER BY late DESC,n DESC,site COLLATE NOCASE""",args)]
         where=[k+'=:'+k for k in ('site','src','severity') if args[k]]
         for i,term in enumerate(dict.fromkeys(q.split())):
             check(i<10,'search_terms')
@@ -82,8 +93,13 @@ def page(store,d):
             where.append('instr(searchable,:q'+str(i)+')>0')
         filters=' AND '.join(where) or '1'
         base=ROSTER+f', filtered AS (SELECT * FROM desk15 WHERE {filters}) '
-        counters=','.join(f'count(*) FILTER (WHERE {expr}) AS "{k}"' for k,expr in TABS.items())
-        out['counts']=dict(db.execute(base+'SELECT '+counters+' FROM filtered',args).fetchone())
+        counters=','.join(f'count(*) FILTER (WHERE {expr}) AS "{k}"' for k,expr in TABS.items() if k!='history')
+        out['counts']=dict(db.execute(base+'SELECT '+counters+' FROM filtered WHERE due>0',args).fetchone())
+        if where:
+            history=db.execute(base+'SELECT count(*) FROM filtered WHERE due=0',args).fetchone()[0]
+        else:
+            history=db.execute('SELECT coalesce(sum(n),0) FROM archived16').fetchone()[0]
+        out['counts']['history']=history
         out['open'],out['late']=db.execute('SELECT count(*),count(*) FILTER (WHERE due<=:now) FROM desk15 WHERE due>0',args).fetchone()
         total=out['total']=out['counts'][d.tab]
         if not total:return out

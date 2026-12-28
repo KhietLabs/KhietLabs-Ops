@@ -1,0 +1,8 @@
+.fleet8 :is(.drill16,.summary16){display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 18px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;font-size:14px;justify-content:space-between}
+.fleet8 .drill16>div{display:grid;gap:4px;flex:1;min-width:min(230px,100%)}
+.fleet8 .drill16 span,.fleet8 .summary16 small{color:var(--sub);font-size:13px}
+.fleet8 .summary16>div{display:flex;gap:9px;align-items:center;font-size:13px}
+.fleet8 .summary16 b{font-size:18px;font-variant-numeric:tabular-nums}
+@media(max-width:620px){.fleet8 .summary16{display:grid;grid-template-columns:1fr 1fr}.fleet8 .summary16 small{grid-column:1/-1}}
+.fleet8 .drill16,.fleet8 .summary16{margin-bottom:14px}
+.fleet8 .detailStale16{padding:8px 0;font-size:13px;color:var(--sub);line-height:1.45}

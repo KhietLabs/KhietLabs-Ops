@@ -10,6 +10,7 @@ from . import wan
 
 MODES=('local','mfa','readonly','blocked')
 COUNT=('pending','gaps','reports','flags','reviewed','users','factors')
+DESK=('opened','late','unowned','sources','impaired')
 def site(s):
     check(type(s) is str and re.fullmatch('[A-Z][A-Z0-9-]{1,13}',s),'site')
     return s
@@ -33,11 +34,14 @@ def validate(body):
     check(all(type(body[k]) is int and 0<=body[k]<2**53 for k in ('time','seq','version')),'pulse')
     check(abs(time.time()-body['time'])<=45,'clock')
     counts=body['counts']
-    check(type(counts) is dict and set(counts)==set(COUNT),'counts')
+    check(type(counts) is dict and set(counts) in (set(COUNT),set(COUNT+DESK)),'counts')
     check(all(type(v) is int and 0<=v<=100000000 for v in counts.values()),'counts')
     check(counts['reviewed']<=counts['flags'] and counts['factors']<=counts['users'],'counts')
 
-def totals(vault):
+    if 'opened' in counts:
+        check(max(counts['unowned'],counts['late'])<=counts['opened'] and counts['impaired']<=counts['sources'],'counts')
+
+def totals(vault,desk=False):
     with vault.session() as db:
         result=dict.fromkeys(COUNT,0)
         result['users']=db.execute('SELECT count(*) FROM member WHERE active=1').fetchone()[0]
@@ -54,6 +58,16 @@ def totals(vault):
             if row:
                 result['flags']=row[1]
                 result['reviewed']=db.execute('SELECT count(*) FROM auth_reviews WHERE run=?',(row[0],)).fetchone()[0]
+        if desk:
+            result.update(dict.fromkeys(DESK,0))
+            if db.execute("SELECT 1 FROM sqlite_master WHERE name='watch14'").fetchone():
+                result['opened'],result['late'],result['unowned']=db.execute(
+                    "SELECT count(*),count(CASE WHEN due<=? THEN 1 END),count(CASE WHEN owner='' THEN 1 END) FROM watch14 WHERE due>0",
+                    (int(time.time()),)).fetchone()
+            if db.execute("SELECT 1 FROM sqlite_master WHERE name='links16'").fetchone():
+                result['sources'],result['impaired']=db.execute(
+                    "SELECT count(*),count(CASE WHEN enabled=0 OR error<>'' OR seen=0 OR ?-seen>period*2+20 THEN 1 END) FROM links16",
+                    (int(time.time()),)).fetchone()
         return result,demo
 
 class Hub:
@@ -123,7 +137,7 @@ class Hub:
             st.update(heartbeat=ts,observed=now(),counts=body['counts'],demo=body['demo'],
                       monitoring=lease==0,applied=body['version'],samples=st.get('samples',0)+1,
                       trail=(st.get('trail',[])+[body['counts']['pending']])[-24:])
-            return dict(version=st['version'],mode=st['mode'],seq=body['seq'],site=body['site'],lease=lease)
+            return dict(version=st['version'],mode=st['mode'],seq=body['seq'],site=body['site'],lease=lease,desk=1)
     def snapshot(self):
         with self.lock:
             out=[]
@@ -209,6 +223,7 @@ class Agent:
         self.lock=threading.RLock()
         self.halt=threading.Event()
         self.vault=vault
+        self.desk=False
         self.seq=0
         self.boot=secrets.token_hex(16)
         self.mode='readonly'
@@ -226,7 +241,11 @@ class Agent:
     def sync(self,counts,demo=False):
         self.seq+=1
         body=dict(site=self.name,boot=self.boot,time=int(time.time()),counts=counts,demo=demo,seq=self.seq,version=self.version)
-        data,started=self.routes.request(self,body)
+        try:data,started=self.routes.request(self,body)
+        except Exception:
+            self.desk=False
+            raise
+        self.desk=data.get('desk')==1
         version,mode=data['version'],data['mode']
         if data['lease']==0:
             with self.lock:self.until,self.error=0,'monitor'
@@ -252,7 +271,7 @@ class Agent:
     def start(self):
         def loop():
             while not self.halt.is_set():
-                try:self.sync(*totals(self.vault))
+                try:self.sync(*totals(self.vault,self.desk))
                 except Exception:
                     with self.lock:self.error=self.routes.reason or 'unavailable'
                 self.halt.wait(self.interval*(.95+secrets.randbelow(51)/1000))
