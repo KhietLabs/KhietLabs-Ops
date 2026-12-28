@@ -115,6 +115,17 @@ class Vault(Store):
             os.fsync(stream.fileno())
         os.replace(tmp,self.path)
         self._previous=data
+        if self.office and os.environ.get('KL_GUARD18'):
+            try:
+                from .continuity11 import atomic
+                folder=self.office.root/'replica18'
+                folder.mkdir(exist_ok=True)
+                check(not folder.is_symlink() and folder.resolve().parent==self.office.root.resolve(),'destination')
+                if not (self.office.root/'initialized18').exists():atomic(self.office.root/'initialized18',b'initialized')
+                atomic(folder/'last.klo',data)
+                self.office.shadow_fault=False
+            except Exception:
+                self.office.shadow_fault=True
 
     @contextmanager
     def session(self,write=False):

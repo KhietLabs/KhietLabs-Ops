@@ -1,6 +1,6 @@
 """Derived incident response clock, evidence groups and shift presence. No automatic closure."""
 import hashlib,json,threading,time,unicodedata
-from . import watch14 as w
+from . import watch14 as w,contracts18 as contracts
 from .inputs import check
 from .teams import viewer,request_info
 
@@ -19,7 +19,7 @@ def correlation(site,body):
         label=normalized(event['title'])
         if len(label)<8:return ''
         key=['title',label]
-    return json.dumps([normalized(site),*key],ensure_ascii=False)
+    return json.dumps([normalized(site),*key,event.get('policy18',{}).get('revision',0)],ensure_ascii=False)
 
 def rebuild(db):
     # Derived data stays in temp_store=MEMORY alongside desk15. Rebuild only on incident writes.
@@ -29,7 +29,7 @@ def rebuild(db):
     db.execute('DELETE FROM signals17')
     db.execute("""INSERT INTO signals17(id,started,target_at,ack)
         SELECT d.id,json_extract(w.body,'$.start'),min(d.first_seen,json_extract(w.body,'$.start'))+
-          CASE d.severity WHEN 'critical' THEN 300 WHEN 'major' THEN 900 WHEN 'minor' THEN 1800 ELSE 3600 END,
+          coalesce(60*json_extract(w.body,'$.policy18.minutes'),CASE d.severity WHEN 'critical' THEN 300 WHEN 'major' THEN 900 WHEN 'minor' THEN 1800 ELSE 3600 END),
           (SELECT at FROM log14 l WHERE l.id=d.id AND action IN ('claim','accept','takeover') ORDER BY seq LIMIT 1)
         FROM desk15 d JOIN watch14 w ON d.id=w.id WHERE d.due>0""")
     db.execute("""UPDATE desk15 SET due=min(due,(SELECT target_at FROM signals17 WHERE id=desk15.id))
@@ -72,7 +72,7 @@ def refresh(db):
 
 def clock17(r,t,ack):
     start,seen=r['start'],r['first_seen']
-    due=min(start,seen)+w.MINS[r['severity']]*60
+    due=min(start,seen)+contracts.minutes(r)*60
     r['sla']=dict(origin=start,seen=seen,ack=ack,deadline=due,lag=max(0,seen-start),
         skew=max(0,start-seen),duration=max(0,(ack or t)-min(start,seen)),
         state='late' if ack and ack>due else 'met' if ack else 'inactive' if not r['due'] or r['stage']!='new'
@@ -121,7 +121,7 @@ def clusters(store,page):
         return dict(rows=rows,total=total,page=page)
 
 def members(db,key):
-    return db.execute("""SELECT d.id,d.rev,d.stage,d.owner,d.severity FROM signals17 s JOIN desk15 d USING(id)
+    return db.execute("""SELECT d.id,d.rev,d.stage,d.owner,d.severity,s.target_at-min(s.started,d.first_seen) allowance FROM signals17 s JOIN desk15 d USING(id)
                        WHERE s.cluster=? ORDER BY d.id""",(key,)).fetchall()
 
 def signature(rows):
@@ -146,12 +146,12 @@ def take(store,d):
             check(item['stage']=='new' and not item['owner'],'conflict')
             result=db.execute("""UPDATE watch14 SET owner=?,stage='active',due=?,rev=rev+1
                 WHERE id=? AND rev=? AND stage='new' AND owner=''""",
-                (who['name'],t+60*w.MINS[item['severity']],item['id'],item['rev']))
+                (who['name'],t+item['allowance'],item['id'],item['rev']))
             check(result.rowcount==1,'conflict')
             w.log(db,item['id'],who['name'],'claim',note+' · '+d.cluster[:8])
     return dict(ok=True,count=len(items))
 
-def performance(store,days):
+def performance(store,days,customer=''):
     """First response for records received within the period, including subsequently closed records."""
     from .watch15 import index
     t=w.stamp()
@@ -167,23 +167,27 @@ def performance(store,days):
         return row
     total=metrics()
     sites={}
+    customers=set()
     excluded=0
     with store.session() as db:
         if w.exists(db):
             index(db,False)
-            query="""SELECT d.site,d.stage,d.severity,d.first_seen,
+            query="""SELECT d.site,d.stage,d.severity,d.first_seen,json_extract(w.body,'$.policy18.customer') customer,
+                json_extract(w.body,'$.policy18.minutes') response,
                 coalesce(s.started,json_extract(w.body,'$.start')) started,
                 CASE WHEN s.id IS NOT NULL THEN s.ack ELSE (SELECT at FROM log14 l WHERE l.id=d.id
                     AND action IN ('claim','accept','takeover') ORDER BY seq LIMIT 1) END ack
                 FROM desk15 d JOIN watch14 w USING(id) LEFT JOIN signals17 s USING(id)
                 WHERE d.first_seen BETWEEN ? AND ?"""
             for r in db.execute(query,(t-days*86400,t)):
+                if r['customer']:customers.add(r['customer'])
+                if customer and (r['customer'] or '*')!=customer:continue
                 seen,ack=r['first_seen'],r['ack']
                 if ack is None and r['stage']!='new':
                     excluded+=1
                     continue
                 start=min(r['started'],seen)
-                deadline=start+w.MINS[r['severity']]*60
+                deadline=start+(r['response'] or w.MINS[r['severity']])*60
                 state=('met' if ack<=deadline else 'late') if ack else 'breach' if deadline<=t else 'waiting'
                 k=r['site']
                 if k not in sites:sites[k]=metrics()
@@ -196,7 +200,7 @@ def performance(store,days):
                         group['duration'].append(max(0,ack-start))
     rows=[dict(site=site,**finish(m)) for site,m in sites.items()]
     rows.sort(key=lambda x:(-x['breach']-x['late'],-x['total'],x['site']))
-    return dict(total=finish(total),sites=rows,excluded=excluded,days=days,now=t)
+    return dict(total=finish(total),sites=rows,customers=sorted(customers),customer=customer,excluded=excluded,days=days,now=t)
 
 class Presence:
     def __init__(self,teams):

@@ -21,7 +21,13 @@ def atomic(path,data):
         f.write(data)
         f.flush()
         os.fsync(f.fileno())
-    os.replace(pending,path)
+    for delay in (0,.015,.03,.06,.12,.24,.48):
+        if delay:time.sleep(delay)
+        try:
+            os.replace(pending,path)
+            return
+        except PermissionError:
+            if delay==.48:raise
 
 
 class Recovery:
@@ -90,13 +96,16 @@ class Recovery:
                     last=st['latest'],verified=st['verified'] if last and last.stem.endswith(st['digest'] or '!') else None,
                     size=last.stat().st_size if last else None,filename=last.name if last else None,
                     error=self.error,installed=(self.office.root/'link11').exists(),
-                    legacy=(self.office.root/'fleet.json').exists(),interval=900)
+                    legacy=(self.office.root/'fleet.json').exists(),interval=st.get('interval',900))
 
-    def configure(self,action,phrase):
+    def configure(self,action,phrase,interval=900):
         check(self.lock.acquire(False),'analysis_busy')
         try:
             role=self.role()
-            if action=='receive':
+            if action=='interval':
+                check(role=='primary' and interval in (60,300,900),'primary_only')
+                self.update(interval=interval)
+            elif action=='receive':
                 check(role=='standby','standby_only')
                 self.update(receive=True,binding=self.binding())
             elif action=='enable':
@@ -184,12 +193,16 @@ class Recovery:
 
     def start(self):
         def loop():
-            seconds=20
-            while not self.stop_signal.wait(seconds):
-                seconds=900
+            tick=time.monotonic()-880
+            retry=0
+            while not self.stop_signal.wait(3):
+                now=time.monotonic()
+                if now-tick<self.state.get('interval',900) or now<retry:continue
                 if self.role()=='primary' and self.enabled('send'):
-                    try:self.send()
-                    except Exception:seconds=90
+                    try:
+                        self.send()
+                        tick=time.monotonic()
+                    except Exception:retry=time.monotonic()+min(90,self.state.get('interval',900))
         self.worker=threading.Thread(target=loop,daemon=True)
         self.worker.start()
 

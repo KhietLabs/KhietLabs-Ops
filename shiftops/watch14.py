@@ -57,12 +57,15 @@ def ingest(db,record):
     row=db.execute('SELECT * FROM watch14 WHERE id=?',(key,)).fetchone()
     ended=record['status'] in ('resolved','postmortem')
     ts=stamp()
-    ttl=min(ts,record['start'])+60*MINS[record['severity']]
+    from .contracts18 import select,minutes
+    old=json.loads(row['body']) if row else None
+    policy=old.get('policy18') if old else select(db,record)
+    if policy:record=dict(record,policy18=policy)
+    ttl=min(ts,record['start'])+60*minutes(record)
     if not row:
         db.execute('INSERT INTO watch14 VALUES(?,?,?,?,?,?,?,?)',(key,dump(record),'','',0 if ended else ttl,'archive' if ended else 'new',1,ts))
         log(db,key,record['source'],'detected',record['status'])
         return 'added'
-    old=json.loads(row['body'])
     if old['updated']>=record['updated']:return 'unchanged'
     stage,due=row['stage'],row['due']
     if not ended and stage in ('archive','closed'):
@@ -160,7 +163,8 @@ def act(store,cmd):
                     owner=name
                     if stage=='new':
                         stage='active'
-                        due=t+60*MINS[json.loads(row['body'])['severity']]
+                        from .contracts18 import minutes
+                        due=t+60*minutes(json.loads(row['body']))
                 elif op=='confirm':
                     check(lead and stage=='escalated' and owner,'watch_owner')
                     stage='active'

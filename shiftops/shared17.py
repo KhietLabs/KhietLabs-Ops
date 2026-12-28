@@ -31,7 +31,9 @@ class Listener:
             check(path.is_file() and not path.is_symlink() and path.resolve().parent==root.resolve(),'private_bind')
             return str(path)
         host,port=address(json.loads(Path(file('address.json')).read_text(encoding='utf-8-sig')))
-        opts=uvicorn.Config(app,host=host,port=port,proxy_headers=False,access_log=False,
+        from .devices18 import protocol,Registry
+        app.state.devices18=Registry(root)
+        opts=uvicorn.Config(app,http=protocol(),timeout_keep_alive=10,host=host,port=port,proxy_headers=False,access_log=False,
             lifespan='off',ws='none',log_level='error',limit_concurrency=24,
             ssl_certfile=file('server.crt'),ssl_keyfile=file('server.pem'),
             ssl_keyfile_password=protect(Path(file('access.klo')).read_bytes(),True).decode('ascii'),

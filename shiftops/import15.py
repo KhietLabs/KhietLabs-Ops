@@ -162,6 +162,8 @@ def commit(db,plan,site,actor):
     for r,op,_ in plan:
         if op=='unchanged':continue
         if op=='recover':
+            old=json.loads(db.execute('SELECT body FROM watch14 WHERE id=?',(r['id'],)).fetchone()[0])
+            if old.get('policy18'):r=dict(r,policy18=old['policy18'])
             # A source recovery does not close an open follow-up or change the assignee.
             db.execute('UPDATE watch14 SET body=?,rev=rev+1 WHERE id=?',(dump(r),r['id']))
             w.log(db,r['id'],actor,'recovered',r['ref'])

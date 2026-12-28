@@ -36,11 +36,12 @@ def build(profile,output,signer,template,expected,*,internal=None):
         files[BASE+'Business.cmd']=files[BASE+'Business.cmd'].replace(b'-m shiftops.shop13',b'-m shiftops.server --business organization.json --store local\\business.db')
         files['DIEN-TAP-GNOC.cmd']=('@echo off\r\nsetlocal\r\ncd /d "%~dp0KhietLabs Shift Review" || exit /b 1\r\n'
           '"runtime\\python.exe" -B -m shiftops.verify_install || exit /b 1\r\n'
-          '"runtime\\python.exe" -B -m shiftops.server --lab-network --store exercise17\\demo.db\r\n').encode()
+          '"runtime\\python.exe" -B -m shiftops.server --lab-network --store exercise18\\demo.db\r\n').encode()
         starter=files['DIEN-TAP-GNOC.cmd'].split(b'-m shiftops.server')[0]
         files['THIET-LAP-CONG-TAC.cmd']=starter+b'-m shiftops.pair17\r\npause\r\n'
-        files['MO-CONG-TAC.cmd']=starter+b'-m shiftops.server --business organization.json --store local\\business.db --desk-tls\r\nif errorlevel 1 pause\r\n'
-        files[BASE+'docs/P17.md']=files['HUONG-DAN.md']=(PROJECT/'docs/P17.md').read_bytes()
+        for cmd,mode in [('MO-BEN-BI',''),('MO-CONG-TAC',' --desk-tls'),('KHOI-PHUC-TAI-MAY',' --stage local'),('KHOI-PHUC-TU-TRUNG-TAM',' --stage remote')]:
+            files[cmd+'.cmd']=starter+b'-m shiftops.guard18 --business organization.json --store local\\business.db'+mode.encode()+b'\r\npause\r\n'
+        files[BASE+'docs/P18.md']=files['HUONG-DAN.md']=(PROJECT/'docs/P18.md').read_bytes()
     files['MO-KHIETLABS.cmd']=b'@echo off\r\nsetlocal\r\ncd /d "%~dp0KhietLabs Shift Review" || exit /b 1\r\ncall "Business.cmd"\r\n'
     files['VERIFY-KEY.txt']=(publisher.PUBLIC+'\n').encode()
     for k,data in files.items():

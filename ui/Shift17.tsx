@@ -71,6 +71,7 @@ export function Timeline17({r,t,now,select}:{r:Any,t:T,now:number,select:(s:stri
  const pos=(n:number)=>Math.min(100,Math.max(0,(n-left)/(end-left)*100))+'%'
  return <div className="timing17">
   <div className={'clock17 '+(late?'breach17':'')} data-sla={state}>
+   {r.policy18&&<small>{r.policy18.customer} · SLA v{r.policy18.revision}</small>}
    <div className="clockHead17"><strong><Clock3/>{t('SLA tiếp nhận','Response SLA')} · {(target-left)/60} {t('phút','min')}</strong>
     <b>{states[state]}{!s.ack||late?' · '+elapsed(d,t):''}</b></div>
    <div className="line17" aria-hidden="true"><span style={{width:pos(Math.min(s.ack||at,target))}}/><em style={{left:pos(s.seen)}}/><i style={{left:pos(target)}}/>{late&&<div style={{left:pos(target)}}/>}</div>
@@ -119,13 +120,14 @@ export function Groups17({t,close,select,can}:{t:T,close:()=>void,select:(s:stri
  </Dialog>
 }
 export function Report17({t,close,visit}:{t:T,close:()=>void,visit:(s:string)=>void}){
+ const [customer,filter]=useState('')
  const [days,choose]=useState(1),[data,set]=useState<Any>(),[error,fail]=useState(false)
  useEffect(()=>{
    const abort=new AbortController()
    set(undefined);fail(false)
-   api('watch/performance?days='+days,undefined,abort.signal).then(x=>{if(!abort.signal.aborted)set(x)}).catch(()=>{if(!abort.signal.aborted)fail(true)})
+   api('watch/performance?days='+days+'&customer='+encodeURIComponent(customer),undefined,abort.signal).then(x=>{if(!abort.signal.aborted)set(x)}).catch(()=>{if(!abort.signal.aborted)fail(true)})
    return()=>abort.abort()
- },[days])
+ },[days,customer])
  const m=data?.total
  const pct=(x:Any)=>x.rate==null?'—':x.rate.toLocaleString(t('vi-VN','en-US'))+'%'
  const duration=(v:number|null)=>v===null?'—':elapsed(v,t)
@@ -133,6 +135,7 @@ export function Report17({t,close,visit}:{t:T,close:()=>void,visit:(s:string)=>v
   <div className="groupList17 report17">
    <div className="ranges17">{[1,7,30].map(n=><button key={n} data-days={n} aria-pressed={n===days} onClick={()=>choose(n)}>{n===1?t('24 giờ','24 hours'):n+t(' ngày',' days')}</button>)}
    {data&&<small>{clock(data.now)} ICT</small>}</div>
+   {data&&data.customers?.length>0&&<label className="scope18">{t('Khách hàng','Customer')} <select value={customer} onChange={e=>filter(e.target.value)}><option value="">{t('Tất cả','All')}</option><option value="*">{t('Mặc định','Default')}</option>{data.customers.map((c:string)=><option key={c} value={c}>{c}</option>)}</select></label>}
    {error?<p role="alert">{t('Không tải được báo cáo.','Could not load report.')}</p>:!m?<p role="status">…</p>:<>
     <div className="ratio17" data-period={data.days}>
       <div><strong>{pct(m)}</strong><b>{t('đúng hạn','on time')}</b></div>

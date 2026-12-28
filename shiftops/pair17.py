@@ -40,12 +40,16 @@ def provision(root,ip,port,devices):
     password=secrets.token_bytes(36).hex().encode()
     (root/'server.pem').write_bytes(server.private_bytes(ser.Encoding.PEM,ser.PrivateFormat.PKCS8,ser.BestAvailableEncryption(password)))
     (root/'access.klo').write_bytes(protect(password))
+    members={}
     for n,pwd in enumerate(devices,1):
         name=f'desk-{n:02}'
         key=ec.generate_private_key(ec.SECP384R1())
         device=cert(title(name),key,ExtendedKeyUsageOID.CLIENT_AUTH)
+        members[device.fingerprint(hashes.SHA256()).hex()]=dict(name=name)
         (root/(name+'.p12')).write_bytes(serialize_key_and_certificates(name.encode(),key,device,[trust],
             ser.BestAvailableEncryption(pwd.encode())))
+    from .devices18 import register
+    register(root,members)
     (root/'address.json').write_text(json.dumps(config))
     return trust.fingerprint(hashes.SHA256()).hex()
 

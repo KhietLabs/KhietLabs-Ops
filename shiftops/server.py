@@ -54,6 +54,19 @@ class WatchImport(Body):
     data:str=Field(default='',max_length=5592408)
     digest:str=Field(default='',max_length=64)
 
+class Revoke18(Body):
+    name:str=Field(pattern='^desk-[0-9]{2}$')
+    revision:int=Field(ge=1)
+    password:str=Field(min_length=12,max_length=256)
+
+class Contract18(Body):
+    site:str=Field(min_length=1,max_length=44)
+    customer:str=Field(default='',max_length=48)
+    reason:str=Field(min_length=4,max_length=200)
+    revision:int=Field(ge=0)
+    reset:bool=False
+    targets:list[int]=Field(min_length=4,max_length=4)
+
 class GroupClaim(Body):
     cluster:str=Field(pattern='^[a-f0-9]{32}$')
     rev:str=Field(pattern='^[a-f0-9]{64}$')
@@ -83,7 +96,8 @@ class AcceptKit(Sensitive):
     code:str=Field(min_length=16,max_length=64)
     label:str=Field(max_length=14)
 class RecoveryAction(Sensitive):
-    action:Literal['receive','enable','pause','verify','copy']
+    action:Literal['receive','enable','pause','verify','copy','interval']
+    interval:Literal[60,300,900]=900
     phrase:str=Field(default='',max_length=256)
 class EndSessions(Body):
     id:str=Field(pattern=r'^(others|[0-9a-f]{24})$')
@@ -255,6 +269,9 @@ def make_app(path,host,office=None):
             from .shared17 import permitted
             if not address or not office or not permitted(req.method,req.url.path):
                 return JSONResponse({'error':'local_only'},403)
+            device=app.state.devices18.identify(req.scope.get('client_certificate18'))
+            if not device:return JSONResponse({'error':'device_unavailable'},403)
+            req.state.device18=device
         if req.headers.get('host')!=address or req.headers.get('origin') not in (None,origin):
             return JSONResponse({'error':'origin'},403)
         if req.method not in ('GET','HEAD'):
@@ -280,7 +297,7 @@ def make_app(path,host,office=None):
             if token is not None:
                 try:who=teams.get(token,not office or url not in ('/api/fleet','/api/office','/api/team/admin','/api/team/continuity','/api/team/delivery','/api/watch','/api/watch/trail','/api/watch/sync','/api/watch/query','/api/watch/history','/api/watch/links','/api/watch/presence','/api/watch/clusters','/api/watch/performance') or req.headers.get('x-active')=='1')
                 except Invalid:return JSONResponse({'error':'session_expired'},401)
-                if bool(who.get('shared'))!=shared:return JSONResponse({'error':'session_expired'},401)
+                if bool(who.get('shared'))!=shared or (shared and who.get('device')!=req.state.device18):return JSONResponse({'error':'session_expired'},401)
                 if office and not who['mfa'] and url not in ('/api/team/logout','/api/team/seed','/api/team/factor','/api/office'):
                     return JSONResponse({'error':'mfa_policy'},403)
                 if not access(who['role'],req.method,url):return JSONResponse({'error':'role'},403)
@@ -355,11 +372,44 @@ def make_app(path,host,office=None):
         from .operations17 import take
         check_watch()
         return take(store,d)
+    @app.get('/api/watch/resilience')
+    def resilience_view():
+        check_watch()
+        check(viewer.get()['role']=='admin' and not viewer.get().get('shared'),'role')
+        from .guard18 import public
+        file=office.root/'replica18'/'last.klo'
+        return dict(guard=public(office),latest=int(file.stat().st_mtime) if file.is_file() else None,
+            fault=getattr(office,'shadow_fault',False),backup=office.latest,remote=network.recovery.status())
+    @app.get('/api/watch/devices')
+    def list_devices():
+        check_watch()
+        check(viewer.get()['role']=='admin' and not viewer.get().get('shared'),'role')
+        reg=getattr(app.state,'devices18',None)
+        return reg.public() if reg else dict(enabled=False,devices=[])
+    @app.post('/api/watch/devices')
+    def revoke_device(d:Revoke18):
+        check_watch()
+        reg=getattr(app.state,'devices18',None)
+        check(reg and not viewer.get().get('shared'),'role')
+        network.recovery.authorize(d.password,'revoke18.'+d.name)
+        return reg.revoke(d,teams)
+    @app.get('/api/watch/contracts')
+    def read_contracts():
+        from .contracts18 import listing
+        check_watch()
+        check(viewer.get()['role']=='admin' and not viewer.get().get('shared'),'role')
+        return listing(store)
+    @app.post('/api/watch/contracts')
+    def update_contract(d:Contract18):
+        from .contracts18 import apply
+        check_watch()
+        check(all(1<=n<=10080 for n in d.targets),'watch_number')
+        return apply(store,d)
     @app.get('/api/watch/performance')
-    def watch_performance(days:int=Query(default=1,ge=1,le=30)):
+    def watch_performance(days:int=Query(default=1,ge=1,le=30),customer:str=Query(default='',max_length=48)):
         from .operations17 import performance
         check_watch()
-        return performance(store,days)
+        return performance(store,days,customer)
     @app.get('/api/watch/clusters')
     def watch_clusters(page:int=Query(default=1,ge=1,le=100000)):
         from .operations17 import clusters
@@ -457,7 +507,7 @@ def make_app(path,host,office=None):
         check(office and viewer.get(),'login')
         network.recovery.authorize(d.password,'recovery.'+d.action)
         check(d.action!='enable' or d.password!=d.phrase,'backup_password')
-        try:return network.recovery.configure(d.action,d.phrase)
+        try:return network.recovery.configure(d.action,d.phrase,d.interval)
         except Invalid:raise
         except Exception:raise Invalid('replica_failed') from None
     @app.post('/api/team/revoke')
@@ -515,6 +565,7 @@ def make_app(path,host,office=None):
         if office and d.create:return office.activate(d.model_dump())
         if office:check(office.ready and d.team==office.team,'login')
         result=teams.login(**d.model_dump(exclude={'activation'}),shared=shared)
+        if shared:result['identity']['device']=req.state.device18
         if d.create:
             from .scenarios import seed
             seed(teams.open[result['identity']['team']],'noc')

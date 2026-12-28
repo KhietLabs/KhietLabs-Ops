@@ -176,6 +176,7 @@ def export(store,en=False):
                    '→ '+r['target']+' '+tr('(chưa nhận)','(pending)') if r['target'] else '',
                    tr('TRỄ','OVERDUE') if r['late'] else '',
                    tr('Kiểm tra tài khoản','Check accounts') if r['orphan'] or r['absent'] else '',
+                   (r['policy18']['customer']+' / v'+str(r['policy18']['revision'])) if r.get('policy18') else '',
                    'SLA '+tr(states[sla['state']],sla['state'])+' · '+fmt(sla['deadline'])+' · '+tr('Trễ nguồn ','Lag ')+str(sla['lag'])+'s',
                    r['note'],r.get('ref'),r['id'],r['url']]
             lines.append(' | '.join(s for s in parts if s))
