@@ -31,12 +31,22 @@ def app_for(customer,host,token):
     def page():return HTMLResponse(html)
     @app.get('/status')
     def status():return dict(customer.status(),issue=app.state.issue)
+    @app.get('/links')
+    def links():return dict(origin=customer.p['origin'])
     @app.post('/create')
-    def create():
+    def create(req:Request):
         if not customer.state['accepted'] and time.time()>=customer.p['until']-3600:
             return JSONResponse({'error':'expired'},409)
+        if req.headers.get('x-agreement')!='ops19-v1':return JSONResponse({'error':'agreement'},400)
         app.state.ready=True
         app.state.wake.set()
+        return {'ok':True}
+    @app.post('/reset-closed')
+    def reset_closed():
+        app.state.ready=False
+        try:customer.retry_closed()
+        except Invalid:return JSONResponse({'error':'closed'},409)
+        app.state.issue=''
         return {'ok':True}
     @app.post('/refresh')
     def refresh():
@@ -49,7 +59,9 @@ def app_for(customer,host,token):
             app.state.wake.clear()
             if app.state.stop.is_set():break
             try:
-                state=customer.tick(create=app.state.ready)
+                create=app.state.ready
+                app.state.ready=False
+                state=customer.tick(create=create)
                 app.state.issue=''
                 if state['status']=='active':
                     app.state.done=True
@@ -104,10 +116,8 @@ def main():
         elif not customer.state['ack']:
             threading.Thread(target=customer.ack,daemon=True).start()
         grant(customer.path)
-        sys.argv=['shiftops.server','--business',str(customer.path),'--store',str(folder/'business.db')]
-        if not show:sys.argv.append('--no-browser')
-        from .server import launch
-        launch()
+        from .guard18 import run
+        run(customer.path,folder/'business.db','--desk-tls' in sys.argv,not show)
 if __name__=='__main__':
     try:main()
     except Exception:sys.exit('Không thể mở KhietLabs. Kiểm tra gói đã ký, quyền Windows hoặc phiên đang chạy. Không thanh toán lại.')

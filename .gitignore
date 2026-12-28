@@ -38,10 +38,12 @@
 !/cloud/wrangler.jsonc
 !/cloud/*.html
 !/cloud/phone.js
+!/cloud/support.js
 !/tools/*.cjs
 !/tools/CHU-CUA-HANG-P13.cmd
 !/tools/CHU-CUA-HANG-P14.cmd
 !/tools/PHAT-HANH-P19.cmd
+!/tools/CUA-HANG.cmd
 !/docs/activate19.html
 !/tools/KIEM-TRA-24H.cmd
 !/shiftops/*.html

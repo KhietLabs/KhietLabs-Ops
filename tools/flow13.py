@@ -31,7 +31,7 @@ def main():
                 user=Enrollment(d,profile)
                 if i==0:
                     from shiftops.online13 import send
-                    trial=send(profile['data'],'create',dict(key=user.state['key'],amount=2000,campaign=profile['data']['id']))
+                    trial=send(profile['data'],'create',dict(agreement='ops19-v1',key=user.state['key'],amount=2000,campaign=profile['data']['id']))
                     assert trial['status']=='pending'
                 result=user.tick(True)
                 print('stage',result['status'],flush=True)

@@ -1,4 +1,4 @@
-// KhietLabs 13. The signed catalog and secrets are configured by the publisher.
+// KhietLabs Ops 19. The signed catalog and secrets are configured by the publisher.
 const encoder=new TextEncoder()
 const bytes=s=>encoder.encode(s)
 const hex=data=>Array.from(new Uint8Array(data),n=>n.toString(16).padStart(2,'0')).join('')
@@ -59,8 +59,8 @@ async function order(env,device,policy,ip){
   // A durable reservation precedes the only POST. Never retry uncertain creates.
   const code=10000000+crypto.getRandomValues(new Uint32Array(1))[0]%90000000
   const result=await sql(env,`INSERT OR IGNORE INTO purchases
-    (device,code,campaign,created,until_at,amount,seats,days,state,next_poll)
-    SELECT ?,?,?,?,?,?,?,?,'creating',? WHERE
+    (device,code,campaign,created,until_at,amount,seats,days,state,next_poll,agreement)
+    SELECT ?,?,?,?,?,?,?,?,'creating',?,'ops19-v1' WHERE
     (SELECT count(*) FROM purchases WHERE campaign=? AND created>=?)<?`,
     device,code,policy.id,stamp,stamp+3600,policy.amount,policy.seats,policy.days,stamp+60,
     policy.id,stamp-86400,policy.daily).run()
@@ -134,6 +134,26 @@ async function scheduled(env){
   const due=await sql(env,"SELECT * FROM purchases WHERE state IN ('pending','creating') AND next_poll<=? ORDER BY next_poll LIMIT 6",now()).all()
   for(const row of due.results)await poll(env,row)
   await sql(env,'DELETE FROM limits WHERE expires<?',now()).run()
+  await sql(env,'DELETE FROM helpdesk WHERE created<?',now()-90*86400).run()
+}
+async function help(req,env){
+  const origin=new URL(req.url).origin
+  if(req.headers.get('origin')!==origin||req.headers.get('content-type')!=='application/json'||
+     !/^[1-9][0-9]{0,3}$/.test(req.headers.get('content-length')||'')||Number(req.headers.get('content-length'))>4400)return error('request')
+  const data=await req.json()
+  if(typeof data.code!=='string'||!/^[a-f0-9]{32}$/.test(data.code))return error('code')
+  const hashed=await digest('support:'+data.code)
+  const stamp=now()
+  const bucket=await digest('help|'+(req.headers.get('CF-Connecting-IP')||'local')+'|'+Math.floor(stamp/3600)+'|'+env.LIMIT_SALT)
+  const t=await sql(env,'INSERT INTO limits(bucket,used,expires) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET used=used+1 RETURNING used',bucket,stamp+7200).first()
+  if(t.used>50)return error('limit',429)
+  if(data.message!==undefined){
+    if(typeof data.message!=='string'||data.message.trim().length<8||data.message.length>800||/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/.test(data.message))return error('message')
+    const create=await sql(env,'INSERT OR IGNORE INTO helpdesk(digest,created,message) SELECT ?,?,? WHERE (SELECT count(*) FROM helpdesk WHERE created>?)<150',hashed,stamp,data.message.trim(),stamp-86400).run()
+    if(!create.meta.changes)return error('conflict',409)
+  }
+  const r=await sql(env,'SELECT created,answer,answered FROM helpdesk WHERE digest=?',hashed).first()
+  return r?json(r):error('missing',404)
 }
 async function handle(req,env){
   const path=new URL(req.url).pathname
@@ -157,15 +177,23 @@ async function handle(req,env){
       {headers:{...baseHeaders,'Content-Type':'text/html; charset=utf-8',
       'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'"}})
   }
+  if(req.method==='POST'&&path==='/help'&&configured)return help(req,env)
   if(req.method==='GET'&&env.ASSETS){
+    if(path==='/support'||path==='/support.js'){
+      const script=path.endsWith('.js')
+      const f=await env.ASSETS.fetch(new URL(script?'/support.js':'/support.html',req.url).href)
+      check(f.status===200,'help')
+      return new Response(f.body,{headers:{...baseHeaders,'Content-Type':script?'text/javascript; charset=utf-8':'text/html; charset=utf-8',
+        'Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}})
+    }
     if(path==='/download'&&saleOpen){
       const parts=await Promise.all([0,1].map(i=>env.ASSETS.fetch(new URL('/bundle'+i+'.bin',req.url).href)))
       check(parts.every(p=>p.ok),'asset')
       const stream=new ReadableStream({async start(c){for(const p of parts){const reader=p.body.getReader()
         for(;;){const v=await reader.read();if(v.done)break;c.enqueue(v.value)}}c.close()}})
-      return new Response(stream,{headers:{...baseHeaders,'Content-Type':'application/zip','Content-Disposition':'attachment; filename="KhietLabs-Business-14.zip"'}})
+      return new Response(stream,{headers:{...baseHeaders,'Content-Type':'application/zip','Content-Disposition':'attachment; filename="KhietLabs-Ops-Windows.zip"'}})
     }
-    if(path==='/policies'&&configured){
+    if(path==='/policies'){
       const policyPage=await env.ASSETS.fetch(new URL('/policies.html',req.url).href)
       if(policyPage.status!==200)return error('unavailable',404)
       return new Response(policyPage.body,{headers:{...baseHeaders,'Content-Type':'text/html; charset=utf-8',
@@ -190,6 +218,7 @@ async function handle(req,env){
   if(path==='/v1/create'&&!row){
     if(!configured||env.SALES!=='public'&&!(env.SALES==='pilot'&&device===env.PILOT_DEVICE))return error('paused',403)
     const p=JSON.parse(env.PROFILE).data
+    if(body.agreement!=='ops19-v1')return error('terms',409)
     if(body.campaign!==p.id||body.amount!==p.amount||p.from>now()||p.until<now()+3600)return error('changed',409)
     return order(env,device,p,req.headers.get('CF-Connecting-IP')||'local')
   }

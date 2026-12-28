@@ -98,6 +98,14 @@ class Enrollment:
         p=self.p
         return dict(self.view,amount=p['amount'],seats=p['seats'],days=p['days'],test=p['test'],ack=self.state['ack'])
 
+    def retry_closed(self):
+        with self.lock:
+            check(self.view.get('status')=='closed' and not self.state['receipt'],'closed')
+            state=dict(key=secrets.token_hex(32),profile=self.profile,receipt=None,accepted=False,ack=False)
+            persist(self.path,state)
+            self.state=state
+            self.view=dict(status='new')
+
     def tick(self,create=False):
         with self.lock:
             state=self.state
@@ -110,7 +118,7 @@ class Enrollment:
                 persist(self.path,state)
                 self.state=state
             if not state['accepted']:return self.status()
-            body=dict(key=state['key'],amount=self.p['amount'],campaign=self.p['id'])
+            body=dict(key=state['key'],amount=self.p['amount'],campaign=self.p['id'],agreement='ops19-v1')
             # If the create response was lost, the same device key always resolves the same order.
             op='status' if state.get('order') else 'create'
             result=send(self.p,op,body)

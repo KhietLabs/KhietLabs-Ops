@@ -45,6 +45,11 @@ async function run(argv){
       modules:true,scriptPath:path.join(root,'worker.mjs'),bindings:settings,
       d1Databases:{DB:'khietlabs13'},d1Persist:argv.storage,verbose:false}
     if(argv.mock)opts.outboundService=encode
+    if(argv.mock&&argv.publicDir)opts.serviceBindings={ASSETS:async req=>{
+      const file=new URL(req.url).pathname.slice(1)
+      if(!['index.html','policies.html','support.html','support.js','bundle0.bin','bundle1.bin'].includes(file))return new Response(null,{status:404})
+      return new Response(readFileSync(path.join(argv.publicDir,file)))
+    }}
     mf=new Miniflare(opts)
     const ready=await mf.ready
     db=await mf.getD1Database('DB')

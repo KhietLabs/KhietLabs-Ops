@@ -56,7 +56,8 @@ class Edge:
         cfg=config(home,profile,mode,device)
         if mode=='mock' and device:
             cfg['SALES']='paused' if device=='paused' else 'pilot'
-        result=self.command(env=cfg,storage=str(home/'d1'),port=int(p['origin'].split(':')[-1]),mock=mode=='mock')
+        assets=home/'deploy/public'
+        result=self.command(env=cfg,storage=str(home/'d1'),port=int(p['origin'].split(':')[-1]),mock=mode=='mock',publicDir=str(assets) if assets.is_dir() else None)
         check(result['ready'],'worker')
     def command(self,**msg):
         self.proc.stdin.write(json.dumps(msg)+'\n')

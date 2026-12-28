@@ -15,8 +15,8 @@ strong{font-size:clamp(32px,4vw,46px);letter-spacing:-1px;display:block;margin:8
 #price{color:#75ead5}ol{list-style:none;padding:0;margin:22px 0}li{margin:14px 0;color:#98b0c2}
 li i{font:600 14px/28px 'Segoe UI';text-align:center;color:#a8bacb;width:28px;border-radius:50%;background:#1c2e40}
 li.current{color:white}li.current i{outline:1px solid #63e9cf;color:#63e9cf}li.ok{color:#60e1c7}li.ok i{background:#123a38;color:#71ebd6}
-button,a{font:600 16px/1.3 'Segoe UI';cursor:pointer;padding:15px 16px;border-radius:9px;border:0;color:#051d24;background:#5ee2cb;display:block;width:100%;text-decoration:none;text-align:center;transition:background .2s,transform .2s}
-button:hover,a:hover{background:#8cebdc;transform:translateY(-1px)}button:disabled{opacity:.6;cursor:default}
+a{text-underline-offset:3px;font-weight:600}#support{display:inline-block;margin-top:8px}button,#pay{font:600 16px/1.3 'Segoe UI';cursor:pointer;padding:15px 16px;border-radius:9px;border:0;color:#051d24;background:#5ee2cb;display:block;width:100%;text-decoration:none;text-align:center;transition:background .2s,transform .2s}
+button:hover,#pay:hover{background:#8cebdc;transform:translateY(-1px)}button:disabled{opacity:.6;cursor:default}
 button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:4px}button.secondary{color:#c1d6e6;background:none;border:1px solid #455e70;margin-top:12px}
 [hidden]{display:none!important}#note,#warn{font-size:14px;margin-top:18px}#warn{color:#ffc683}
 #tag{color:#63e1c9;font-size:13px;letter-spacing:1.2px;font-weight:650}footer{font-size:13px;padding:18px 0 32px;border-top:1px solid #273a4d}
@@ -24,13 +24,13 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:4px}b
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head>
 <body>
-<header><div class="brand"><svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true" fill="none" stroke-width="4" stroke-linecap="round"><path stroke="#fff" d="M8 7v22M8 21h4L25 8h3"/><path stroke="#56e0c7" d="M17 20h4l7 8h1"/></svg><span>KhietLabs <em>Ops</em></span></div><small>Business · 14.0</small></header>
+<header><div class="brand"><svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true" fill="none" stroke-width="4" stroke-linecap="round"><path stroke="#fff" d="M8 7v22M8 21h4L25 8h3"/><path stroke="#56e0c7" d="M17 20h4l7 8h1"/></svg><span>KhietLabs <em>Ops</em></span></div><small>Business · 19</small></header>
 <main>
 <div id="tag">GIẤY PHÉP WINDOWS</div>
 <h1 id="title" role="status">Đang kiểm tra bản quyền</h1>
 <p id="intro">Chờ ứng dụng xác minh thông tin đã lưu trên máy.</p>
 <div class="grid"><section>
-<h2>KhietLabs Ops Business 14</h2><strong id="price">—</strong><small>Thanh toán một lần qua payOS · 1 máy Windows</small>
+<h2>KhietLabs Ops Business 19</h2><strong id="price">—</strong><small>Thanh toán một lần qua payOS · 1 máy Windows</small>
 <dl>
 <div class="row"><dt>Số tài khoản</dt><dd id="seats">—</dd></div>
 <div class="row"><dt>Thời hạn</dt><dd id="days">—</dd></div>
@@ -39,10 +39,11 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:4px}b
 </dl></section>
 <section><h2>Tiến trình kích hoạt</h2>
 <ol><li><i>1</i>Xác nhận</li><li><i>2</i>Thanh toán</li><li><i>3</i>Kích hoạt</li></ol>
-<button hidden id="buy">Tạo đơn thanh toán</button>
+<div id="agree" hidden style="margin-bottom:18px;font-size:14px;line-height:1.6"><label><input type="checkbox" id="accept" style="width:18px;height:18px;vertical-align:middle"> Tôi đã đọc và đồng ý với </label><a id="terms" target="_blank" rel="noreferrer" style="color:#6fe7d2">điều khoản và chính sách dữ liệu</a>. Thanh toán một lần, không tự gia hạn.</div>
+<button disabled hidden id="buy">Tạo đơn thanh toán</button>
 <a id="pay" target="_blank" rel="noopener noreferrer" hidden>Mở mã QR payOS ↗</a>
 <button hidden class="secondary" id="refresh">Kiểm tra lại</button>
-<p id="note"></p><p id="warn" role="alert" hidden></p></section></div>
+<button hidden class="secondary" id="reset">Bắt đầu lại khi chưa chuyển tiền</button><p id="note"></p><a id="support" style="color:#6fe7d2;font-size:14px" target="_blank" rel="noreferrer" hidden>Liên hệ KhietLabs ↗</a><p id="warn" role="alert" hidden></p></section></div>
 </main><footer><span>KhietLabs · Máy khách Windows x64</span><span id="update">Chưa kết nối</span></footer>
 <script>
 const el=id=>document.getElementById(id)
@@ -58,7 +59,7 @@ closed:['Đơn đã đóng','Liên hệ bên bán nếu đã chuyển tiền.','
 review:['Cần đối soát','Ghi lại mã đơn để bên bán kiểm tra.','Không chuyển thêm tiền cho đến khi có kết quả.']}
 const issues={offline:'Đang chờ kết nối lại. Không chuyển tiền thêm.',paused:'Kênh bán đang tạm dừng hoặc chưa cấp quyền cho máy này.',limit:'Đã đạt giới hạn yêu cầu. Hãy thử lại sau.',changed:'Gói đã hết thời hạn đăng ký. Hãy lấy bộ cài mới.'}
 async function query(path,method='GET'){
- const r=await fetch('/'+path,{method,headers:{'x-enrollment':token},cache:'no-store'})
+ const r=await fetch('/'+path,{method,headers:{'x-enrollment':token,...(path==='create'&&el('accept').checked?{'x-agreement':'ops19-v1'}:{})},cache:'no-store'})
  if(!r.ok)throw Error()
  return r.json()
 }
@@ -74,6 +75,9 @@ function display(s){
  const i={new:0,creating:0,pending:1,active:3,review:1,closed:0}[s.status]
  document.querySelectorAll('li').forEach((v,n)=>{v.className=n<i?'ok':n===i?'current':'';v.firstElementChild.textContent=n<i?'✓':n+1})
  el('buy').hidden=s.status!=='new'||locked||!!s.issue
+ el('agree').hidden=el('buy').hidden
+ el('reset').hidden=s.status!=='closed'||!!s.issue
+ el('buy').disabled=!el('accept').checked
  el('pay').hidden=!s.checkout||!!s.issue||s.until*1000<=Date.now()
  if(!el('pay').hidden)el('pay').href=s.checkout
  el('refresh').hidden=['active','new','closed'].includes(s.status)&&!s.issue
@@ -92,7 +96,17 @@ for(const [id,route] of [['buy','create'],['refresh','refresh']])el(id).onclick=
  el(id).disabled=true
  try{await query(route,'POST');if(id==='buy'){locked=true;el('buy').hidden=true;el('title').textContent='Đang chuẩn bị thanh toán'}}
  catch{el('warn').hidden=false;el('warn').textContent='Chưa gửi được yêu cầu. Kiểm tra phiên ứng dụng hoặc hạn đăng ký.'}
- finally{el(id).disabled=false}
+ finally{el(id).disabled=id==='buy'&&!el('accept').checked}
 }
-poll()
+el('reset').onclick=async()=>{
+ if(!confirm('Chỉ tiếp tục nếu đơn cũ đã đóng và chưa chuyển tiền. Bạn xác nhận chưa chuyển?'))return
+ try{await query('reset-closed','POST');location.reload()}catch{el('note').textContent='Không thể mở đơn mới. Hãy liên hệ hỗ trợ.'}
+}
+el('accept').onchange=()=>el('buy').disabled=!el('accept').checked
+query('links').then(v=>{
+ el('terms').href=v.origin+'/policies'
+ el('support').href=v.origin+'/support'
+ el('support').hidden=false
+ poll()
+}).catch(()=>{el('title').textContent='Mở lại KhietLabs từ máy đã cài.'})
 </script></body></html>

@@ -61,6 +61,22 @@ def build(profile,output,signer,template,expected,*,internal=None,business19=Fal
             for cmd,mode in [('MO-KHIETLABS',''),('MO-CONG-TAC',' --desk-tls'),('THIET-LAP-CONG-TAC',' --pair'),('KHOI-PHUC-TAI-MAY',' --stage local'),('KHOI-PHUC-TU-TRUNG-TAM',' --stage remote')]:
                 files[cmd+'.cmd']=starter+b'shiftops.customer19'+mode.encode()+b'\r\nif errorlevel 1 pause\r\n'
             files[BASE+'Business.cmd']=b'@echo off\r\ncall "%~dp0..\\MO-KHIETLABS.cmd"\r\n'
+    if profile is not None and not business19 and internal is None:
+        from channel19 import inventory
+        files={k:v for k,v in files.items() if not k.startswith(BASE+'docs/')
+               and k not in (BASE+'capture.cmd',BASE+'check_shift.py',BASE+'reconcile.py')}
+        files['HUONG-DAN.md']=(PROJECT/'docs/Store20.md').read_bytes()
+        files[BASE+'docs/VanHanh.md']=(PROJECT/'docs/P19.md').read_text(encoding='utf8').split('## Đo độ sẵn sàng')[-1].replace('Bản khách hàng ký bằng khóa của bản cài.', 'Bản tự phục vụ xuất số liệu JSON tại máy.').replace('local/customer19.klo','local/license13.klo').encode('utf8')
+        parts=inventory(files)
+        parts['release']='19.0.0-store'
+        files['DEPENDENCIES.json']=canonical(parts)
+        starter=('@echo off\r\nsetlocal\r\ncd /d "%~dp0KhietLabs Shift Review" || exit /b 1\r\n'
+          '"runtime\\python.exe" -B -m shiftops.verify_install || exit /b 1\r\n'
+          '"runtime\\python.exe" -B -m ').encode()
+        for cmd,mode in [('MO-CONG-TAC','shiftops.shop13 --desk-tls'),('THIET-LAP-CONG-TAC','shiftops.pair17'),
+                  ('KHOI-PHUC-TAI-MAY','shiftops.guard18 --business local/license13.klo --stage local --store local/business.db'),
+                  ('DO-24H-CUC-BO','shiftops.observation19 --folder local-lab19')]:
+            files[cmd+'.cmd']=starter+mode.encode()+b'\r\npause\r\n'
     files['VERIFY-KEY.txt']=(publisher.PUBLIC+'\n').encode()
     for k,data in files.items():
         if internal is not None and k==BASE+'organization.json':
@@ -77,9 +93,9 @@ def build(profile,output,signer,template,expected,*,internal=None,business19=Fal
 def pack(home):
     profile=json.loads((home/'store.json').read_bytes())
     seller=HOME.parent/'P12-Publisher'
-    output=home/'KhietLabs-Ops-14-Windows.zip'
+    output=home/'KhietLabs-Ops-19-Windows.zip'
     meta=build(profile,output,issuer(),seller/'template.zip',load(seller/'template.klo')['sha256'])
-    (home/'package.json').write_text(json.dumps(meta,indent=2))
+    (home/'retail19-package.json').write_text(json.dumps(meta,indent=2))
     return meta
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
