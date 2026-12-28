@@ -13,11 +13,12 @@ def main():
         print('3   Xác minh tải xuống và trạng thái mở bán')
         print('4   Tạm ngừng nhận đơn mới')
         print('5   Mở lại sau khi tạm dừng')
+        print('6   Doanh số, giao giấy phép và hỗ trợ · 1 / 7 / 30 ngày')
         print('0   Thoát')
         try:
             key=input('Chọn > ').strip()
             if not key or key=='0':return
-            action={'1':'orders','2':'support','3':'verify','4':'pause','5':'open'}.get(key)
+            action={'1':'orders','2':'support','3':'verify','4':'pause','5':'open','6':'summary'}.get(key)
             if not action:continue
             if key in ('4','5'):
                 word='DUNG' if key=='4' else 'MO BAN'

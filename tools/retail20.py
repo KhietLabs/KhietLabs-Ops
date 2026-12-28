@@ -12,6 +12,7 @@ NAME='khietlabs-ops'
 SHOP=HOME/'shop'
 E=Path(os.environ['SR_EVIDENCE'])
 ZIP='KhietLabs-Ops-19-Windows.zip'
+ASSETS=["store21.js","board21.png","offer21.png","report21.png","mark.svg","inter-LICENSE.txt","inter-vietnamese.woff2","inter-latin.woff2","inter-latin-ext.woff2","robots.txt","sitemap.xml"]
 def keyfile():
     doc=json.loads((SHOP/'store.json').read_bytes())
     p=policy(doc)
@@ -48,7 +49,7 @@ def stage(folder,db,profile=None):
     source=PROJECT/'cloud'
     public=folder/'public'
     public.mkdir(exist_ok=True,parents=True)
-    allowed={'index.html','policies.html','support.html','support.js','bundle0.bin','bundle1.bin'}
+    allowed={*ASSETS,'index.html','policies.html','support.html','support.js','bundle0.bin','bundle1.bin'}
     check(all(x.is_file() and not x.is_symlink() and x.name in allowed for x in public.iterdir()),'assets')
     folder=folder.resolve()
     cfg=json.loads((source/'wrangler.jsonc').read_bytes())
@@ -56,7 +57,7 @@ def stage(folder,db,profile=None):
     cfg['d1_databases'][0].update(database_name=NAME+'-orders',database_id=db)
     (folder/'wrangler.jsonc').write_text(json.dumps(cfg))
     for f in ('worker.mjs','schema.sql'):shutil.copyfile(source/f,folder/f)
-    for f in ('policies.html','support.html','support.js'):shutil.copyfile(source/f,public/f)
+    for f in (*ASSETS,'policies.html','support.html','support.js'):shutil.copyfile(source/f,public/f)
     home=folder.parent
     if profile is None:profile,p=keyfile()
     p=policy(profile)
@@ -65,7 +66,7 @@ def stage(folder,db,profile=None):
     with zipfile.ZipFile(home/ZIP) as z:
         check(json.loads(z.read('KhietLabs Shift Review/store.json'))==profile,'zip_profile')
         check(not any(n.lower().endswith(('.klo','.klorg','.pem','.db','.p12','organization.json')) for n in z.namelist()),'package')
-        for path in ('shop13.py','online13.py','shop13.html','guard18.py','server.py'):
+        for path in ('shop13.py','online13.py','shop13.html','guard18.py','server.py','migrate21.py','brief21.py'):
             check(z.read('KhietLabs Shift Review/shiftops/'+path)==(PROJECT/'shiftops'/path).read_bytes(),'source')
     blob=(home/ZIP).read_bytes()
     check(len(blob)<48*1024**2,'size')
@@ -139,9 +140,10 @@ def execute(action):
             live(origin,False)
             print('Đã ngưng đơn mới, vẫn xử lý đơn cũ.')
         elif action=='open':
-            qa=json.loads((E/'windows20.json').read_bytes())
-            check(qa['ok'] and qa['mock'] and qa['store'] and not qa['errors'],'qa')
-            check(len(json.loads((E/'flow13.json').read_bytes())['checks'])>=8,'flow')
+            qa=json.loads((E/'desk21.json').read_bytes())
+            check(qa['flow'] and qa['items']==2 and not qa['errors'],'qa')
+            check(json.loads((E/'site21.json').read_bytes())['ok'],'site')
+            check(json.loads((E/'upgrade21.json').read_bytes())['sha256']==hashlib.sha256((SHOP/ZIP).read_bytes()).hexdigest(),'upgrade')
             live(origin,False)
             secret(http,base,NAME,'SALES','public')
             try:live(origin,True)
@@ -149,6 +151,9 @@ def execute(action):
                 secret(http,base,NAME,'SALES','paused')
                 raise
             (SHOP/'live.flag').write_text(str(int(time.time())))
+        elif action=='summary':
+            from summary21 import report
+            report(lambda sql,params:db_call(http,base,db,sql,params),p['id'])
         elif action=='orders':
             recent=db_call(http,base,db,'SELECT code,state,amount,acknowledged IS NOT NULL AS activated, reason FROM purchases ORDER BY created DESC LIMIT 50')
             if not recent:print('Chưa có đơn hàng.')

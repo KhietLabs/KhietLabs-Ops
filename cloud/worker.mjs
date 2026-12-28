@@ -199,11 +199,31 @@ async function handle(req,env){
       return new Response(policyPage.body,{headers:{...baseHeaders,'Content-Type':'text/html; charset=utf-8',
         'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'"}})
     }
+    const catalog={
+      '/store21.js':'text/javascript; charset=utf-8',
+      '/board21.png':'image/png',
+      '/offer21.png':'image/png',
+      '/report21.png':'image/png',
+      '/mark.svg':'image/svg+xml',
+      '/inter-LICENSE.txt':'text/plain; charset=utf-8',
+      '/inter-vietnamese.woff2':'font/woff2',
+      '/inter-latin.woff2':'font/woff2',
+      '/inter-latin-ext.woff2':'font/woff2',
+      '/robots.txt':'text/plain; charset=utf-8',
+      '/sitemap.xml':'application/xml; charset=utf-8'
+    }
+    if(saleOpen&&Object.hasOwn(catalog,path)){
+      const file=await env.ASSETS.fetch(new URL(path,req.url).href)
+      check(file.status===200,'catalog')
+      return new Response(file.body,{headers:{...baseHeaders,'Content-Type':catalog[path],
+        'Cache-Control':path.endsWith('.png')||path.endsWith('.woff2')?'public, max-age=86400':'no-cache',
+        'Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'; base-uri 'none'"}})
+    }
     if(path==='/'&&saleOpen){
       const file=await env.ASSETS.fetch(new URL('/index.html',req.url).href)
       check(file.status===200,'site')
       return new Response(file.body,{headers:{...baseHeaders,'Content-Type':'text/html; charset=utf-8',
-        'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'"}})
+        'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; img-src 'self'; font-src 'self'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'"}})
     }
     if(path==='/')return new Response('KhietLabs · Tạm ngừng nhận đơn mới. Đơn đã tạo vẫn được đối soát trong ứng dụng.',
       {status:503,headers:{...baseHeaders,'Content-Type':'text/plain; charset=utf-8'}})

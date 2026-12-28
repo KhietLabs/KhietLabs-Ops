@@ -21,8 +21,11 @@ def main():
         page.route('**/*',rule)
         assert page.goto(origin+'/').status==200
         page.wait_for_selector('.buy')
+        page.wait_for_selector('#next:enabled')
+        page.wait_for_timeout(680)
         snap(page,'public-store')
         page.set_viewport_size(dict(width=390,height=880))
+        page.wait_for_timeout(230)
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
         snap(page,'public-mobile')
         page.set_viewport_size(dict(width=1440,height=980))
@@ -33,7 +36,9 @@ def main():
         for url,sel in [('/policies','h1'),('/support','#send')]:
             assert page.goto(origin+url).status==200
             page.wait_for_selector(sel)
-        with zipfile.ZipFile(archive) as z:z.extractall(dest/'app')
+        with zipfile.ZipFile(archive) as z:
+            assert 'NANG-CAP-TU-P20.cmd' in z.namelist() and json.loads(z.read('DEPENDENCIES.json'))['release']=='19.1.0-store'
+            z.extractall(dest/'app')
         app=dest/'app/KhietLabs Shift Review'
         exe=app/'runtime/python.exe'
         subprocess.run([exe,'-B','-m','shiftops.verify_install'],cwd=app,check=True)
@@ -43,6 +48,7 @@ def main():
             page.goto((app/'local/MUA-KHIETLABS.html').as_uri())
             page.wait_for_selector('#accept')
             assert page.is_disabled('#buy')
+            assert '19.1' in page.inner_text('body')
             assert '99.000' in page.inner_text('#price') and '30' in page.inner_text('#days') and page.inner_text('#seats')=='3'
             assert page.get_attribute('#terms','href')==origin+'/policies'
             assert page.get_attribute('#support','href')==origin+'/support'
@@ -56,6 +62,6 @@ def main():
     result=dict(origin=origin,verified_files=count,hash=hashlib.sha256(archive.read_bytes()).hexdigest(),
         public_download_verified=True,windows_launch=True,order_created=False,payment_attempted=False,errors=errors,
         new_sales_until_ict=dt.datetime.fromtimestamp(p['until']-3600,dt.timezone(dt.timedelta(hours=7))).isoformat())
-    (e/'browser20.json').write_text(json.dumps(result,indent=2))
+    (e/'browser21.json').write_text(json.dumps(result,indent=2))
     print(result)
 if __name__=='__main__':main()

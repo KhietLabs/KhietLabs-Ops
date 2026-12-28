@@ -24,13 +24,13 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:4px}b
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head>
 <body>
-<header><div class="brand"><svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true" fill="none" stroke-width="4" stroke-linecap="round"><path stroke="#fff" d="M8 7v22M8 21h4L25 8h3"/><path stroke="#56e0c7" d="M17 20h4l7 8h1"/></svg><span>KhietLabs <em>Ops</em></span></div><small>Business · 19</small></header>
+<header><div class="brand"><svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true" fill="none" stroke-width="4" stroke-linecap="round"><path stroke="#fff" d="M8 7v22M8 21h4L25 8h3"/><path stroke="#56e0c7" d="M17 20h4l7 8h1"/></svg><span>KhietLabs <em>Ops</em></span></div><small>Business · 19.1</small></header>
 <main>
 <div id="tag">GIẤY PHÉP WINDOWS</div>
 <h1 id="title" role="status">Đang kiểm tra bản quyền</h1>
 <p id="intro">Chờ ứng dụng xác minh thông tin đã lưu trên máy.</p>
 <div class="grid"><section>
-<h2>KhietLabs Ops Business 19</h2><strong id="price">—</strong><small>Thanh toán một lần qua payOS · 1 máy Windows</small>
+<h2>KhietLabs Ops Business 19.1</h2><strong id="price">—</strong><small>Thanh toán một lần qua payOS · 1 máy Windows</small>
 <dl>
 <div class="row"><dt>Số tài khoản</dt><dd id="seats">—</dd></div>
 <div class="row"><dt>Thời hạn</dt><dd id="days">—</dd></div>
@@ -51,7 +51,7 @@ if(location.hash.length===49)sessionStorage.setItem('kl13',location.hash.slice(1
 history.replaceState(null,'','/')
 const token=sessionStorage.getItem('kl13')
 let finished=false,locked=false
-const msg={new:['Xác nhận gói của bạn','Kiểm tra giá và thời hạn trước khi tạo đơn.','Chỉ chuyển tiền sau khi kiểm tra đúng người thụ hưởng trong ứng dụng ngân hàng.'],
+const msg={new:['Xác nhận gói của bạn','Kiểm tra giá và thời hạn trước khi tạo đơn.','Đã mua bản 19? Đừng tạo đơn mới. Giải nén vào thư mục mới và chạy NANG-CAP-TU-P20.cmd trước khi mở ứng dụng.'],
 creating:['Đang chuẩn bị thanh toán','Đơn của bạn được lưu trên máy này.','Không tạo thêm đơn. Ứng dụng sẽ tự kiểm tra.'],
 pending:['Chờ thanh toán','Mở payOS và quét mã bằng ứng dụng ngân hàng.','Chỉ chuyển một lần, giữ nguyên số tiền và nội dung. Sau khi nhận đủ tiền, ứng dụng sẽ tự kích hoạt.'],
 active:['Đã kích hoạt bản quyền','KhietLabs Ops sẽ mở trong ít giây.','Không cần nhập mã. Bạn có thể mở lại ứng dụng trên máy này.'],

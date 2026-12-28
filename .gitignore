@@ -39,6 +39,17 @@
 !/cloud/*.html
 !/cloud/phone.js
 !/cloud/support.js
+!/cloud/store21.js
+!/cloud/board21.png
+!/cloud/offer21.png
+!/cloud/report21.png
+!/cloud/mark.svg
+!/cloud/inter-LICENSE.txt
+!/cloud/inter-vietnamese.woff2
+!/cloud/inter-latin.woff2
+!/cloud/inter-latin-ext.woff2
+!/cloud/robots.txt
+!/cloud/sitemap.xml
 !/tools/*.cjs
 !/tools/CHU-CUA-HANG-P13.cmd
 !/tools/CHU-CUA-HANG-P14.cmd

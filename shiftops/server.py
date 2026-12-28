@@ -73,6 +73,14 @@ class GroupClaim(Body):
     note:str=Field(min_length=4,max_length=300)
     count:int=Field(ge=2,le=100)
 
+class BriefRow21(Body):
+    id:str=Field(min_length=1,max_length=70)
+    rev:int=Field(ge=0,le=2**53-1)
+class BriefChange21(Body):
+    action:Literal['offer','accept']
+    target:str=Field(default='',max_length=80)
+    note:str=Field(default='',max_length=320)
+    items:list[BriefRow21]=Field(min_length=1,max_length=12)
 class WatchAction(Body):
     id:str=Field(default='',max_length=70)
     rev:int=0
@@ -369,6 +377,16 @@ def make_app(path,host,office=None):
     def watch_presence(req:Request):
         check_watch()
         return app.state.presence17.pulse(req.headers['x-workspace'],store)
+    @app.get('/api/watch/brief')
+    def brief_read(scope:Literal['inbox','send','pending','unowned']='inbox',page:int=Query(default=1,ge=1,le=100000)):
+        from .brief21 import review
+        check_watch()
+        return review(store,scope,page)
+    @app.post('/api/watch/brief')
+    def brief_apply(d:BriefChange21):
+        from .brief21 import apply
+        check_watch()
+        return apply(store,d)
     @app.post('/api/watch/group-claim')
     def watch_take(d:GroupClaim):
         from .operations17 import take

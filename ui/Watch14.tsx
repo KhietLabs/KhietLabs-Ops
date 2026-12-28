@@ -3,6 +3,7 @@ import {api,Any} from './types'
 import {Dialog} from './Forms'
 import {ArrowUpRight,ArrowLeft,CalendarClock,CheckCheck,Clock3,Download,History,Plus,RefreshCw,Search,ShieldCheck,UserCheck,Radio,ChevronLeft,ChevronRight,FileInput,Network} from 'lucide-react'
 import Import15 from './Import15'
+import Brief21 from './Brief21'
 import Links16 from './Links16'
 import {Pulse,Summary17,Timeline17,Groups17,Report17} from './Shift17'
 import './watch14.css'
@@ -15,6 +16,7 @@ function fmt(n:number){return new Date((n+25200)*1000).toISOString().replace(/^(
 function minutes(row:Any,now:number){return Math.ceil((row.due-now)/60)}
 export default function Watch({t,me,blocked,go}:{t:T,me:Any,blocked:boolean,go:(s:string)=>void}){
  const [sitesOpen,showSites]=useState(false),[feedOpen,showFeeds]=useState(false)
+ const [brief,showBrief]=useState(false)
  const [report,showReport]=useState(false)
  const [groups,showGroups]=useState(false),[connected,online]=useState(true)
  const deferred=useRef(false)
@@ -150,7 +152,7 @@ export default function Watch({t,me,blocked,go}:{t:T,me:Any,blocked:boolean,go:(
  const hint=(x:Any)=>x.target?t('Đợi xác nhận bàn giao','Waiting for acceptance'):x.stage==='escalated'?t('Chờ trưởng ca phản hồi','Awaiting lead'):!x.owner?t('Cần người nhận xử lý','Assign an owner'):x.status==='resolved'?t('Xác minh sau phục hồi','Check recovery'):t('Theo dõi tiến độ','Follow up')
  return <section className="watch14 w15" id="watch14">
   <header><div><small><Radio/> {t('PHÒNG TRỰC','OPERATIONS')} <i/> ICT <Pulse t={t} onChange={changed} shared={!!me.shared} online={online}/></small><h1>{t('Điều phối sự cố','Incident watch')}</h1></div>
-   <div><button id="report17" onClick={()=>showReport(true)}><Clock3/>SLA</button>{data.sites.length>0&&<button id="sites15" onClick={()=>showSites(true)}><Network/>{t('Trạm','Sites')} · {data.sites.length}</button>}{lead&&<button id="export15" disabled={!data.open||blocked||busy} onClick={()=>showExport(true)}><Download/>{t('Xuất bàn giao','Export handoff')}</button>}
+   <div><button id="brief21" disabled={busy||loading} onClick={()=>showBrief(true)}><UserCheck/>{t('Giao ca','Handover')}</button><button id="report17" onClick={()=>showReport(true)}><Clock3/>SLA</button>{data.sites.length>0&&<button id="sites15" onClick={()=>showSites(true)}><Network/>{t('Trạm','Sites')} · {data.sites.length}</button>}{lead&&<button id="export15" disabled={!data.open||blocked||busy} onClick={()=>showExport(true)}><Download/>{t('Xuất tệp','Export')}</button>}
    {writable&&<>{!me.shared&&<button id="import15" disabled={busy} onClick={()=>showImport(true)}><FileInput/>{t('Nhập dữ liệu','Import')}</button>}<button disabled={busy} className="wmain" id="open14" onClick={()=>open('open')}><Plus/>{labels.open}</button></>}</div></header>
   <Links16 t={t} admin={me.role==='admin'&&!me.shared&&!blocked&&connected} view={(site,source)=>update({site,source,order:'new'},'',true)} refresh={()=>load(filter)} expanded={feedOpen} toggle={()=>showFeeds(!feedOpen)} online={data.feeds.length-failures.length}/>
   <div className={'feed14 '+(feedOpen?'expanded15':'')}><b>{t('Nguồn công khai','Public feeds')}</b>
@@ -162,6 +164,7 @@ export default function Watch({t,me,blocked,go}:{t:T,me:Any,blocked:boolean,go:(
   {!job&&error&&<p role="alert">{error}</p>}{feedback&&<div className="saved14" role="status">{feedback}</div>}
   {!connected&&<p role="alert">{t('Mất kết nối. Tạm khóa thao tác ghi cho đến khi đồng bộ lại.','Disconnected. Changes are paused until the connection resumes.')}</p>}
   {data.open>0&&<Summary17 t={t} m={data.metrics} risk={filter.risk} filter={risk=>update({risk},'',true)} groups={()=>showGroups(true)}/>}
+  {brief&&<Brief21 t={t} write={writable} close={()=>showBrief(false)} refresh={()=>load(filter,'',false,true)} visit={id=>{showBrief(false);update({},id,true)}}/>}
   {report&&<Report17 t={t} close={()=>showReport(false)} visit={site=>{showReport(false);update({site},'',true)}}/>}
   {groups&&<Groups17 t={t} close={()=>showGroups(false)} can={writable} select={openGroup}/>}
   <div className={'panels14 '+(mobile&&r?'detail14':'')}>

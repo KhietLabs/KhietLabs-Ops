@@ -1,4 +1,10 @@
-# KhietLabs Ops 19 · Giấy phép nhóm nhỏ
+# KhietLabs Ops 19.1 · Giấy phép nhóm nhỏ
+
+**Đã có bản 19 của cửa hàng?** Không tạo đơn mới. Sao lưu kho, đóng cửa sổ chạy bản cũ và giải nén bộ mới ở nơi riêng. Trước khi mở ứng dụng lần đầu, chạy NANG-CAP-TU-P20.cmd trên cùng máy và tài khoản Windows rồi dán đường dẫn thư mục chứa MO-KHIETLABS.cmd cũ. Giữ bản cũ riêng để quay lui. Không chạy hai kho cùng lúc. Dữ liệu phát sinh sau nâng cấp không tự quay về kho cũ. Nâng cấp giữ nguyên ngày hết hạn.
+
+**Giao nhiều việc.** Mở Phòng trực → Giao ca → Tôi phụ trách, chọn tối đa 12 việc trên một trang. Chọn đồng nghiệp và ghi bước tiếp theo. Xem lại trước khi gửi. Người nhận mở Gửi cho tôi và xác nhận. Chủ cũ giữ trách nhiệm đến khi xác nhận. Hạn không được cộng lại. Danh sách Giao ca áp dụng cho toàn phòng trực, độc lập với bộ lọc bên ngoài.
+
+## Mua lần đầu
 
 1. Dùng Windows x64 và một tài khoản Windows tin cậy. So khớp SHA-256 trên cửa hàng trước khi mở. Giải nén đầy đủ vào thư mục mới, riêng tư và có quyền ghi. Chữ ký danh mục KhietLabs chưa thay thế chữ ký Windows. Không tắt bảo vệ máy để cài.
 2. Mở MO-KHIETLABS.cmd. Kiểm tra giá, số tài khoản, số ngày, điều khoản và thông tin thụ hưởng trước khi chuyển. Chỉ tạo đơn trên máy chủ sẽ sử dụng. Mã QR mở tại payOS. Không chuyển lần hai nếu ngân hàng đã trừ tiền. Lưu mã đơn để đối soát.
