@@ -20,8 +20,8 @@ export async function download(url:string,filename:string){
  const a=document.createElement('a');a.href=href;a.download=filename;a.click()
  setTimeout(()=>URL.revokeObjectURL(href),20000)
 }
-export async function api(path:string,body?:Any){
- const r=await fetch('/api/'+path,body?{method:'POST',headers:{'content-type':'application/json','x-shift':'1',...auth()},body:JSON.stringify(body)}:{headers:auth()})
+export async function api(path:string,body?:Any,signal?:AbortSignal){
+ const r=await fetch('/api/'+path,body?{signal,method:'POST',headers:{'content-type':'application/json','x-shift':'1',...auth()},body:JSON.stringify(body)}:{signal,headers:auth()})
  if(r.status===401&&sessionStorage.klTeam){switchSpace();throw Error('session_expired')}
  const data=await r.json()
  if(data?.error==='central_readonly')throw Error(document.documentElement.lang==='en'?'Read only. Check connection and central policy.':'Chỉ đọc. Kiểm tra kết nối và chính sách trung tâm.')

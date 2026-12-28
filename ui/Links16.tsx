@@ -18,7 +18,8 @@ function issue(k:string,t:T){
   source_auth:t('Kiểm tra định dạng thông tin xác thực.','Check credential format.'),
   source_rpc:t('Zabbix từ chối truy vấn. Kiểm tra token và quyền đọc.','Check Zabbix token and read access.'),
   source_address:t('Kiểm tra đường dẫn HTTPS. Không đặt khóa trong URL.','Use the HTTPS endpoint without credentials.'),
-  source_size:t('Vượt 2.000 mục hoặc 6 MiB. Tách phạm vi đọc tại nguồn.','Over 2,000 items or 6 MiB. Narrow the source scope.'),
+  source_size:t('Vượt giới hạn đọc. Thu hẹp phạm vi tại nguồn.','Narrow the query window or scope.'),
+  source_timeout:t('Nguồn phản hồi chậm. Mốc đọc đã lưu được giữ nguyên.','Slow source. Last checkpoint retained.'),
   source_incomplete:t('Thiếu kết quả. Dữ liệu cũ được giữ nguyên.','Partial results. Previous data retained.'),
   source_limit:t('Nguồn giới hạn tần suất. Chờ lần đọc sau.','Rate limited. Wait for the next poll.'),
   source_denied:t('Nguồn từ chối. Kiểm tra tài khoản và quyền đọc.','Access denied. Check read permissions.'),
@@ -40,7 +41,7 @@ export default function Links16({t,admin,view,refresh,expanded,toggle,online}:{t
    catch{if(id===seq.current)fail(true)}
  }
  useEffect(()=>{load();const id=setInterval(()=>{if(!document.hidden)load()},open?8000:20000);return()=>{seq.current++;clearInterval(id)}},[open])
- const state:Any={online:t('Đang nhận','Online'),paused:t('Tạm dừng','Paused'),stale:t('Dữ liệu cũ','Stale'),error:t('Gián đoạn','Interrupted')}
+ const state:Any={catchup:t('Đang đọc bù','Catching up'),online:t('Đang nhận','Online'),paused:t('Tạm dừng','Paused'),stale:t('Dữ liệu cũ','Stale'),error:t('Gián đoạn','Interrupted')}
  const onlineCount=entries.filter(x=>x.status==='online').length
  const bad=entries.filter(x=>['stale','error'].includes(x.status))
  function reset(x:Any|null=null){warn('');say('');confirm('');preview(null);edit(x);select(x?.kind||'zabbix')}
@@ -76,7 +77,7 @@ export default function Links16({t,admin,view,refresh,expanded,toggle,online}:{t
   <div className="rail16">
    <button id="links16" onClick={()=>{reset();show(true)}} className={failed||bad.length?'problem16':''}>
     {failed||bad.length?<WifiOff/>:<Activity/>}{t('Kết nối trực tiếp','Direct feeds')}
-    <b>{failed?'?':entries.length?onlineCount+'/'+entries.length:'+'}</b></button>
+    <b>{failed?'?':entries.length?onlineCount+'/'+entries.length:admin?'+':'0'}</b></button>
    <div className="short16">{!entries.length?<span>{t('Zabbix và Wazuh qua HTTPS','Zabbix and Wazuh over HTTPS')}</span>:
     [...bad,...entries.filter(x=>!bad.includes(x))].slice(0,3).map(x=><button className={x.status} key={x.id} title={type[x.kind]+' · '+state[x.status]} onClick={()=>go(x)}><i/>{x.site}<small>{x.status==='online'?type[x.kind]:state[x.status]}</small></button>)}</div>
    <button id="public16" aria-expanded={expanded} onClick={toggle}>{t('Công khai','Public')} · {online}/2<ChevronDown/></button>
@@ -98,7 +99,7 @@ export default function Links16({t,admin,view,refresh,expanded,toggle,online}:{t
        <div className="spark16" role="img" aria-label={t('12 lần đọc gần nhất','Last 12 polls')}>{Array.from({length:12},(_,i)=>x.recent[11-i] as Any|undefined).map((r,i)=>
        <i key={i} className={!r?'sampleEmpty16':r.error?'sampleFailed16':''} style={{height:(r?Math.min(28,7+Math.sqrt(r.latency)/2):6)+'px'}} title={r?time(r.stamp)+' · '+(r.error?issue(r.error,t):r.latency+' ms'):''}/>)}</div></div>
       {x.error&&<p role="alert">{issue(x.error,t)}</p>}
-      <div className="controls16"><small>{x.period/60} {t('phút / lần','min interval')}</small>
+      <div className="controls16"><small>{x.period/60} {t('phút / lần','min interval')}{x.pages>0?' · '+x.pages+t(' trang',' pages'):''}</small>
        {admin&&<>{!!x.enabled&&<button disabled={busy||x.running} data-pull={x.site} onClick={()=>run(x,'pull')}><RefreshCw/>{t('Đọc ngay','Poll')}</button>}
        {x.error!=='source_local'&&<button disabled={busy} data-pause={x.site} onClick={()=>run(x,x.enabled?'pause':'resume')}>{x.enabled?<Pause/>:<Play/>}{x.enabled?t('Dừng','Pause'):t('Tiếp tục','Resume')}</button>}
        <button disabled={busy} onClick={()=>reset(x)}><KeyRound/>{t('Cấu hình','Configure')}</button>
@@ -118,7 +119,7 @@ export default function Links16({t,admin,view,refresh,expanded,toggle,online}:{t
        <div className="pair16"><label>{t('Chu kỳ đọc','Poll every')}<select name="period" defaultValue={form.period||300}>{[60,300,900].map(n=><option value={n} key={n}>{n/60} {t('phút','min')}</option>)}</select></label>
        <label>{t('CA riêng nếu có','Private CA if needed')}<input type="file" accept=".pem,.crt" name="ca"/></label></div>
        <small><ShieldCheck/> {t('Khóa được bảo vệ bằng tài khoản Windows sau khi bật.','Windows account protection is applied when enabled.')}</small>
-       {out&&<div id="preview16"><b>{out.received} {t('mục đọc','read')} · {out.add} {t('mới','new')} · {out.recover} {t('phục hồi','recovered')}</b>{out.preview.map((r:Any)=><span key={r.ref}>{r.title}</span>)}</div>}
+       {out&&<div id="preview16"><b>{out.received} {t('mục đọc','read')} · {out.pages} {t('trang','pages')} · {out.add} {t('mới','new')} · {out.recover} {t('phục hồi','recovered')}</b>{out.preview.map((r:Any)=><span key={r.ref}>{r.title}</span>)}</div>}
        <div className="top16"><button type="button" onClick={()=>reset()}><ArrowLeft/>{t('Quay lại','Back')}</button>
         <button type="submit" className="wmain" id="save16">{busy?t('Đang đọc…','Reading…'):out?t('Bật đồng bộ','Enable polling'):t('Kiểm tra kết nối','Test connection')}</button></div>
       </fieldset></form>}

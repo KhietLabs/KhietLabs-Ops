@@ -20,6 +20,20 @@ export default function Import15({t,site,close,saved,go}:{t:T,site:string,close:
  useEffect(()=>{if(kind==='auth')api('signals/runs').then(show).catch(()=>fail(t('Không thể đọc kho SOC','Cannot read SOC runs')))},[kind])
  const op:Any={add:t('Mở mới','New'),archive:t('Lưu lịch sử','History'),unchanged:t('Bỏ qua','Skip'),recover:t('Đã phục hồi','Recovered')}
  const changes=preview?preview.add+preview.archive+preview.recover:0
+ async function sample(){
+   wait(true);fail('')
+   try{
+     const now=Math.floor(Date.now()/1000)
+     const titles=['Mất kết nối tuyến chính','Mất kết nối tuyến chính','Mất kết nối tuyến chính','Độ trễ kênh dự phòng','Dung lượng sắp đầy','Nguồn điện đã phục hồi']
+     const rows=titles.map((name,i)=>({eventid:String(now*10+i),clock:String(now-[840,732,595,186,45,240][i]),
+       name:'[Mẫu P17] '+name,objectid:String(now*10+Math.max(2,i)),severity:String([5,5,5,4,3,3][i]),
+       r_clock:i===5?String(now-30):'0'}))
+     const file=new File([JSON.stringify(rows)],'p17.json')
+     inputs.current={kind:'zabbix',site:'LAB P17',data:await readPart(file)}
+     view(await api('watch/import',inputs.current))
+   }catch(e){fail(reason15((e as Error).message,t))}
+   finally{wait(false)}
+ }
  async function submit(e:React.FormEvent<HTMLFormElement>){
    e.preventDefault()
    const f=new FormData(e.currentTarget)
@@ -48,8 +62,9 @@ export default function Import15({t,site,close,saved,go}:{t:T,site:string,close:
     <label>{t('Tệp JSON của trạm','Site JSON file')}<input key={kind} required type="file" name="file" accept=".json,.jsonl,.ndjson,.txt"/></label>}
    <small>{kind==='auth'?t('Bỏ qua các mục đã xác nhận bình thường. Kiểm tra nguyên nhân trước khi kết luận.','Expected events are skipped. Review findings before drawing conclusions.'):
      t('Tối đa 2.000 mục, 4 MiB. Xử lý trên máy. Tên cảnh báo, mã và thời gian được giữ lại. Hãy kiểm tra thông tin nhạy cảm trước khi lưu.','Up to 2,000 records, 4 MiB. Local only. Titles, IDs and times are retained. Review sensitive content before saving.')}</small>
+   {kind==='zabbix'&&<button type="button" id="sample17" onClick={sample}>{t('Xem thử 6 cảnh báo mẫu · LAB P17','Preview 6 samples · LAB P17')}</button>}
   </fieldset>
-  {preview&&<><b>{preview.site} · {preview.records} {t('mục','records')}</b>
+  {preview&&<>{preview.site==='LAB P17'&&<small>{t('Dữ liệu diễn tập. Chỉ lưu trong kho thử.','Training data. Save only to a test vault.')}</small>}<b>{preview.site} · {preview.records} {t('mục','records')}</b>
   <div className="tot15">{Object.keys(op).map(k=><span key={k}>{op[k]} <b>{preview[k]}</b></span>)}</div>
   {(preview.repeats+preview.skipped)>0&&<small>{t('Trùng trong tệp','Repeated in file')} {preview.repeats} · {t('Đã xác nhận bình thường','Expected')} {preview.skipped}</small>}
   <div className="results15">{preview.items.map((r:Any,i:number)=><div key={i}><b>{op[r.op]}</b> <span>{r.title} · {r.ref}</span></div>)}</div>

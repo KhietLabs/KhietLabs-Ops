@@ -211,7 +211,7 @@ class Teams:
         self.open[team]=obj
         return obj
 
-    def login(self,team,name,password,create=False,otp=''):
+    def login(self,team,name,password,create=False,otp='',shared=False):
         team=team.lower()
         identifier(name)
         name=name.lower()
@@ -234,6 +234,9 @@ class Teams:
                 check(row and hmac.compare_digest(digest,row[2]),'login')
                 enabled=bool(db.execute('SELECT 1 FROM factor WHERE name=?',(name,)).fetchone())
             identity=dict(name=name,role=row[0],team=team)
+            if shared:
+                check(self.office and not create and enabled and len(otp)==6 and otp.isascii() and otp.isdigit(),'login')
+                identity['shared']=True
             actor=viewer.set(identity)
             try:
                 with obj.session(True) as db:
@@ -306,7 +309,7 @@ def access(role,method,path):
     if role=='admin':return True
     if path=='/api/watch/query':return role in ('operator','lead','viewer')
     if path=='/api/watch/handoff':return role=='lead'
-    if path in ('/api/watch/sync','/api/watch/action','/api/watch/import'):return role in ('operator','lead')
+    if path in ('/api/watch/sync','/api/watch/action','/api/watch/import','/api/watch/group-claim'):return role in ('operator','lead')
     if path in ('/api/team/logout','/api/team/password','/api/team/factor','/api/team/seed'):return True
     if path.startswith('/api/team/'):
         return role=='lead' and path in ('/api/team/activity','/api/team/relay','/api/team/offer','/api/team/receive','/api/team/confirm','/api/team/repeat')

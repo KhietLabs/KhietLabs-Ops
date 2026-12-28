@@ -35,6 +35,7 @@ def zabbix(r,site):
     at=num(r['clock'])
     result=event('zabbix',site,id,text(r['name'],350),
         ('none','none','minor','minor','major','critical')[level],at,level=level)
+    if r.get('objectid'):result['trigger']=str(num(r['objectid']))
     recovered=num(r.get('r_clock') or 0)
     link=num(r.get('r_eventid') or 0)
     check((not link or recovered) and (not recovered or at<=recovered<=w.stamp()+900),'watch_recovery')
@@ -60,8 +61,10 @@ def wazuh(raw,site):
     ts=re.sub(r'([.]\d{6})\d{1,3}(?=Z|[+-])',r'\1',ts)
     at=int(instant(ts).timestamp())
     key=ref(raw.get('_id') or r.get('id') or r.get('event',{}).get('id'))
+    asset=r.get('host' if wcs else 'agent') or {}
+    label_asset=asset.get('name') if isinstance(asset,dict) else None
     return event('wazuh',site,key,text(label,350) if label else 'Wazuh · '+rule_id,
-        severity,at,level=level,rule=rule_id)
+        severity,at,level=level,rule=rule_id,asset=fingerprint([site,label_asset.strip().casefold()])[:32] if isinstance(label_asset,str) and label_asset.strip() else '')
 
 def parse(d,site):
     raw=decode(d.data)

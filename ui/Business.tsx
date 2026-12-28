@@ -44,7 +44,7 @@ function Access({cfg,d,t,en,lang}:{cfg:Any,d?:Any,t:T,en:boolean,lang:()=>void})
  }
  const heading=recovery?t('Lưu mã khôi phục','Save recovery code'):enrollment?t('Kết nối ứng dụng xác thực','Connect an authenticator'):create?t('Thiết lập quản trị','Set up administrator'):t('Đăng nhập','Sign in')
  return <div className="entry9">
- <section className="intro9"><Mark/><div><small>OPERATIONS · 16</small><h1>{t('Điều hành ca trực','Shift operations')}</h1><p>{t('Kiểm tra sự kiện, xác nhận người nhận và theo dõi công việc giữa các trạm.','Review events, verify ownership and track work between sites.')}</p></div><Lines/>
+ <section className="intro9"><Mark/><div><small>OPERATIONS · 17</small><h1>{t('Điều hành ca trực','Shift operations')}</h1><p>{t('Kiểm tra sự kiện, xác nhận người nhận và theo dõi công việc giữa các trạm.','Review events, verify ownership and track work between sites.')}</p></div><Lines/>
  <footer><HardDrive/>{t('Dữ liệu lưu tại đơn vị','On-premises data')}<span/><ShieldCheck/>{t('Xác thực hai bước','Two-step verification')}</footer></section>
  <section className="sign9"><div className="top9"><span className="mini9"><Mark/></span><button className="outline" onClick={lang}>{en?'VI':'EN'}</button></div>
  <div className="auth9"><div className="org9"><Building2/>{cfg.customer}</div><h2>{heading}</h2>
@@ -111,6 +111,11 @@ export function Office({cfg,desk}:{cfg:Any,desk:React.ReactNode}){
  if(!sessionStorage.klTeam||d&&!d.identity.mfa)return <Access cfg={cfg} d={d} t={t} en={en} lang={lang}/>
  if(!d)return <p role="status">{message||'…'}</p>
  const me=d.identity,admin=me.role==='admin',can=me.role!=='viewer',license=d.license,shift=d.shift
+ if(me.shared)return <div className="office9"><div className="header9"><Mark/><span className="customer9">{license.customer}</span>
+ <button className="tool push" id="theme" aria-label={t('Giao diện','Theme')} onClick={()=>night(!dark)}>{dark?<Sun/>:<Moon/>}</button>
+ <button className="tool" id="language" onClick={lang}>{en?'VI':'EN'}</button>
+ <span>{me.name}</span><button className="tool" id="exit9" onClick={logout} aria-label={t('Đăng xuất','Sign out')}><LogOut/></button></div>
+ <React.Suspense fallback={<p>…</p>}><Watch t={t} me={me} go={()=>{}} blocked={d.expired||d.restriction==='readonly'}/></React.Suspense></div>
  if(['brief','cross','room'].includes(mode)&&shift)return <>{desk}</>
  const ops=['fleet','signals','cases','gnoc','tickets','relay','triage']
  const opsMode=ops.includes(mode)&& (!!shift||['fleet','signals','cases','tickets'].includes(mode))

@@ -20,6 +20,8 @@ from .export import report,markdown,pdf
 class Body(BaseModel):
     model_config=ConfigDict(extra='forbid',strict=True)
 class WatchQuery(Body):
+    cluster:str=Field(default='',pattern='^(?:[a-f0-9]{32})?$')
+    risk:Literal['','breach','late','delayed','critical']=''
     tab:Literal['live','urgent','mine','history','waiting','pending']='live'
     order:Literal['due','priority','new']='due'
     site:str=Field(default='',max_length=44)
@@ -51,6 +53,12 @@ class WatchImport(Body):
     run:int=Field(default=0,ge=0,le=2147483647)
     data:str=Field(default='',max_length=5592408)
     digest:str=Field(default='',max_length=64)
+
+class GroupClaim(Body):
+    cluster:str=Field(pattern='^[a-f0-9]{32}$')
+    rev:str=Field(pattern='^[a-f0-9]{64}$')
+    note:str=Field(min_length=4,max_length=300)
+    count:int=Field(ge=2,le=100)
 
 class WatchAction(Body):
     id:str=Field(default='',max_length=70)
@@ -229,6 +237,8 @@ def make_app(path,host,office=None):
     from . import signals
     network=app.state.network=Network()
     if office:
+        from .operations17 import Presence
+        app.state.presence17=Presence(teams)
         from .links16 import Poller
         app.state.links16=Poller(office,network,teams)
         from .continuity11 import Recovery
@@ -238,10 +248,17 @@ def make_app(path,host,office=None):
     app.state.study=None
     @app.middleware('http')
     async def local(req:Request,call_next):
-        if req.headers.get('host')!=host or (req.headers.get('origin') not in (None,'http://'+host)):
+        shared=req.scope['scheme']=='https'
+        address=getattr(app.state,'tls_host',None) if shared else host
+        origin=('https://' if shared else 'http://')+(address or '')
+        if shared:
+            from .shared17 import permitted
+            if not address or not office or not permitted(req.method,req.url.path):
+                return JSONResponse({'error':'local_only'},403)
+        if req.headers.get('host')!=address or req.headers.get('origin') not in (None,origin):
             return JSONResponse({'error':'origin'},403)
         if req.method not in ('GET','HEAD'):
-            if req.headers.get('origin')!='http://'+host or req.headers.get('x-shift')!='1':
+            if req.headers.get('origin')!=origin or req.headers.get('x-shift')!='1':
                 return JSONResponse({'error':'origin'},403)
             size=req.headers.get('content-length','')
             cap=90*1024*1024 if req.url.path in ('/api/import','/api/import/inspect','/api/archive/analyze','/api/archive/open','/api/pilot','/api/tickets/analyze') else 24*1024*1024 if req.url.path in ('/api/cases/inspect','/api/cases/register','/api/signals/inspect','/api/signals/register') else 6*1024*1024 if req.url.path=='/api/watch/import' else 270000 if req.url.path in ('/api/team/receive','/api/team/connect') else 32768 if req.url.path=='/api/watch/configure' else 16384
@@ -261,8 +278,9 @@ def make_app(path,host,office=None):
         gate=None
         if url.startswith('/api/') and url!='/api/team/login':
             if token is not None:
-                try:who=teams.get(token,not office or url not in ('/api/fleet','/api/office','/api/team/admin','/api/team/continuity','/api/team/delivery','/api/watch','/api/watch/trail','/api/watch/sync','/api/watch/query','/api/watch/history','/api/watch/links') or req.headers.get('x-active')=='1')
+                try:who=teams.get(token,not office or url not in ('/api/fleet','/api/office','/api/team/admin','/api/team/continuity','/api/team/delivery','/api/watch','/api/watch/trail','/api/watch/sync','/api/watch/query','/api/watch/history','/api/watch/links','/api/watch/presence','/api/watch/clusters','/api/watch/performance') or req.headers.get('x-active')=='1')
                 except Invalid:return JSONResponse({'error':'session_expired'},401)
+                if bool(who.get('shared'))!=shared:return JSONResponse({'error':'session_expired'},401)
                 if office and not who['mfa'] and url not in ('/api/team/logout','/api/team/seed','/api/team/factor','/api/office'):
                     return JSONResponse({'error':'mfa_policy'},403)
                 if not access(who['role'],req.method,url):return JSONResponse({'error':'role'},403)
@@ -314,16 +332,39 @@ def make_app(path,host,office=None):
                'backup_error' if office.fault else 'readonly' if network.restriction({'team':office.team},teams.open[office.team])=='readonly' else 'ready')
         return JSONResponse({'state':state},200 if state in ('setup','ready') else 503)
     @app.get('/deployment')
-    def deployment():
-        return dict(business=bool(office),setup=bool(office and not office.ready),
+    def deployment(req:Request):
+        return dict(shared=req.scope['scheme']=='https',business=bool(office),setup=bool(office and not office.ready),
                     team=office.team if office else '',customer=office.grant['customer'] if office else '')
     @app.get('/api/office')
     def dashboard():
         check(office and viewer.get(),'login')
-        return office.status(teams.open[office.team],viewer.get(),network)
+        who=viewer.get()
+        if who.get('shared'):
+            return dict(identity=who,license={'customer':office.grant['customer']},expired=office.expired(),
+                restriction=network.restriction(who,teams.open[office.team]))
+        return office.status(teams.open[office.team],who,network)
     from . import watch14,watch15,import15
     def check_watch():
         check(office and viewer.get() and viewer.get()['mfa'],'login')
+    @app.get('/api/watch/presence')
+    def watch_presence(req:Request):
+        check_watch()
+        return app.state.presence17.pulse(req.headers['x-workspace'],store)
+    @app.post('/api/watch/group-claim')
+    def watch_take(d:GroupClaim):
+        from .operations17 import take
+        check_watch()
+        return take(store,d)
+    @app.get('/api/watch/performance')
+    def watch_performance(days:int=Query(default=1,ge=1,le=30)):
+        from .operations17 import performance
+        check_watch()
+        return performance(store,days)
+    @app.get('/api/watch/clusters')
+    def watch_clusters(page:int=Query(default=1,ge=1,le=100000)):
+        from .operations17 import clusters
+        check_watch()
+        return clusters(store,page)
     @app.get('/api/watch/links')
     def link_status():
         check_watch()
@@ -468,10 +509,12 @@ def make_app(path,host,office=None):
                             headers={'Content-Disposition':'attachment; filename="protected.klb"'})
         finally:office.snap_lock.release()
     @app.post('/api/team/login')
-    def login(d:Identity):
+    def login(d:Identity,req:Request):
+        shared=req.scope['scheme']=='https'
+        if shared:check(not d.create and not d.activation and len(d.otp)==6 and d.otp.isdigit(),'login')
         if office and d.create:return office.activate(d.model_dump())
         if office:check(office.ready and d.team==office.team,'login')
-        result=teams.login(**d.model_dump(exclude={'activation'}))
+        result=teams.login(**d.model_dump(exclude={'activation'}),shared=shared)
         if d.create:
             from .scenarios import seed
             seed(teams.open[result['identity']['team']],'noc')
@@ -851,6 +894,7 @@ def launch():
     modes=p.add_mutually_exclusive_group()
     modes.add_argument('--fleet',type=Path)
     modes.add_argument('--lab-network',action='store_true')
+    p.add_argument('--desk-tls',action='store_true')
     p.add_argument('--study',type=Path)
     p.add_argument('--business',type=Path)
     p.add_argument('--port',type=int,default=0)
@@ -875,6 +919,10 @@ def launch():
             network.configure(config_path,app.state.teams,passwords)
             del passwords
         elif opts.fleet:network.configure(opts.fleet,app.state.teams)
+        shared=None
+        if opts.desk_tls:
+            from .shared17 import Listener
+            shared=Listener(app,office)
         if office:network.recovery.start()
         if office:
             office.start()
@@ -904,6 +952,7 @@ def launch():
         threading.Thread(target=ready,daemon=True).start()
         try:server.run(sockets=[sock])
         finally:
+            if shared:shared.stop()
             if office:
                 app.state.links16.stop()
                 app.state.delivery.stop()

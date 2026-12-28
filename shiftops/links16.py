@@ -18,10 +18,13 @@ def schema(db):
         credential TEXT, UNIQUE(site,kind))""")
     db.execute("""CREATE TABLE IF NOT EXISTS readings16(
         seq INTEGER PRIMARY KEY,source TEXT,stamp INTEGER,latency INTEGER,total INTEGER,changes INTEGER,error TEXT)""")
+    columns={r[1] for r in db.execute("PRAGMA table_info(links16)")}
+    for field in ('pages','backlog'):
+        if field not in columns:db.execute(f'ALTER TABLE links16 ADD COLUMN {field} INTEGER DEFAULT 0')
     db.execute('CREATE INDEX IF NOT EXISTS readings16_source ON readings16(source,seq)')
 
 def fault(e):
-    allowed={'source_offline','source_http','source_incomplete','source_denied','source_limit','source_tls',
+    allowed={'source_timeout','source_offline','source_http','source_incomplete','source_denied','source_limit','source_tls',
         'source_rpc','source_size','source_format','source_clock','source_ca','source_address','source_auth',
         'watch_collision','source_local','central_readonly','license_expired','session_expired','conflict','source_busy'}
     return str(e) if isinstance(e,Invalid) and str(e) in allowed else 'source_format'
@@ -60,7 +63,7 @@ class Poller:
     def view(self):
         who=viewer.get()
         check(who and who['team']==self.office.team and who.get('mfa'),'role')
-        with self.vault().session() as db:items=public(db,who['role']=='admin')
+        with self.vault().session() as db:items=public(db,who['role']=='admin' and not who.get('shared'))
         now=int(time.time())
         with self.lock:
             for x in items:
@@ -68,11 +71,12 @@ class Poller:
                 x['running']=x['id'] in self.running
                 x['next']=max(self.cooldown.get(x['id'],0),self.due(x)) if x['enabled'] else 0
                 x['status']='paused' if not x['enabled'] else ('error' if x['error'] else
-                    'stale' if not x['seen'] or now-x['seen']>x['period']*2+20 else 'online')
+                    'catchup' if x.get('backlog') else 'stale' if not x['seen'] or now-x['seen']>x['period']*2+20 else 'online')
         return dict(now=now,items=items)
 
     @staticmethod
     def due(x):
+        if x.get('backlog') and not x['fails']:return x['attempt']+8
         return x['attempt']+min(x['period']*2**min(x['fails'],4),max(x['period'],900))
 
     def configure(self,d):
@@ -94,7 +98,7 @@ class Poller:
             check(not old or (old['url']==d.url and old['rev']==d.rev),'conflict')
             check((old and prev and old["seen"]==prev["seen"]) or (not old and d.rev==0),'conflict')
             _,preview,counts,plan=import15.prepare(db,d.kind,site,records)
-            result=dict(site=site,received=len(records),**counts,saved=d.save,preview=preview[:5])
+            result=dict(site=site,received=len(records),**counts,saved=d.save,preview=preview[:5],pages=getattr(records,'pages',1),backlog=bool(getattr(records,'more',False)))
             if not d.save:return result
             self.check(who)
             schema(db)
@@ -114,18 +118,23 @@ class Poller:
                 credential=excluded.credential,owner=excluded.owner,period=excluded.period,
                 enabled=1,rev=rev+1,error='',fails=0""",(sid,site,d.kind,d.url,d.period,who['name'],credential))
             import15.commit(db,plan,site,who['name'])
-            self.record(db,sid,now,elapsed,len(records),counts['add']+counts['archive']+counts['recover'],'')
+            self.record(db,sid,now,elapsed,len(records),counts['add']+counts['archive']+counts['recover'],'',records)
             result.update(id=sid,ms=elapsed)
         with self.lock:self.blocked.pop(sid,None)
         if old:self.forget(old['credential'])
         return result
 
-    def record(self,db,sid,now,elapsed,total,changes,error):
+    def record(self,db,sid,now,elapsed,total,changes,error,records):
+        schema(db)
+        attempted=int(time.time())
+        if not error:
+            db.execute('UPDATE links16 SET pages=?,backlog=? WHERE id=?',
+                       (getattr(records,'pages',1),int(getattr(records,'more',False)),sid))
         db.execute("""UPDATE links16 SET attempt=?,seen=CASE WHEN ?='' THEN ? ELSE seen END,
           latency=?,received=?,changes=?,error=?,fails=CASE WHEN ?='' THEN 0 ELSE fails+1 END
-          WHERE id=?""",(now,error,now,elapsed,total,changes,error,error,sid))
+          WHERE id=?""",(attempted,error,now,elapsed,total,changes,error,error,sid))
         db.execute('INSERT INTO readings16(source,stamp,latency,total,changes,error) VALUES(?,?,?,?,?,?)',
-                   (sid,now,elapsed,total,changes,error))
+                   (sid,attempted,elapsed,total,changes,error))
         db.execute("""DELETE FROM readings16 WHERE source=? AND seq < (
             SELECT seq FROM readings16 WHERE source=? ORDER BY seq DESC LIMIT 1 OFFSET 287)""",(sid,sid))
 
@@ -212,7 +221,7 @@ class Poller:
                     if not error:
                         changes=counts['add']+counts['recover']+counts['archive']
                         if changes:import15.commit(db,plan,r['site'],who['name'])
-                self.record(db,sid,now,elapsed,len(rows),changes,error)
+                self.record(db,sid,now,elapsed,len(rows),changes,error,rows)
             with self.lock:self.blocked.pop(sid,None)
             return dict(ok=not error,issue=error,received=len(rows),changes=changes,ms=elapsed)
         finally:
@@ -234,7 +243,7 @@ class Poller:
         if not self.office.ready or self.office.expired():return
         with self.vault().session() as db:
             if not exists(db):return
-            rows=[dict(x) for x in db.execute('SELECT id,period,fails,attempt,rev FROM links16 WHERE enabled=1 ORDER BY attempt')]
+            rows=[dict(x) for x in db.execute('SELECT * FROM links16 WHERE enabled=1 ORDER BY attempt')]
         now=int(time.time())
         with self.lock:
             for r in rows:
@@ -242,7 +251,7 @@ class Poller:
                 if len(self.running)>=3 or self.stop_event.is_set():break
                 if sid in self.running or max(self.cooldown.get(sid,0),self.due(r))>now:continue
                 self.running.add(sid)
-                self.cooldown[sid]=now+20
+                self.cooldown[sid]=now+8
                 self.pool.submit(self.scheduled,sid,r['rev'])
 
     def start(self):

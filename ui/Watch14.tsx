@@ -4,6 +4,7 @@ import {Dialog} from './Forms'
 import {ArrowUpRight,ArrowLeft,CalendarClock,CheckCheck,Clock3,Download,History,Plus,RefreshCw,Search,ShieldCheck,UserCheck,Radio,ChevronLeft,ChevronRight,FileInput,Network} from 'lucide-react'
 import Import15 from './Import15'
 import Links16 from './Links16'
+import {Pulse,Summary17,Timeline17,Groups17,Report17} from './Shift17'
 import './watch14.css'
 import './desk15.css'
 
@@ -14,7 +15,10 @@ function fmt(n:number){return new Date((n+25200)*1000).toISOString().replace(/^(
 function minutes(row:Any,now:number){return Math.ceil((row.due-now)/60)}
 export default function Watch({t,me,blocked,go}:{t:T,me:Any,blocked:boolean,go:(s:string)=>void}){
  const [sitesOpen,showSites]=useState(false),[feedOpen,showFeeds]=useState(false)
- const defaults={tab:'live',query:'',site:'',severity:'',source:'',order:'due',page:1}
+ const [report,showReport]=useState(false)
+ const [groups,showGroups]=useState(false),[connected,online]=useState(true)
+ const deferred=useRef(false)
+ const defaults={cluster:'',risk:'',tab:'live',query:'',site:'',severity:'',source:'',order:'due',page:1}
  const [filter,change]=useState(defaults),[key,pick]=useState(''),[query,set]=useState('')
  const [data,put]=useState<Any>({rows:[],sites:[],counts:{},open:0,late:0,feeds:[],people:[],now:0,page:1,size:40,total:0})
  const [trail,log]=useState<Any[]>([]),[more,showMore]=useState(false),[historyBusy,reading]=useState(false)
@@ -23,8 +27,8 @@ export default function Watch({t,me,blocked,go}:{t:T,me:Any,blocked:boolean,go:(
  const [importing,showImport]=useState(false),[exporting,showExport]=useState(false),[loading,fetching]=useState(false)
  const latest=useRef(0),journal=useRef(0),search=useRef<HTMLInputElement>(null),queue=useRef<HTMLDivElement>(null),focus=useRef<HTMLElement>(null)
  const tab=filter.tab,rows:Any[]=data.rows,r=rows.find(x=>x.id===key)||rows[0],own=r?.owner===me.name
- const filtered=!!(filter.query||filter.site||filter.source||filter.severity)
- const writable=me.role!=='viewer'&&!blocked,lead=['lead','admin'].includes(me.role)
+ const filtered=!!(filter.cluster||filter.risk||filter.query||filter.site||filter.source||filter.severity)
+ const writable=me.role!=='viewer'&&!blocked&&connected,lead=['lead','admin'].includes(me.role)
  const labels:Any={import:t('Nhập tại trạm','Site import'),recovered:t('Nguồn báo phục hồi','Upstream recovery'),confirm:t('Đã xem báo cáo','Acknowledge escalation'),open:t('Ghi sự cố','Report incident'),claim:t('Nhận xử lý','Take ownership'),offer:t('Giao ca','Offer handoff'),accept:t('Xác nhận nhận ca','Accept handoff'),note:t('Ghi tiến độ','Add progress'),escalate:t('Báo trưởng ca','Escalate'),cancel:t('Rút bàn giao','Withdraw'),close:t('Kết thúc','Close'),reopen:t('Mở lại','Reopen'),takeover:t('Tiếp quản','Take over'),source:t('Nguồn cập nhật','Source update'),detected:t('Ghi nhận','Detected')}
  const state:Any={active:t('Đang xử lý','In progress'),new:t('Chưa nhận','Unassigned'),escalated:t('Chờ trưởng ca','Escalated'),archive:t('Đã phục hồi tại nguồn','Recovered upstream'),closed:t('Đã kết thúc','Closed'),investigating:t('Đang điều tra','Investigating'),identified:t('Đã tìm nguyên nhân','Identified'),monitoring:t('Theo dõi','Monitoring'),resolved:t('Đã khắc phục','Resolved'),postmortem:t('Sau sự cố','Postmortem'),local:t('Ghi tại đơn vị','Local report')}
  function warn(e:unknown){
@@ -51,6 +55,18 @@ export default function Watch({t,me,blocked,go}:{t:T,me:Any,blocked:boolean,go:(
    }catch(e){if(latest.current===seq)warn(e)}
    finally{if(latest.current===seq)fetching(false);if(sync)lock(false)}
  }
+ function openGroup(cluster:string){
+   showGroups(false);update({cluster,tab:'live'},'',true)
+ }
+ function changed(){
+   if(job||busy||loading||groups||importing||exporting||query!==filter.query){deferred.current=true;return}
+   load(filter,'',false,true)
+ }
+ useEffect(()=>{
+   if(deferred.current&&!busy&&!job&&!loading&&!groups&&!importing&&!exporting&&query===filter.query){
+     deferred.current=false;load(filter,'',false,true)
+   }
+ },[job,busy,loading,groups,importing,exporting,query,filter])
  function update(delta:Partial<typeof defaults>,locate='',reset=false){
    const f={...(reset?defaults:filter),page:1,...delta}
    change(f);set(f.query);fail('');say('');pick(locate);expand(!!locate);load(f,locate)
@@ -65,7 +81,7 @@ export default function Watch({t,me,blocked,go}:{t:T,me:Any,blocked:boolean,go:(
  useEffect(()=>{
    if(busy||job||importing||exporting||loading||sitesOpen)return
    function tick(){
-     if(!document.hidden)load(filter,'',auto&&writable&&Date.now()/1000-Math.max(0,...data.feeds.map((f:Any)=>f.attempt))>=300,true)
+     if(!document.hidden)load(filter,'',!me.shared&&auto&&writable&&Date.now()/1000-Math.max(0,...data.feeds.map((f:Any)=>f.attempt))>=300,true)
    }
    const tm=setInterval(tick,20000)
    document.addEventListener('visibilitychange',tick)
@@ -125,28 +141,33 @@ export default function Watch({t,me,blocked,go}:{t:T,me:Any,blocked:boolean,go:(
  }
  const action=(s:string,main=false)=><button key={s} data-op={s} className={main?'wmain':''} onClick={()=>open(s)}>{labels[s]}</button>
  const tabs=[['live',t('Đang mở','Open')],['urgent',t('Ưu tiên','Urgent')],['mine',t('Của tôi','Mine')],['history',t('Lịch sử','History')]]
- const overdue=(x:Any)=>{const m=minutes(x,data.now),n=Math.max(1,Math.abs(m));return (x.late?t('Trễ ','Late '):'')+(n>=1440?Math.floor(n/1440)+t(' ngày','d'):n>=60?Math.floor(n/60)+'h '+n%60+'m':n+'m')}
+ const overdue=(x:Any)=>{const seconds=x.due-data.now;if(Math.abs(seconds)<60)return seconds===0?t('Đến hạn','Due'):(seconds<0?t('Trễ ','Late '):'< ')+(seconds<0?Math.abs(seconds)+'s':'1m');const m=minutes(x,data.now),n=Math.max(1,Math.abs(m));return (x.late?t('Trễ ','Late '):'')+(n>=1440?Math.floor(n/1440)+t(' ngày','d'):n>=60?Math.floor(n/60)+'h '+n%60+'m':n+'m')}
  const pageCount=Math.ceil(data.total/data.size)
  const category=(x:Any)=>x.source==='auth'||x.source==='wazuh'?'SOC':x.source==='zabbix'?'NOC':''
  const subject=(x:Any)=>x.source==='auth'?(x.reason==='after'?t('Đăng nhập sau nhiều lần thất bại','Sign-in after repeated failures'):t('Lượng đăng nhập lỗi tăng cao','High failure volume')):x.title
  const siteOf=(x:Any)=>x.site||(x.source==='local'?x.services[0]:'')
- const chooseTab=(v:string)=>update({tab:v})
+ const chooseTab=(v:string)=>update({tab:v,...(v==='history'?{risk:'',cluster:''}:{})})
  const hint=(x:Any)=>x.target?t('Đợi xác nhận bàn giao','Waiting for acceptance'):x.stage==='escalated'?t('Chờ trưởng ca phản hồi','Awaiting lead'):!x.owner?t('Cần người nhận xử lý','Assign an owner'):x.status==='resolved'?t('Xác minh sau phục hồi','Check recovery'):t('Theo dõi tiến độ','Follow up')
  return <section className="watch14 w15" id="watch14">
-  <header><div><small><Radio/> {t('PHÒNG TRỰC','OPERATIONS')} <i/> ICT · UTC+7</small><h1>{t('Điều phối sự cố','Incident watch')}</h1></div>
-   <div>{data.sites.length>0&&<button id="sites15" onClick={()=>showSites(true)}><Network/>{t('Trạm','Sites')} · {data.sites.length}</button>}{lead&&<button id="export15" disabled={!data.open||blocked||busy} onClick={()=>showExport(true)}><Download/>{t('Xuất bàn giao','Export handoff')}</button>}
-   {writable&&<><button id="import15" disabled={busy} onClick={()=>showImport(true)}><FileInput/>{t('Nhập dữ liệu','Import')}</button><button disabled={busy} className="wmain" id="open14" onClick={()=>open('open')}><Plus/>{labels.open}</button></>}</div></header>
-  <Links16 t={t} admin={me.role==='admin'&&!blocked} view={(site,source)=>update({site,source,order:'new'},'',true)} refresh={()=>load(filter)} expanded={feedOpen} toggle={()=>showFeeds(!feedOpen)} online={data.feeds.length-failures.length}/>
+  <header><div><small><Radio/> {t('PHÒNG TRỰC','OPERATIONS')} <i/> ICT <Pulse t={t} onChange={changed} shared={!!me.shared} online={online}/></small><h1>{t('Điều phối sự cố','Incident watch')}</h1></div>
+   <div><button id="report17" onClick={()=>showReport(true)}><Clock3/>SLA</button>{data.sites.length>0&&<button id="sites15" onClick={()=>showSites(true)}><Network/>{t('Trạm','Sites')} · {data.sites.length}</button>}{lead&&<button id="export15" disabled={!data.open||blocked||busy} onClick={()=>showExport(true)}><Download/>{t('Xuất bàn giao','Export handoff')}</button>}
+   {writable&&<>{!me.shared&&<button id="import15" disabled={busy} onClick={()=>showImport(true)}><FileInput/>{t('Nhập dữ liệu','Import')}</button>}<button disabled={busy} className="wmain" id="open14" onClick={()=>open('open')}><Plus/>{labels.open}</button></>}</div></header>
+  <Links16 t={t} admin={me.role==='admin'&&!me.shared&&!blocked&&connected} view={(site,source)=>update({site,source,order:'new'},'',true)} refresh={()=>load(filter)} expanded={feedOpen} toggle={()=>showFeeds(!feedOpen)} online={data.feeds.length-failures.length}/>
   <div className={'feed14 '+(feedOpen?'expanded15':'')}><b>{t('Nguồn công khai','Public feeds')}</b>
    {['github','cloudflare'].map(s=>{const f=data.feeds.find((x:Any)=>x.source===s)
     return <span key={s} className={!f?'':failures.includes(f)?'old':'fresh'}><i/>{source[s]} <small>{!f?t('Chưa kết nối','Not connected'):f.error?t('Lỗi nguồn','Feed error'):fmt(f.success)}</small></span>})}
-   {writable&&<><label><input type="checkbox" checked={auto} onChange={e=>toggle(e.target.checked)}/>{t('5 phút khi mở','5 min while open')}</label><button id="sync14" disabled={busy||loading} onClick={()=>load(filter,'',true)}><RefreshCw/>{t('Đồng bộ','Sync')}</button></>}
+   {writable&&!me.shared&&<><label><input type="checkbox" checked={auto} onChange={e=>toggle(e.target.checked)}/>{t('5 phút khi mở','5 min while open')}</label><button id="sync14" disabled={busy||loading} onClick={()=>load(filter,'',true)}><RefreshCw/>{t('Đồng bộ','Sync')}</button></>}
   </div>
   {failures.length>0&&<p role="alert">{t('Dữ liệu nguồn cũ hoặc gián đoạn. Kiểm tra trước khi kết luận.','Stale or failed feeds. Verify before deciding.')}</p>}
   {!job&&error&&<p role="alert">{error}</p>}{feedback&&<div className="saved14" role="status">{feedback}</div>}
+  {!connected&&<p role="alert">{t('Mất kết nối. Tạm khóa thao tác ghi cho đến khi đồng bộ lại.','Disconnected. Changes are paused until the connection resumes.')}</p>}
+  {data.open>0&&<Summary17 t={t} m={data.metrics} risk={filter.risk} filter={risk=>update({risk},'',true)} groups={()=>showGroups(true)}/>}
+  {report&&<Report17 t={t} close={()=>showReport(false)} visit={site=>{showReport(false);update({site},'',true)}}/>}
+  {groups&&<Groups17 t={t} close={()=>showGroups(false)} can={writable} select={openGroup}/>}
   <div className={'panels14 '+(mobile&&r?'detail14':'')}>
   <article aria-busy={loading}>
    <div className="tabs14">{tabs.map(([k,title])=><button key={k} data-tab={k} aria-pressed={tab===k} onClick={()=>chooseTab(k)}>{title} <b>{data.counts[k]??0}</b></button>)}</div>
+   {filter.cluster&&<button className="clear17" onClick={()=>update({},'',true)}><ArrowLeft/>{t('Đang xem nhóm · Tất cả sự cố','Group view · All incidents')}</button>}
    <div className="filters15">
    <label className="find14"><Search/><input ref={search} type="search" aria-label={t('Tìm sự cố','Find incident')} value={query} maxLength={100} onChange={e=>set(e.target.value)} placeholder={t('Tìm dịch vụ, mã, người nhận…','Find service, ID or owner…')}/><kbd>/</kbd></label>
    <div className="select15">
@@ -162,7 +183,7 @@ export default function Watch({t,me,blocked,go}:{t:T,me:Any,blocked:boolean,go:(
    </div>
    <div className="queue14" ref={queue}>{rows.map(x=><button key={x.id} aria-current={r?.id===x.id} className="incident14" onClick={()=>{pick(x.id);expand(true)}}>
     <span><b className={'sev14 '+x.severity}>{levels[x.severity]}</b> {siteOf(x)||source[x.source]} {siteOf(x)&&x.source!=='local'&&<small>· {source[x.source]}</small>}<em className={x.late?'late':''}>{x.due?<><Clock3/>{overdue(x)}</>:fmt(x.updated)}</em></span>
-    <strong>{subject(x)}</strong><small>{x.target?x.owner+' → '+x.target:x.owner||state[x.stage]}{(x.orphan||x.absent)?' · '+t('Vắng người xử lý','Owner disabled'):x.due&&x.owner?' · '+hint(x):''}</small>
+    <strong>{subject(x)}</strong>{x.group&&!filter.cluster&&<span className="linked17">×{x.group.n}</span>}<small>{x.target?x.owner+' → '+x.target:x.owner||state[x.stage]}{(x.orphan||x.absent)?' · '+t('Vắng người xử lý','Owner disabled'):x.due&&x.owner?' · '+hint(x):''}</small>
    </button>)}</div>
    {!rows.length&&<div className="quiet14">{loading?t('Đang tải…','Loading…'):t('Không có mục trong bộ lọc này.','No entries in this view.')}</div>}
    <footer className="pager15"><small>{data.total?(data.page-1)*data.size+1+'–'+Math.min(data.total,data.page*data.size)+' / '+data.total:'0'}</small>
@@ -173,13 +194,14 @@ export default function Watch({t,me,blocked,go}:{t:T,me:Any,blocked:boolean,go:(
    <article className="focus14" ref={focus}>{r?<><button className="back14" onClick={()=>expand(false)}><ArrowLeft/>{t('Danh sách','List')}</button>
    <div className="status14"><b className={'sev14 '+r.severity}>{levels[r.severity]}</b> {state[r.stage]} <span>{category(r)&&category(r)+" · "}{source[r.source]}</span></div>
    <h2>{subject(r)}</h2><div className="meta14">{r.services.join(' · ')||state[r.status]} · {fmt(r.start)} ICT</div>
+   <Timeline17 r={r} t={t} now={data.now} select={openGroup}/>
    {r.ref&&<div className="proof15"><strong>{r.source==='auth'?t('Sự kiện đăng nhập','Sign-in signal'):source[r.source]} · {r.ref}</strong>
     {r.rule&&<span>{t('Quy tắc','Rule')} {r.rule} · {t('Mức','Level')} {r.level}</span>}
     {r.source==='zabbix'&&<span>{t('Mức','Level')} {r.level} / 5 · {r.status==='resolved'?t('Đã phục hồi','Recovered')+' '+fmt(r.updated):t('Chưa ghi nhận phục hồi','No recovery recorded')}</span>}
     {r.source==='auth'&&<span>{r.attempts} {t('lần thất bại từ','failures since')} {fmt(r.first)} · {r.title.split(' · ').pop()}</span>}
     <small>{r.status==='resolved'?t('Kiểm tra tác động tại trạm trước khi kết thúc.','Confirm site recovery before closure.'):t('Đối chiếu mã với nguồn gốc trước khi kết luận.','Verify the reference at the source before concluding.')}</small></div>}
    {r.url&&<div className="source14"><span>{state[r.status]} · {t('Ảnh hưởng nội bộ cần xác minh','Check local impact')}</span><a target="_blank" rel="noreferrer" href={r.url}>{t('Mở nguồn','Source')}<ArrowUpRight/></a></div>}
-   <div className="owner14"><div><small><UserCheck/>{t('Phụ trách','Owner')}</small><b>{r.owner||'—'}</b></div><div><small><CalendarClock/>{t('Kiểm tra tiếp','Next check')}</small><b className={r.late?'late':''}>{r.due?fmt(r.due):'—'}</b></div></div>
+   <div className="owner14"><div><small><UserCheck/>{t('Phụ trách','Owner')}</small><b>{r.owner||'—'}</b></div><div><small><CalendarClock/>{r.owner?t('Kiểm tra tiếp','Next check'):t('Hạn tiếp nhận','Response due')}</small><b className={r.late?'late':''}>{r.due?fmt(r.due):'—'}</b></div></div>
    {r.absent&&<p role="alert">{t('Tài khoản nhận đã bị vô hiệu hóa. Hãy rút bàn giao.','Recipient disabled. Withdraw the handoff.')}</p>}{r.target&&<p>{t('Đang chờ ','Waiting for ')}<strong>{r.target}</strong>{t(' xác nhận. Người giao vẫn chịu trách nhiệm.',' to accept. Ownership stays with sender.')}</p>}
    {writable&&<div className="actions14">{lead&&r.stage==='escalated'&&action('confirm')}{!r.due?lead&&action('reopen'):!r.owner?action('claim',true):own?<>{action('note',true)}{r.target?action('cancel'):action('offer')}{r.stage!=='escalated'&&action('escalate')}{!r.target&&action('close')}</>:r.target===me.name?action('accept',true):lead&&action('takeover')}</div>}
    <h3><History/>{t('Nhật ký xử lý','Activity')}</h3>
@@ -188,9 +210,9 @@ export default function Watch({t,me,blocked,go}:{t:T,me:Any,blocked:boolean,go:(
    </>:<div className="start14"><ShieldCheck/><h2>{!filtered&&!data.open&&tab==='live'?t('Bắt đầu ca trực','Start a shift'):t('Không có kết quả','No results')}</h2>
     {filtered||tab!=='live'?<button onClick={()=>update({},'',true)}>{t('Xem hàng đợi đang mở','Show open queue')}</button>:<>
      <p>{t('Chọn nguồn để nhận việc. Dữ liệu ca trực được lưu trên máy Windows của nhóm.','Choose how to start. Your operations data stays on this Windows computer.')}</p>
-     <div className="begin15">{writable&&<><button disabled={busy} onClick={()=>showImport(true)}><FileInput/><span><b>{t('Nhập cảnh báo tại trạm','Import site alerts')}</b><small>Zabbix · Wazuh · SOC</small></span><ChevronRight/></button>
+     <div className="begin15">{writable&&!me.shared&&<><button disabled={busy} onClick={()=>showImport(true)}><FileInput/><span><b>{t('Nhập cảnh báo tại trạm','Import site alerts')}</b><small>Zabbix · Wazuh · SOC</small></span><ChevronRight/></button>
       <button disabled={busy} onClick={()=>load(filter,'',true)}><Radio/><span><b>{t('Đọc thông báo dịch vụ','Check service incidents')}</b><small>GitHub · Cloudflare</small></span><ChevronRight/></button></>}
-      <button onClick={()=>go('home')}><Network/><span><b>{t('Tổng quan vận hành','Operations overview')}</b><small>{t('Ca trực, ticket và các trạm','Shifts, tickets and sites')}</small></span><ChevronRight/></button>
+      {!me.shared&&<button onClick={()=>go('home')}><Network/><span><b>{t('Tổng quan vận hành','Operations overview')}</b><small>{t('Ca trực, ticket và các trạm','Shifts, tickets and sites')}</small></span><ChevronRight/></button>}
      </div></>}
    </div>}</article></div>
   {sitesOpen&&<Dialog title={t('Tình hình các trạm','Site overview')} close={()=>showSites(false)}>

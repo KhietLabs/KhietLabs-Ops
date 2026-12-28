@@ -57,7 +57,7 @@ def ingest(db,record):
     row=db.execute('SELECT * FROM watch14 WHERE id=?',(key,)).fetchone()
     ended=record['status'] in ('resolved','postmortem')
     ts=stamp()
-    ttl=ts+60*MINS[record['severity']]
+    ttl=min(ts,record['start'])+60*MINS[record['severity']]
     if not row:
         db.execute('INSERT INTO watch14 VALUES(?,?,?,?,?,?,?,?)',(key,dump(record),'','',0 if ended else ttl,'archive' if ended else 'new',1,ts))
         log(db,key,record['source'],'detected',record['status'])
@@ -67,8 +67,10 @@ def ingest(db,record):
     stage,due=row['stage'],row['due']
     if not ended and stage in ('archive','closed'):
         stage,due='new',ttl
-    elif stage not in ('archive','closed'):
+    elif stage=='new':
         due=min(due,ttl)
+    elif stage in ('active','escalated') and MINS[record['severity']]<MINS[old['severity']]:
+        due=min(due,ts+60*MINS[record['severity']])
     db.execute('UPDATE watch14 SET body=?,stage=?,due=?,rev=rev+1 WHERE id=?',(dump(record),stage,due,key))
     log(db,key,record['source'],'source',old['status']+' → '+record['status'])
     return 'updated'
@@ -156,7 +158,9 @@ def act(store,cmd):
                 if op=='claim':
                     check(not owner,'watch_owner')
                     owner=name
-                    if stage=='new':stage='active'
+                    if stage=='new':
+                        stage='active'
+                        due=t+60*MINS[json.loads(row['body'])['severity']]
                 elif op=='confirm':
                     check(lead and stage=='escalated' and owner,'watch_owner')
                     stage='active'
