@@ -37,8 +37,11 @@
 !/cloud/*.sql
 !/cloud/wrangler.jsonc
 !/cloud/*.html
+!/cloud/phone.js
 !/tools/*.cjs
 !/tools/CHU-CUA-HANG-P13.cmd
+!/tools/CHU-CUA-HANG-P14.cmd
+!/tools/KIEM-TRA-24H.cmd
 !/shiftops/*.html
 !/examples/
 !/examples/*.csv

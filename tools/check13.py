@@ -12,7 +12,7 @@ def check():
     stats=dict(widths={},network='local mock',errors=[],steps=[])
     stats['package']=pack(folder)
     dest=folder/'client'
-    with zipfile.ZipFile(folder/'KhietLabs-Ops-13-Windows.zip') as z:z.extractall(dest)
+    with zipfile.ZipFile(folder/'KhietLabs-Ops-14-Windows.zip') as z:z.extractall(dest)
     app=dest/'KhietLabs Shift Review'
     runtime=app/'runtime'/'python.exe'
     subprocess.run([runtime,'-B','-m','shiftops.verify_install'],cwd=app,check=True)

@@ -1,0 +1,27 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KhietLabs · Kiểm tra từ xa</title>
+<style>
+*{box-sizing:border-box}html{color-scheme:dark}body{background:#091421;color:#f1f6fb;margin:0;font:15px/1.5 system-ui,sans-serif}
+main{max-width:620px;margin:auto;padding:22px clamp(16px,5vw,32px) 48px}header,div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{padding-bottom:17px;border-bottom:1px solid #283b50;font-weight:650}header span{font-size:12px;letter-spacing:.06em;color:#60e6c7}h1{font-size:28px;letter-spacing:-1px;line-height:1.2;margin:24px 0 10px}
+h2{font-size:17px;line-height:1.3;letter-spacing:-.4px;margin:0}p,small{color:#b6c7db;margin:7px 0 0}small{font-size:13px;display:block}
+section{border:1px solid #2b4156;background:#101f30;border-radius:15px;margin:19px 0;padding:18px}strong{font-size:31px;letter-spacing:-1px;line-height:1.2;display:block;margin:8px 0}
+#bars{display:grid;grid-template-columns:repeat(24,1fr);gap:3px;margin:14px 0 8px}i{height:7px;border-radius:1px;background:#314257}
+.good{background:#51ddbd}.bad{background:#ff965d}button{background:#5ce5c5;color:#09251f;border:0;border-radius:9px;min-height:46px;font:inherit;font-weight:650;width:100%;cursor:pointer}
+button:disabled{opacity:.5}#reload{background:transparent;color:#75e9d0;font-size:14px;min-height:34px;width:auto}
+ol{margin:16px 0;padding:0;list-style:none;counter-reset:item}li{display:flex;align-items:center;gap:10px;color:#a7bcd3;padding:6px 0;font-size:14px}
+li:before{counter-increment:item;content:counter(item);display:grid;place-items:center;background:#243950;border-radius:50%;width:24px;height:24px;font-size:13px}
+li.ok:before{content:'✓';background:#194a48}li.ok,#status{color:#75e9d0}#status{font-size:14px}#status.warn{color:#ffc78a}footer{font-size:13px;color:#a7bcd3}
+</style></head><body><main>
+<header>KhietLabs Ops <span>P14 · KIỂM THỬ</span></header>
+<h1>Kiểm tra ngoài máy</h1>
+<p>Dùng 4G hoặc Wi-Fi khác. Bạn có thể tắt máy tính sau khi mở trang này.</p>
+<section><div><h2>24 giờ gần nhất</h2><button id="reload">Cập nhật</button></div>
+<strong id="count">Đang tải…</strong><small id="last"></small>
+<div id="bars" aria-label="288 khoảng thời gian, mỗi ô 5 phút"></div>
+<small>Xanh đạt · Cam lỗi · Xám chưa có mẫu</small>
+<small>Mỗi 5 phút, hệ thống kiểm tra dịch vụ P13 và thử cấp giấy phép P14 bằng thanh toán mô phỏng.</small></section>
+<section><h2>Thử từ trình duyệt này</h2><p>Không chuyển tiền. Chứng từ thử không mở khóa bản Windows thương mại.</p>
+<ol><li>Tạo đơn thử và gửi lại cùng yêu cầu</li><li>Đối soát thanh toán mô phỏng</li><li>Kiểm tra chữ ký trên thiết bị này</li><li>Xác nhận đã nhận và kiểm tra lại</li></ol>
+<button id="run" disabled>Thử quy trình trên thiết bị này</button><p id="status" role="status" aria-live="polite"></p></section>
+<footer id="until"></footer></main><script src="/mobile.js"></script></body></html>

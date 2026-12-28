@@ -4,7 +4,12 @@ from pathlib import Path
 
 def main():
     print("""
-KhietLabs Business 13 · Dành cho chủ cửa hàng
+KhietLabs Business 14 · Dành cho chủ cửa hàng
+
+G   Xem giám sát từ Cloudflare trong 24 giờ gần nhất
+M   Tạo lại mã kiểm tra 48 giờ trên điện thoại, vô hiệu hóa mã cũ
+V   Thu hồi mã kiểm tra trên điện thoại
+H   Soạn thông tin người bán, hỗ trợ và chính sách trong máy
 
 T   Thử riêng 2.000 đồng qua Cloudflare, đăng nhập và mở bản cài đã ghép
 
@@ -30,7 +35,9 @@ Không gửi token hay khóa qua chat. Đây là kênh thật. Không trả ti�
            '4':['receipt13.py','--cloud'],'5':['cloud13.py','report','--trial'],
            '6':['cloud13.py','pause','--trial'],'7':['cloud13.py','publish'],
            '8':['cloud13.py','report'],'9':['cloud13.py','pause']}
-    items.update(T=['trial13.py'],L=['oauth13.py','login'],K=['oauth13.py','check'],X=['oauth13.py','logout'])
+    items.update(T=['trial13.py'],L=['oauth13.py','login'],K=['oauth13.py','check'],X=['oauth13.py','logout'],G=['report14.py','--open'])
+    items['H']=['seller14.py']
+    items.update(M=['phone14.py','issue'],V=['phone14.py','revoke'])
     selected=input('Chọn thao tác > ').strip().upper()
     if selected not in items:return 0
     name,*args=items[selected]

@@ -6,12 +6,13 @@ from host13 import HOME,check,Invalid
 from cloud13 import TOOL
 
 def isolate():
-    home=HOME/'wrangler-session'
+    home=HOME.parent/'P13-20261228-1532'/'wrangler-session'
+    check(home.is_dir(),'login_required')
     home.mkdir(parents=True,exist_ok=True)
     for k in tuple(os.environ):
         if k.startswith(('CF_','CLOUDFLARE_','WRANGLER_')):os.environ.pop(k)
     os.environ.update(USERPROFILE=str(home),HOME=str(home),XDG_CONFIG_HOME=str(home),
-        WRANGLER_LOG_PATH=str(home/'private.log'),WRANGLER_LOG_SANITIZE='true',
+        WRANGLER_LOG_PATH=str(HOME/'private.log'),WRANGLER_LOG_SANITIZE='true',
         WRANGLER_SEND_METRICS='false',CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV='false')
     return home
 

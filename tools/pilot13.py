@@ -16,7 +16,7 @@ def run(amount,show):
         profile=setup(home,address(),issuer(),amount,3,2,1,3)
     else:profile=json.loads((home/'store.json').read_bytes())
     check(policy(profile)['amount']==amount,'existing')
-    archive=home/'KhietLabs-Ops-13-Windows.zip'
+    archive=home/'KhietLabs-Ops-14-Windows.zip'
     if not archive.exists():pack(home)
     dest=home/'windows'
     app=dest/'KhietLabs Shift Review'

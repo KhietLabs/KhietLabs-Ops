@@ -1,4 +1,10 @@
-# KhietLabs Ops · Business 13.0
+# KhietLabs Ops · Business 14.0
+
+Phòng trực giúp một nhóm thay ca theo dõi sự cố tại đơn vị, đọc thông báo GitHub và Cloudflare, nhận việc, bàn giao có xác nhận và lưu lý do kết thúc trong kho Windows. Các nguồn công khai chỉ được đọc khi bật đồng bộ. Để theo dõi phát hành, Worker riêng chạy thử toàn bộ vòng đời giấy phép bằng cổng mô phỏng và đọc trạng thái của kênh thử thật mỗi 5 phút.
+
+[Hướng dẫn sử dụng P14](docs/P14.md) · [Vận hành và kiểm chứng P14](docs/VAN-HANH-P14.md)
+
+## Phân phối từ P13
 
 Khách tải ứng dụng Windows, xem gói, tạo đơn payOS ngay trên bản cài cần kích hoạt. Worker đối soát định kỳ trên D1, ký giấy phép theo bản cài và chờ máy khách báo nhận. Khách có thể đóng ứng dụng rồi mở lại. Mã nguồn không kèm thông tin đăng nhập hoặc giấy phép đã cấp. Trạng thái dịch vụ phụ thuộc vào việc triển khai và cấu hình thực tế.
 

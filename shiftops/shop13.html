@@ -30,11 +30,12 @@ button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:4px}b
 <h1 id="title" role="status">Đang kiểm tra bản quyền</h1>
 <p id="intro">Chờ ứng dụng xác minh thông tin đã lưu trên máy.</p>
 <div class="grid"><section>
-<h2>KhietLabs Ops Business</h2><strong id="price">—</strong><small>Thanh toán một lần qua payOS</small>
+<h2>KhietLabs Ops Business 14</h2><strong id="price">—</strong><small>Thanh toán một lần qua payOS · 1 máy Windows</small>
 <dl>
 <div class="row"><dt>Số tài khoản</dt><dd id="seats">—</dd></div>
 <div class="row"><dt>Thời hạn</dt><dd id="days">—</dd></div>
 <div class="row"><dt>Mã đơn</dt><dd id="code">Chưa tạo</dd></div>
+<div class="row" id="deadline" hidden><dt>Hạn trả tiền</dt><dd id="remaining"></dd></div>
 </dl></section>
 <section><h2>Tiến trình kích hoạt</h2>
 <ol><li><i>1</i>Xác nhận</li><li><i>2</i>Thanh toán</li><li><i>3</i>Kích hoạt</li></ol>
@@ -68,6 +69,8 @@ function display(s){
  el('price').textContent=s.amount.toLocaleString('vi-VN')+' ₫';el('seats').textContent=s.seats
  el('days').textContent=s.expires?'Đến '+s.expires+' UTC':s.days+' ngày theo UTC'
  el('code').textContent=s.order?'#'+s.order:'Chưa tạo'
+ el('deadline').hidden=!s.until||s.status!=='pending'
+ if(!el('deadline').hidden)el('remaining').textContent=new Date(s.until*1000).toLocaleTimeString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})+' ICT'
  const i={new:0,creating:0,pending:1,active:3,review:1,closed:0}[s.status]
  document.querySelectorAll('li').forEach((v,n)=>{v.className=n<i?'ok':n===i?'current':'';v.firstElementChild.textContent=n<i?'✓':n+1})
  el('buy').hidden=s.status!=='new'||locked||!!s.issue
@@ -76,7 +79,7 @@ function display(s){
  el('refresh').hidden=['active','new','closed'].includes(s.status)&&!s.issue
  el('warn').hidden=!s.issue
  el('warn').textContent=s.issue?(issues[s.issue]||'Chưa xác minh được đơn. Hãy kiểm tra với bên bán.'):''
- if(s.status==='pending'&&!s.checkout)el('note').textContent='Liên kết đã hết hạn. Chờ bên bán xác nhận.'
+ if(s.status==='pending'&&(!s.checkout||s.until*1000<=Date.now()))el('note').textContent='Liên kết đã hết hạn. Chờ bên bán xác nhận. Không chuyển thêm.'
  el('update').textContent='Cập nhật trên máy lúc '+new Date().toLocaleTimeString('vi-VN')
  finished=s.status==='active'
 }

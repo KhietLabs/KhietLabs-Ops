@@ -163,7 +163,13 @@ async function handle(req,env){
       check(parts.every(p=>p.ok),'asset')
       const stream=new ReadableStream({async start(c){for(const p of parts){const reader=p.body.getReader()
         for(;;){const v=await reader.read();if(v.done)break;c.enqueue(v.value)}}c.close()}})
-      return new Response(stream,{headers:{...baseHeaders,'Content-Type':'application/zip','Content-Disposition':'attachment; filename="KhietLabs-Business-13.zip"'}})
+      return new Response(stream,{headers:{...baseHeaders,'Content-Type':'application/zip','Content-Disposition':'attachment; filename="KhietLabs-Business-14.zip"'}})
+    }
+    if(path==='/policies'&&configured){
+      const policyPage=await env.ASSETS.fetch(new URL('/policies.html',req.url).href)
+      if(policyPage.status!==200)return error('unavailable',404)
+      return new Response(policyPage.body,{headers:{...baseHeaders,'Content-Type':'text/html; charset=utf-8',
+        'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'"}})
     }
     if(path==='/'&&saleOpen){
       const file=await env.ASSETS.fetch(new URL('/index.html',req.url).href)

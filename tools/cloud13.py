@@ -8,7 +8,7 @@ from pack13 import pack
 from verify_delivery import verify
 from shiftops.publisher import PUBLIC
 
-TOOL=Path(os.environ['SR_LAB'])/'cf'/'node_modules'/'wrangler'/'bin'/'wrangler.js'
+TOOL=Path(os.environ.get('NODE_PATH',Path(os.environ['SR_LAB'])/'cf'/'node_modules'))/'wrangler'/'bin'/'wrangler.js'
 def run(folder,argv,env=None,payload=None):
     variables=dict(os.environ,WRANGLER_SEND_METRICS='false',CI='true',CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV='false')
     variables.update(env or {})
@@ -26,7 +26,7 @@ def stage(home,name,dbid,terms):
     check(re.fullmatch('https://[a-z0-9.-]+/[a-zA-Z0-9/_-]+',terms),'terms')
     profile=json.loads((home/'store.json').read_bytes())
     p=policy(profile)
-    archive=home/'KhietLabs-Ops-13-Windows.zip'
+    archive=home/'KhietLabs-Ops-14-Windows.zip'
     if not archive.exists():pack(home)
     verify(archive,PUBLIC)
     with zipfile.ZipFile(archive) as z:
@@ -34,6 +34,13 @@ def stage(home,name,dbid,terms):
     folder=home/'deploy'
     assets=folder/'public'
     assets.mkdir(exist_ok=True,parents=True)
+    allowed={'bundle0.bin','bundle1.bin','index.html'}
+    check(not assets.is_symlink() and not folder.is_symlink(),'unexpected_directory')
+    if terms==p['origin']+'/policies':allowed.add('policies.html')
+    check(all(not f.is_symlink() and f.is_file() and f.name in allowed for f in assets.iterdir()),'unexpected_asset')
+    if 'policies.html' in allowed:
+        from seller14 import approved
+        (assets/'policies.html').write_bytes(approved().encode('utf8'))
     files=PROJECT/'cloud'
     settings=json.loads((files/'wrangler.jsonc').read_text('utf8'))
     settings.update(name=name)
@@ -67,7 +74,7 @@ def activate(http,base,name,values):
     secret(http,base,name,'SALES',values['SALES'])
 
 def load_trial(home,profile):
-    archive=home/'KhietLabs-Ops-13-Windows.zip'
+    archive=home/'KhietLabs-Ops-14-Windows.zip'
     verify(archive,PUBLIC)
     dest=home/'windows'
     if not dest.exists():
@@ -99,6 +106,9 @@ def manage(http,base,home,name,action):
 
 def publish(trial=False,action='deploy',oauth=False):
     check(sys.stdin.isatty() or (oauth and trial),'terminal')
+    if not trial and action=='deploy':
+        from seller14 import approved
+        approved()  # Validate the owner's disclosures before touching credentials, signer or D1.
     warnings.simplefilter('error',getpass.GetPassWarning)
     print('Chủ tài khoản Cloudflare ·', 'Thử riêng 1 máy' if trial else 'Bán công khai',action)
     if oauth:
@@ -146,12 +156,11 @@ def publish(trial=False,action='deploy',oauth=False):
         if oauth:check((p['amount'],p['days'],p['seats'],p['daily'])==(2000,3,2,1),'wrong_plan')
         if action!='deploy':return manage(http,base,home,name,action)
         check(p['until']>=time.time()+3600,'expired_policy')
-        terms='https://example.invalid/terms' if trial else input('URL HTTPS điều khoản, hỗ trợ và hoàn tiền của bên bán > ').strip()
-        check(re.fullmatch('https://[a-z0-9.-]+/[a-zA-Z0-9/_-]+',terms),'terms')
+        terms='https://example.invalid/terms' if trial else p['origin']+'/policies'
         if not trial:
-            check(not urlsplit(terms).hostname.endswith(('.invalid','.test','.localhost')),'terms')
-            r=httpx.get(terms,timeout=12,trust_env=False,follow_redirects=False)
-            check(r.status_code==200,'terms')
+            from seller14 import approved
+            approved()
+            print('Điều khoản sẽ được phục vụ cùng cửa hàng tại',terms)
         dbfile=home/'dbid.txt'
         if not dbfile.exists():
             print('Tạo cơ sở dữ liệu D1',name+'-orders','trên tài khoản đã chọn. Kiểm tra tài khoản đang ở gói miễn phí.')
@@ -184,7 +193,25 @@ def publish(trial=False,action='deploy',oauth=False):
         marker.write_text(name)
         print('Workers Secrets sẽ nhận Client ID, API Key, Checksum Key payOS và khóa cấp phép giới hạn của gói.')
         approve('THỬ RIÊNG' if trial else 'BẬT BÁN')
-        activate(http,base,name,config(home,profile,'pilot' if trial else 'public',device))
+        values=config(home,profile,'pilot' if trial else 'public',device)
+        if trial:
+            activate(http,base,name,values)
+        else:
+            # Publish the service terms and verify their exact text while orders are still paused.
+            activate(http,base,name,{**values,'SALES':'paused'})
+            verified=False
+            for _ in range(10):
+                try:
+                    state=httpx.get(p['origin']+'/health',timeout=10,trust_env=False).json()
+                    page=httpx.get(terms,timeout=12,trust_env=False,follow_redirects=False)
+                    if (state.get('configured') and state.get('saleOpen') is False and
+                            page.status_code==200 and page.text==approved()):
+                        verified=True
+                        break
+                except httpx.HTTPError:pass
+                time.sleep(4)
+            check(verified,'policy_not_served')
+            secret(http,base,name,'SALES','public')
         try:
             ok=False
             for attempt in range(8):
@@ -196,6 +223,7 @@ def publish(trial=False,action='deploy',oauth=False):
                             check(httpx.get(p['origin']+'/download',timeout=10,trust_env=False).status_code==404,'restricted')
                         else:
                             from download13 import download
+                            check(httpx.get(terms,timeout=12,trust_env=False).text==approved(),'terms')
                             download(home,p['origin'])
                         ok=True
                         break

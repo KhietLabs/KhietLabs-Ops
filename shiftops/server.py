@@ -19,6 +19,17 @@ from .export import report,markdown,pdf
 
 class Body(BaseModel):
     model_config=ConfigDict(extra='forbid',strict=True)
+class WatchAction(Body):
+    id:str=Field(default='',max_length=70)
+    rev:int=0
+    action:Literal['open','claim','accept','offer','cancel','note','escalate','close','takeover','reopen','confirm']
+    target:str=Field(default='',max_length=80)
+    note:str=Field(default='',max_length=420)
+    title:str=Field(default='',max_length=150)
+    site:str=Field(default='',max_length=44)
+    severity:Literal['critical','major','minor','none']='minor'
+    minutes:int=15
+
 class Sensitive(Body):
     password:str=Field(min_length=12,max_length=256)
 class Kit(Sensitive):
@@ -215,7 +226,7 @@ def make_app(path,host,office=None):
         gate=None
         if url.startswith('/api/') and url!='/api/team/login':
             if token is not None:
-                try:who=teams.get(token,not office or url not in ('/api/fleet','/api/office','/api/team/admin','/api/team/continuity','/api/team/delivery') or req.headers.get('x-active')=='1')
+                try:who=teams.get(token,not office or url not in ('/api/fleet','/api/office','/api/team/admin','/api/team/continuity','/api/team/delivery','/api/watch','/api/watch/trail','/api/watch/sync') or req.headers.get('x-active')=='1')
                 except Invalid:return JSONResponse({'error':'session_expired'},401)
                 if office and not who['mfa'] and url not in ('/api/team/logout','/api/team/seed','/api/team/factor','/api/office'):
                     return JSONResponse({'error':'mfa_policy'},403)
@@ -275,6 +286,25 @@ def make_app(path,host,office=None):
     def dashboard():
         check(office and viewer.get(),'login')
         return office.status(teams.open[office.team],viewer.get(),network)
+    from . import watch14
+    def check_watch():
+        check(office and viewer.get() and viewer.get()['mfa'],'login')
+    @app.get('/api/watch')
+    def watch_board():
+        check_watch()
+        return watch14.snapshot(store)
+    @app.get('/api/watch/trail')
+    def watch_trail(id:str=Query(max_length=70)):
+        check_watch()
+        return watch14.trail(store,id)
+    @app.post('/api/watch/sync')
+    def watch_sync():
+        check_watch()
+        return watch14.sync(store)
+    @app.post('/api/watch/action')
+    def watch_action(d:WatchAction):
+        check_watch()
+        return watch14.act(store,d)
     @app.get('/api/team/delivery')
     def delivery_state():
         check(office and viewer.get() and viewer.get()['mfa'],'login')

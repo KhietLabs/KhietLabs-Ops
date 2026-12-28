@@ -1,0 +1,12 @@
+CREATE TABLE IF NOT EXISTS samples (
+  slot INTEGER NOT NULL, kind TEXT NOT NULL, started INTEGER NOT NULL, stage TEXT NOT NULL,
+  synthetic INTEGER DEFAULT 0, live INTEGER DEFAULT 0, elapsed INTEGER, colo TEXT, calls INTEGER,
+  PRIMARY KEY(slot,kind)
+);
+CREATE INDEX IF NOT EXISTS sample_time ON samples(started);
+CREATE TABLE IF NOT EXISTS phone_access (
+  id INTEGER PRIMARY KEY CHECK(id=1),digest TEXT NOT NULL,expires INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS phone_checks (
+  slot TEXT PRIMARY KEY,device TEXT NOT NULL,requests INTEGER DEFAULT 0,confirmed INTEGER DEFAULT 0
+);
