@@ -45,7 +45,7 @@ function Access({cfg,d,t,en,lang}:{cfg:Any,d?:Any,t:T,en:boolean,lang:()=>void})
  }
  const heading=recovery?t('Lưu mã khôi phục','Save recovery code'):enrollment?t('Kết nối ứng dụng xác thực','Connect an authenticator'):create?t('Thiết lập quản trị','Set up administrator'):t('Đăng nhập','Sign in')
  return <div className="entry9">
- <section className="intro9"><Mark/><div><small>OPERATIONS · 18</small><h1>{t('Điều hành ca trực','Shift operations')}</h1><p>{t('Kiểm tra sự kiện, xác nhận người nhận và theo dõi công việc giữa các trạm.','Review events, verify ownership and track work between sites.')}</p></div><Lines/>
+ <section className="intro9"><Mark/><div><small>OPERATIONS · 19</small><h1>{t('Điều hành ca trực','Shift operations')}</h1><p>{t('Kiểm tra sự kiện, xác nhận người nhận và theo dõi công việc giữa các trạm.','Review events, verify ownership and track work between sites.')}</p></div><Lines/>
  <footer><HardDrive/>{t('Dữ liệu lưu tại đơn vị','On-premises data')}<span/><ShieldCheck/>{t('Xác thực hai bước','Two-step verification')}</footer></section>
  <section className="sign9"><div className="top9"><span className="mini9"><Mark/></span><button className="outline" onClick={lang}>{en?'VI':'EN'}</button></div>
  <div className="auth9"><div className="org9"><Building2/>{cfg.customer}</div><h2>{heading}</h2>

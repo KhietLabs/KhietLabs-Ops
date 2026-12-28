@@ -23,6 +23,10 @@ def validate(doc):
     return doc
 
 def entitlement(path):
+    if path.name=='customer19.klo':
+        from .customer19 import grant as customer_grant
+        try:return customer_grant(path)
+        except Exception:raise Invalid('license_invalid') from None
     if path.name=='license13.klo':
         from .online13 import grant
         try:return grant(path)
@@ -90,6 +94,7 @@ def restore(src,root,grant,password=None):
 
 class Office:
     def __init__(self,license_file,store):
+        self.license_file=license_file
         self.base=self.grant=entitlement(license_file)
         self.team=self.grant['team']
         self.root=store.parent

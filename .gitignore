@@ -41,6 +41,8 @@
 !/tools/*.cjs
 !/tools/CHU-CUA-HANG-P13.cmd
 !/tools/CHU-CUA-HANG-P14.cmd
+!/tools/PHAT-HANH-P19.cmd
+!/docs/activate19.html
 !/tools/KIEM-TRA-24H.cmd
 !/shiftops/*.html
 !/examples/

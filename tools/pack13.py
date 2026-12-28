@@ -7,8 +7,9 @@ from scan import check as clean
 from verify_delivery import verify
 from shiftops import publisher
 
-def build(profile,output,signer,template,expected,*,internal=None):
-    if internal is None:policy(profile)
+def build(profile,output,signer,template,expected,*,internal=None,business19=False):
+    if business19:check(profile is None and internal is None,'distribution')
+    elif internal is None:policy(profile)
     else:
         from shiftops.business import entitlement
         check(profile is None and entitlement(internal)['edition']=='internal','internal')
@@ -26,7 +27,12 @@ def build(profile,output,signer,template,expected,*,internal=None):
             files[BASE+'shiftops/static/'+f.relative_to(static).as_posix()]=f.read_bytes()
     for f in (PROJECT/'shiftops').glob('*.py'):files[BASE+'shiftops/'+f.name]=f.read_bytes()
     files[BASE+'shiftops/shop13.html']=(PROJECT/'shiftops/shop13.html').read_bytes()
-    if internal is None:files[BASE+'store.json']=canonical(profile)
+    if business19:
+        from channel19 import inventory
+        files[BASE+'distribution19.json']=canonical(dict(release='19.0.0-rc1',channel='business'))
+        files['DEPENDENCIES.json']=canonical(inventory(files))
+        files[BASE+'KICH-HOAT.html']=(PROJECT/'docs/activate19.html').read_bytes()
+    elif internal is None:files[BASE+'store.json']=canonical(profile)
     else:files[BASE+'organization.json']=internal.read_bytes()
     files[BASE+'docs/P14.md']=files['HUONG-DAN.md']=(PROJECT/'docs/P14.md').read_bytes()
     files[BASE+'Business.cmd']=('@echo off\r\nsetlocal\r\ncd /d "%~dp0" || exit /b 1\r\n'
@@ -43,6 +49,18 @@ def build(profile,output,signer,template,expected,*,internal=None):
             files[cmd+'.cmd']=starter+b'-m shiftops.guard18 --business organization.json --store local\\business.db'+mode.encode()+b'\r\npause\r\n'
         files[BASE+'docs/P18.md']=files['HUONG-DAN.md']=(PROJECT/'docs/P18.md').read_bytes()
     files['MO-KHIETLABS.cmd']=b'@echo off\r\nsetlocal\r\ncd /d "%~dp0KhietLabs Shift Review" || exit /b 1\r\ncall "Business.cmd"\r\n'
+    if internal is not None or business19:
+        files['HUONG-DAN.md']=files[BASE+'docs/P19.md']=(PROJECT/'docs/P19.md').read_bytes()
+        starter=('@echo off\r\nsetlocal\r\ncd /d "%~dp0KhietLabs Shift Review" || exit /b 1\r\n'
+          '"runtime\\python.exe" -B -m shiftops.verify_install || exit /b 1\r\n'
+          '"runtime\\python.exe" -B -m ').encode()
+        files['DO-24H-CUC-BO.cmd']=starter+b'shiftops.observation19 --folder local-lab19\r\nif errorlevel 1 pause\r\n'
+        if business19:
+            files={k:v for k,v in files.items() if not (k.startswith(BASE+'docs/') and k!=BASE+'docs/P19.md')
+                   and k not in {BASE+x for x in ('capture.cmd','check_shift.py','reconcile.py','shiftops/shop13.html','shiftops/shop13.py')}}
+            for cmd,mode in [('MO-KHIETLABS',''),('MO-CONG-TAC',' --desk-tls'),('THIET-LAP-CONG-TAC',' --pair'),('KHOI-PHUC-TAI-MAY',' --stage local'),('KHOI-PHUC-TU-TRUNG-TAM',' --stage remote')]:
+                files[cmd+'.cmd']=starter+b'shiftops.customer19'+mode.encode()+b'\r\nif errorlevel 1 pause\r\n'
+            files[BASE+'Business.cmd']=b'@echo off\r\ncall "%~dp0..\\MO-KHIETLABS.cmd"\r\n'
     files['VERIFY-KEY.txt']=(publisher.PUBLIC+'\n').encode()
     for k,data in files.items():
         if internal is not None and k==BASE+'organization.json':
@@ -54,7 +72,7 @@ def build(profile,output,signer,template,expected,*,internal=None):
     with zipfile.ZipFile(output,'x',zipfile.ZIP_DEFLATED,compresslevel=4) as z:
         for k,d in sorted(files.items()):z.writestr(k,d)
     count=verify(output,publisher.PUBLIC)
-    return dict(files=count,sha256=hashlib.sha256(output.read_bytes()).hexdigest(),bytes=output.stat().st_size,local=True if internal else profile['data']['test'])
+    return dict(files=count,sha256=hashlib.sha256(output.read_bytes()).hexdigest(),bytes=output.stat().st_size,local=True if internal or business19 else profile['data']['test'])
 
 def pack(home):
     profile=json.loads((home/'store.json').read_bytes())

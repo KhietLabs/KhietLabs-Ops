@@ -22,6 +22,7 @@ def verify(root):
         for f in (folder/sub).rglob('*'):
             if f.is_file() and f.relative_to(root).as_posix() not in names:raise ValueError('unexpected_file')
     grants={'KhietLabs Shift Review/organization.json','KhietLabs Shift Review/store.json'}
+    grants.add('KhietLabs Shift Review/distribution19.json')
     if len(names & grants)!=1 or 'KhietLabs Shift Review/Business.cmd' not in names:
         raise ValueError('missing')
     return len(names)+2

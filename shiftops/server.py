@@ -251,6 +251,8 @@ def make_app(path,host,office=None):
     from . import signals
     network=app.state.network=Network()
     if office:
+        from .availability19 import Meter
+        app.state.meter19=Meter(office,network)
         from .operations17 import Presence
         app.state.presence17=Presence(teams)
         from .links16 import Poller
@@ -372,6 +374,17 @@ def make_app(path,host,office=None):
         from .operations17 import take
         check_watch()
         return take(store,d)
+    @app.get('/api/watch/availability')
+    def availability(days:int=Query(default=1),export:bool=False):
+        check_watch()
+        check(viewer.get()['role']=='admin' and not viewer.get().get('shared'),'role')
+        data=app.state.meter19.read(days)
+        if export:
+            check(not data['stale'] and data['rows'],'stale')
+            if office.license_file.name=='customer19.klo':
+                from .customer19 import export_report
+                return export_report(office.license_file,data)
+        return data
     @app.get('/api/watch/resilience')
     def resilience_view():
         check_watch()
@@ -995,6 +1008,10 @@ def launch():
             for _ in range(200):
                 if server.started:
                     url='http://'+host
+                    if office:
+                        from .guard18 import health
+                        app.state.meter19.probe=lambda:health(sock.getsockname()[1])
+                        app.state.meter19.start()
                     dest=office.link_to(url) if office else url+('/#fleet' if opts.lab_network else '')
                     print(url,flush=True)
                     if not opts.no_browser:webbrowser.open(office.link.resolve().as_uri() if office else dest)
@@ -1005,6 +1022,7 @@ def launch():
         finally:
             if shared:shared.stop()
             if office:
+                app.state.meter19.stop()
                 app.state.links16.stop()
                 app.state.delivery.stop()
             network.stop()

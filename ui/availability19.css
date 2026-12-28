@@ -1,0 +1,31 @@
+.slo19{padding-bottom:22px}
+.slo19 .heading19,.slo19 .period19,.slo19 .hint19,.slo19 .title19,.slo19 .axis19,.slo19 .legend19,.slo19 .legend19 span,.slo19 .detail19{display:flex;align-items:center;gap:10px}
+.slo19 .heading19,.slo19 .axis19{justify-content:space-between}
+.slo19 .heading19,.slo19 .hint19,.slo19 .title19,.slo19 .legend19{flex-wrap:wrap}
+.slo19 .heading19 span,.slo19 .hint19,.slo19 .axis19,.slo19 .legend19,.slo19 .numbers19 span{color:var(--sub)}
+.slo19 .period19{gap:6px}
+.slo19 .period19 [aria-pressed=true]{color:var(--teal);border-color:var(--teal);background:var(--sea)}
+.slo19 .hint19{margin-top:22px;background:var(--sheet);padding:10px 15px;border-radius:7px}
+.slo19 .hint19 button{margin-left:auto}
+.slo19 .lane19{margin-top:16px;padding:20px;border:1px solid var(--line);border-radius:10px}
+.slo19 .title19 b{font-size:17px}
+.slo19 .title19 span{font-size:13px;color:var(--sub);padding-left:8px}
+.slo19 .title19 span.up,.slo19 .met,.slo19 .detail19 svg{color:var(--teal)}
+.slo19 .title19 strong{margin-left:auto;font-size:13px;font-weight:600}
+.slo19 .incomplete{color:var(--sub)}
+.slo19 .breach,.slo19 .title19 .down{color:var(--red)}
+.slo19 .numbers19{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;padding-block:24px}
+.slo19 .numbers19 small{font-size:13px}
+.slo19 .numbers19 b{font-size:clamp(18px,2vw,27px);font-weight:600;letter-spacing:-.03em;display:block;margin-top:3px}
+.slo19 .numbers19 b span{font-size:.82em}
+.slo19 .blocks19{display:grid;grid-template-columns:repeat(24,1fr);gap:4px}
+.slo19 .blocks19 span{height:26px;border-radius:3px}
+.slo19 .blocks19 .na19,.slo19 i.na19{background:var(--line)}
+.slo19 .blocks19 .part19,.slo19 i.part19{background:#d69932}
+.slo19 .blocks19 .up,.slo19 i.up{background:var(--teal)}
+.slo19 .blocks19 .down,.slo19 i.down{background:var(--red)}
+.slo19 .axis19{font-size:12px;margin:7px 0 18px}
+.slo19 .legend19{gap:16px;font-size:13px}
+.slo19 .legend19 i{width:11px;height:11px;border-radius:3px}
+.slo19 .detail19{margin:17px 0 6px}
+@media(max-width:720px){.slo19 .numbers19{grid-template-columns:1fr 1fr;gap:12px}.slo19 .blocks19{gap:2px}.slo19 .lane19{padding:13px}.slo19 .title19 strong{margin-left:0}.slo19 .legend19{display:grid;grid-template-columns:1fr 1fr;gap:8px}.slo19 .hint19 svg:first-child{display:none}.slo19 .period19{flex-wrap:wrap}.slo19 .period19 button{padding-inline:8px}.slo19 .axis19{font-size:11px}.slo19 .title19 span{padding-left:0}}

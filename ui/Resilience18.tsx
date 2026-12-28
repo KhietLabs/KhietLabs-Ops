@@ -3,6 +3,7 @@ import {Activity,ArrowUpRight,Check,Clock3,DatabaseBackup,FileClock,Monitor,Netw
 import {Dialog} from './Forms'
 import {Any,api} from './types'
 import './resilience18.css'
+import Availability19 from './Availability19'
 type T=(vi:string,en:string)=>string
 function date(v:number){return v?new Date((v+25200)*1000).toISOString().replace(/^(\d+)-(\d+)-(\d+)T(\d+:\d+:\d+).*/,'$3/$2 · $4'):'—'}
 export default function Resilience18({t,go}:{t:T,go:(s:string)=>void}){
@@ -53,11 +54,11 @@ export default function Resilience18({t,go}:{t:T,go:(s:string)=>void}){
  const enabled=access.devices.filter((x:Any)=>!x.revoked).length
  const current=guard.enabled&&d.stamp-guard.checked<20
  const status=current?t('Đang giám sát','Supervised'):guard.enabled?t('Cần kiểm tra','Stale'):t('Chưa bật','Off')
- const tabs=[['policy',t('SLA khách hàng','Customer SLA')],['server',t('Dự phòng','Recovery')],['device',t('Máy trạm','Devices')],['history',t('Lịch sử SLA','SLA history')]]
+ const tabs=[['availability',t('Giám sát 24/7','Availability')],['policy',t('SLA khách hàng','Customer SLA')],['server',t('Dự phòng','Recovery')],['device',t('Máy trạm','Devices')],['history',t('Lịch sử SLA','SLA history')]]
  const buttons=(k:string)=>{switchTab(k);fail('');say('')}
  const device=job?.kind==='revoke',interval=job?.kind==='interval',reset=job?.kind==='reset'
  return <div role="main" className="r18">
-  <div className="top18"><div><small><ShieldCheck/>{t('QUẢN TRỊ CỤC BỘ','LOCAL ADMIN')} · P18</small><h1>{t('Độ tin cậy vận hành','Service reliability')}</h1></div>
+  <div className="top18"><div><small><ShieldCheck/>{t('QUẢN TRỊ CỤC BỘ','LOCAL ADMIN')} · P19</small><h1>{t('Độ tin cậy vận hành','Service reliability')}</h1></div>
    <button onClick={()=>load()}><RefreshCw/>{date(d.stamp).slice(-8)} ICT</button></div>
   <div className="overview18">
    {[[<Server/>,t('Máy chủ','Server'),status,'server'],[<DatabaseBackup/>,t('Bản sao gần nhất','Latest replica'),fault?t('Lỗi ghi','Write error'):latest?date(latest):t('Chưa có','None'),'server'],
@@ -67,6 +68,7 @@ export default function Resilience18({t,go}:{t:T,go:(s:string)=>void}){
   </div>
   <div className="tabs18">{tabs.map(([k,v])=><button key={k} id={'tab18-'+k} aria-pressed={tab===k} onClick={()=>buttons(k)}>{v}</button>)}</div>
   {msg&&<p role="status"><Check/>{msg}</p>}{!job&&err&&<p role="alert">{err}</p>}
+  {tab==='availability'&&<Availability19 stamp={d.stamp} go={go} t={t}/>}
   {tab==='policy'&&<>
     <div className="head18"><div><h2>{t('Thời hạn tiếp nhận','First response targets')}</h2><span>{t('Tính từ lúc phát sinh. Thay đổi chỉ áp dụng cho hồ sơ mới.','From event time. Changes apply to new records only.')}</span></div>
       <button id="create18" className="primary" onClick={()=>edit('contract')}><Plus/>{t('Thêm SLA','Add SLA')}</button></div>

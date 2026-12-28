@@ -17,7 +17,7 @@ def provision(root,names):
     def issue(label,key,authority=False):
         b=(x509.CertificateBuilder().subject_name(issuer if authority else title(label))
            .issuer_name(issuer).public_key(key.public_key()).serial_number(x509.random_serial_number())
-           .not_valid_before(issued-timedelta(minutes=1)).not_valid_after(issued+timedelta(hours=24))
+           .not_valid_before(issued-timedelta(minutes=1)).not_valid_after(issued+timedelta(hours=26))
            .add_extension(x509.BasicConstraints(ca=authority,path_length=0 if authority else None),critical=True)
            .add_extension(x509.KeyUsage(True,False,False,False,False,authority,authority,None,None),critical=True))
         if not authority:
