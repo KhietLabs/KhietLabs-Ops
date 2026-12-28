@@ -39,6 +39,7 @@ def check():
             assert proc.stdout.readline().startswith(b'http://127.0.0.1:')
             page.goto((local/'MUA-KHIETLABS.html').as_uri())
             page.wait_for_selector('#buy')
+            assert page.locator('header small').inner_text()=='Business · 14.0'
             capture('new')
             page.click('#buy')
             page.wait_for_selector('#pay')
@@ -83,4 +84,11 @@ def check():
         if proc.poll() is None:proc.terminate();proc.wait(10)
         edge.close()
         (e/'windows14.json').write_text(json.dumps(stats,indent=2))
+    if '--download' in sys.argv:
+        from cloud13 import stage
+        from download13 import main
+        stage(folder,'khietlabs-test','00000000-0000-0000-0000-000000000000','https://example.invalid/terms')
+        main(folder)
+        downloaded=json.loads((e/'download14.json').read_bytes())
+        assert downloaded['sha256']==stats['package']['sha256']
 if __name__=='__main__':check()

@@ -24,10 +24,10 @@ def download(home,origin):
         files=verify(result,PUBLIC)
         return dict(bytes=len(expected),sha256=digest,files=files,direct_assets_blocked=True)
 
-def main():
+def main(home=None):
     from seller14 import FIELDS,render,validate,Invalid
     import shutil
-    home=HOME/'pilot'
+    if home is None:home=HOME/'pilot'
     sandbox=s/('store-test-'+secrets.token_hex(6))
     sandbox.mkdir()
     shutil.copyfile(home/'store.json',sandbox/'store.json')
