@@ -73,7 +73,7 @@ def ingest(db,record):
     log(db,key,record['source'],'source',old['status']+' → '+record['status'])
     return 'updated'
 
-def sync(store):
+def sync(store,compact=False):
     check(LOCK.acquire(False),'analysis_busy')
     try:
         ts=stamp()
@@ -97,7 +97,7 @@ def sync(store):
                 for item in items:ingest(db,item)
                 db.execute('INSERT OR REPLACE INTO feeds14 VALUES(?,?,?,0,?)',(s,ts,ts,len(items)))
     finally:LOCK.release()
-    return snapshot(store)
+    return dict(ok=True) if compact else snapshot(store)
 
 def snapshot(store):
     t=stamp()
@@ -184,8 +184,9 @@ def act(store,cmd):
                         due=min(due,t+300)
                     else:
                         check(cmd.minutes in (5,15,30,60,120),'watch_minutes')
-                        due=t+60*cmd.minutes
-                        note+=' · +'+str(cmd.minutes)+' min'
+                        deadline=t+60*cmd.minutes
+                        due=min(deadline,due) if stage=='escalated' else deadline
+                        if stage!='escalated':note+=' · +'+str(cmd.minutes)+' min'
                 else:raise Invalid('watch_action')
             db.execute('UPDATE watch14 SET owner=?,target=?,stage=?,due=?,rev=rev+1 WHERE id=?',(owner,target,stage,due,key))
         request_info.set(('watch.'+op,None,key))

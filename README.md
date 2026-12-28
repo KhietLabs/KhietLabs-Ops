@@ -1,4 +1,10 @@
-# KhietLabs Ops · Business 14.0
+# KhietLabs Ops · Business 15.0
+
+P15 đưa sự cố từ Zabbix, Wazuh và đợt rà soát đăng nhập SOC vào hàng đợi của từng trạm. Người trực có thể xem trước dữ liệu, tìm không dấu, xem việc chờ nhận và bàn giao có xác nhận. Trưởng ca xuất tất cả việc đang mở kể cả khi chỉ xem một trang. Chỉ mục tìm kiếm được tạo trong bộ nhớ của kho đang mở. Bản này dành cho nội bộ, không triển khai cổng bán.
+
+[Hướng dẫn P15](docs/P15.md) · [Định dạng nhập và kiểm thử](docs/NGUON-P15.md)
+
+## Từ P14
 
 Phòng trực giúp một nhóm thay ca theo dõi sự cố tại đơn vị, đọc thông báo GitHub và Cloudflare, nhận việc, bàn giao có xác nhận và lưu lý do kết thúc trong kho Windows. Các nguồn công khai chỉ được đọc khi bật đồng bộ. Để theo dõi phát hành, Worker riêng chạy thử toàn bộ vòng đời giấy phép bằng cổng mô phỏng và đọc trạng thái của kênh thử thật mỗi 5 phút.
 

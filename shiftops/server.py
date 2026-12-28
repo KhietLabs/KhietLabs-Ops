@@ -19,6 +19,23 @@ from .export import report,markdown,pdf
 
 class Body(BaseModel):
     model_config=ConfigDict(extra='forbid',strict=True)
+class WatchQuery(Body):
+    tab:Literal['live','urgent','mine','history','waiting','pending']='live'
+    order:Literal['due','priority','new']='due'
+    site:str=Field(default='',max_length=44)
+    source:Literal['','local','github','cloudflare','zabbix','wazuh','auth']=''
+    query:str=Field(default='',max_length=100)
+    severity:Literal['','critical','major','minor','none']=''
+    locate:str=Field(default='',max_length=70)
+    page:int=Field(default=1,ge=1,le=1000000)
+
+class WatchImport(Body):
+    kind:Literal['zabbix','wazuh','auth']
+    site:str=Field(min_length=1,max_length=44)
+    run:int=Field(default=0,ge=0,le=2147483647)
+    data:str=Field(default='',max_length=5592408)
+    digest:str=Field(default='',max_length=64)
+
 class WatchAction(Body):
     id:str=Field(default='',max_length=70)
     rev:int=0
@@ -209,7 +226,7 @@ def make_app(path,host,office=None):
             if req.headers.get('origin')!='http://'+host or req.headers.get('x-shift')!='1':
                 return JSONResponse({'error':'origin'},403)
             size=req.headers.get('content-length','')
-            cap=90*1024*1024 if req.url.path in ('/api/import','/api/import/inspect','/api/archive/analyze','/api/archive/open','/api/pilot','/api/tickets/analyze') else 24*1024*1024 if req.url.path in ('/api/cases/inspect','/api/cases/register','/api/signals/inspect','/api/signals/register') else 270000 if req.url.path in ('/api/team/receive','/api/team/connect') else 16384
+            cap=90*1024*1024 if req.url.path in ('/api/import','/api/import/inspect','/api/archive/analyze','/api/archive/open','/api/pilot','/api/tickets/analyze') else 24*1024*1024 if req.url.path in ('/api/cases/inspect','/api/cases/register','/api/signals/inspect','/api/signals/register') else 6*1024*1024 if req.url.path=='/api/watch/import' else 270000 if req.url.path in ('/api/team/receive','/api/team/connect') else 16384
             if not size.isdecimal() or len(size)>10 or int(size)>cap or req.headers.get('transfer-encoding'):
                 return JSONResponse({'error':'file_size'},413)
             if req.headers.get('content-type')!='application/json':
@@ -226,12 +243,12 @@ def make_app(path,host,office=None):
         gate=None
         if url.startswith('/api/') and url!='/api/team/login':
             if token is not None:
-                try:who=teams.get(token,not office or url not in ('/api/fleet','/api/office','/api/team/admin','/api/team/continuity','/api/team/delivery','/api/watch','/api/watch/trail','/api/watch/sync') or req.headers.get('x-active')=='1')
+                try:who=teams.get(token,not office or url not in ('/api/fleet','/api/office','/api/team/admin','/api/team/continuity','/api/team/delivery','/api/watch','/api/watch/trail','/api/watch/sync','/api/watch/query','/api/watch/history') or req.headers.get('x-active')=='1')
                 except Invalid:return JSONResponse({'error':'session_expired'},401)
                 if office and not who['mfa'] and url not in ('/api/team/logout','/api/team/seed','/api/team/factor','/api/office'):
                     return JSONResponse({'error':'mfa_policy'},403)
                 if not access(who['role'],req.method,url):return JSONResponse({'error':'role'},403)
-                protected=(req.method!='GET' and url not in ('/api/team/logout','/api/team/password','/api/team/seed','/api/team/factor')
+                protected=(req.method!='GET' and url not in ('/api/watch/query','/api/team/logout','/api/team/password','/api/team/seed','/api/team/factor')
                            or '/export/' in url or url in ('/api/team/backup','/api/team/audit','/api/team/seal','/api/team/repeat'))
                 if protected:
                     if office and office.expired() and req.method!='GET' and url not in ('/api/team/snapshot','/api/team/portable','/api/team/billing','/api/team/preview','/api/team/revoke','/api/team/delivery'):
@@ -286,9 +303,27 @@ def make_app(path,host,office=None):
     def dashboard():
         check(office and viewer.get(),'login')
         return office.status(teams.open[office.team],viewer.get(),network)
-    from . import watch14
+    from . import watch14,watch15,import15
     def check_watch():
         check(office and viewer.get() and viewer.get()['mfa'],'login')
+    @app.post('/api/watch/query')
+    def watch_query(d:WatchQuery):
+        check_watch()
+        return watch15.page(store,d)
+    @app.get('/api/watch/history')
+    def watch_history(id:str=Query(max_length=70),before:int=Query(default=0,ge=0,le=2**63-1)):
+        check_watch()
+        return watch15.history(store,id,before)
+    @app.post('/api/watch/import')
+    def watch_import(d:WatchImport):
+        check_watch()
+        check(analysis_lock.acquire(False),'analysis_busy')
+        try:return checked(lambda:import15.process(store,d))
+        finally:analysis_lock.release()
+    @app.post('/api/watch/handoff')
+    def watch_export(language:Literal['en','vi']='vi'):
+        check_watch()
+        return watch15.export(store,language=='en')
     @app.get('/api/watch')
     def watch_board():
         check_watch()
@@ -298,9 +333,9 @@ def make_app(path,host,office=None):
         check_watch()
         return watch14.trail(store,id)
     @app.post('/api/watch/sync')
-    def watch_sync():
+    def watch_sync(compact:bool=False):
         check_watch()
-        return watch14.sync(store)
+        return watch14.sync(store,compact)
     @app.post('/api/watch/action')
     def watch_action(d:WatchAction):
         check_watch()
