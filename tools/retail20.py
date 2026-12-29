@@ -9,10 +9,11 @@ from pack13 import pack
 from verify_delivery import verify
 from shiftops.publisher import PUBLIC
 NAME='khietlabs-ops'
-SHOP=HOME/'shop'
+SHOP=HOME/('shop-23b' if os.environ.get('SR_PATCH23')=='1' or (HOME/'shop-23b/live.flag').is_file() else 'shop')
 E=Path(os.environ['SR_EVIDENCE'])
 ZIP='KhietLabs-Ops-19-Windows.zip'
-ASSETS=["sheet22.html","sheet22.js","review22.png","store21.js","board21.png","offer21.png","report21.png","mark.svg","inter-LICENSE.txt","inter-vietnamese.woff2","inter-latin.woff2","inter-latin-ext.woff2","robots.txt","sitemap.xml"]
+from win23 import NAME as SETUP23
+ASSETS=["trial23.js","trial23.css","forecast23.png","sheet22.html","sheet22.js","review22.png","store21.js","board21.png","offer21.png","report21.png","mark.svg","inter-LICENSE.txt","inter-vietnamese.woff2","inter-latin.woff2","inter-latin-ext.woff2","robots.txt","sitemap.xml"]
 def keyfile():
     doc=json.loads((SHOP/'store.json').read_bytes())
     p=policy(doc)
@@ -49,7 +50,7 @@ def stage(folder,db,profile=None):
     source=PROJECT/'cloud'
     public=folder/'public'
     public.mkdir(exist_ok=True,parents=True)
-    allowed={*ASSETS,'index.html','policies.html','support.html','support.js','bundle0.bin','bundle1.bin'}
+    allowed={*ASSETS,'index.html','policies.html','support.html','support.js','bundle0.bin','bundle1.bin','setup0.bin','setup1.bin'}
     check(all(x.is_file() and not x.is_symlink() and x.name in allowed for x in public.iterdir()),'assets')
     folder=folder.resolve()
     cfg=json.loads((source/'wrangler.jsonc').read_bytes())
@@ -66,12 +67,18 @@ def stage(folder,db,profile=None):
     with zipfile.ZipFile(home/ZIP) as z:
         check(json.loads(z.read('KhietLabs Shift Review/store.json'))==profile,'zip_profile')
         check(not any(n.lower().endswith(('.klo','.klorg','.pem','.db','.p12','organization.json')) for n in z.namelist()),'package')
-        for path in ('shop13.py','online13.py','shop13.html','guard18.py','server.py','migrate21.py','brief21.py','closeout22.py'):
+        for path in ('shop13.py','online13.py','shop13.html','guard18.py','server.py','migrate21.py','brief21.py','closeout22.py','forecast23.py'):
             check(z.read('KhietLabs Shift Review/shiftops/'+path)==(PROJECT/'shiftops'/path).read_bytes(),'source')
+        for name in ('trial23.js','trial23.css'):
+            check(z.read('KhietLabs Shift Review/shiftops/'+name)==(source/name).read_bytes(),'trial')
+    installer=(home/SETUP23).read_bytes()
+    check(installer.startswith(b'MZ') and len(installer)<48*1024**2,'installer')
+    for i,part in enumerate((installer[:len(installer)//2],installer[len(installer)//2:])):(public/f'setup{i}.bin').write_bytes(part)
     blob=(home/ZIP).read_bytes()
     check(len(blob)<48*1024**2,'size')
     for i,part in enumerate((blob[:len(blob)//2],blob[len(blob)//2:])):(public/f'bundle{i}.bin').write_bytes(part)
     content=(source/'site.html').read_text('utf8').replace('__HASH__',hashlib.sha256(blob).hexdigest()).replace('__SIZE__',str(round(len(blob)/1_000_000,1)).replace('.',','))
+    content=content.replace('__EXEHASH__',hashlib.sha256(installer).hexdigest()).replace('__EXESIZE__',str(round(len(installer)/1_000_000,1)).replace('.',','))
     (public/'index.html').write_text(content,encoding='utf8')
     return folder
 def db_call(http,base,db,stmt,params=None):
@@ -93,9 +100,11 @@ def live(origin,active):
         if not active:
             check(h.get(origin+'/download').status_code!=200,'paused_download')
             return
+        setup=h.get(origin+'/setup')
+        check(setup.status_code==200 and setup.content==(SHOP/SETUP23).read_bytes(),'wrong_installer')
         res=h.get(origin+'/download')
         check(res.status_code==200 and res.content==(SHOP/ZIP).read_bytes(),'delivery_changed')
-        proof=dict(url=origin,public=True,verified_at=int(time.time()),files=verify(SHOP/ZIP,PUBLIC),bytes=len(res.content),
+        proof=dict(setup=hashlib.sha256(setup.content).hexdigest(),url=origin,public=True,verified_at=int(time.time()),files=verify(SHOP/ZIP,PUBLIC),bytes=len(res.content),
             sha256=hashlib.sha256(res.content).hexdigest(),price_vnd=99000,seats=3,days=30,daily=20,live_payment_test=False)
         (E/'live.json').write_text(json.dumps(proof,indent=2))
         print(json.dumps(proof),flush=True)
@@ -140,10 +149,10 @@ def execute(action):
             live(origin,False)
             print('Đã ngưng đơn mới, vẫn xử lý đơn cũ.')
         elif action=='open':
-            qa=json.loads((E/'desk22.json').read_bytes())
+            qa=json.loads((E/'desk23.json').read_bytes())
             check(qa['flow'] and qa['items']==2 and not qa['errors'],'qa')
-            check(json.loads((E/'site22.json').read_bytes())['ok'],'site')
-            check(json.loads((E/'upgrade22.json').read_bytes())['sha256']==hashlib.sha256((SHOP/ZIP).read_bytes()).hexdigest(),'upgrade')
+            check(json.loads((E/'site23.json').read_bytes())['ok'],'site')
+            check(json.loads((E/'upgrade23.json').read_bytes())['sha256']==hashlib.sha256((SHOP/ZIP).read_bytes()).hexdigest(),'upgrade')
             live(origin,False)
             secret(http,base,NAME,'SALES','public')
             try:live(origin,True)

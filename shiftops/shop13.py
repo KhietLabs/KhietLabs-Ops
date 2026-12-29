@@ -15,6 +15,10 @@ def app_for(customer,host,token):
     app.state.done=False
     app.state.ready=False
     html=Path(__file__).with_name('shop13.html').read_text('utf8')
+    for ext in ('css','js'):
+        asset=Path(__file__).with_name('trial23.'+ext)
+        if not asset.exists():asset=Path(__file__).parent.parent/'cloud'/asset.name
+        html=html.replace('<!--trial'+ext+'-->',asset.read_text('utf8').replace('</script',r'<\/script'))
     @app.middleware('http')
     async def local(req:Request,call_next):
         if req.headers.get('host')!=host or req.headers.get('origin') not in (None,'http://'+host):
@@ -74,7 +78,7 @@ def app_for(customer,host,token):
     app.state.worker=threading.Thread(target=sync,daemon=True)
     return app
 
-def enroll(folder,customer,show):
+def enroll(folder,customer,show,stop=None):
     with socket.socket(socket.AF_INET,socket.SOCK_STREAM) as sock:
         sock.bind(('127.0.0.1',0))
         host='127.0.0.1:'+str(sock.getsockname()[1])
@@ -90,6 +94,9 @@ def enroll(folder,customer,show):
             print('http://'+host,flush=True)
             if show:webbrowser.open(link.resolve().as_uri())
             while not app.state.stop.wait(.4):
+                if stop and stop.is_set():
+                    server.should_exit=True
+                    return
                 if app.state.done:
                     if not app.state.stop.wait(4):server.should_exit=True
                     return
@@ -107,17 +114,30 @@ def main():
     folder=Path('local')
     folder.mkdir(exist_ok=True)
     show='--no-browser' not in sys.argv
+    stop=None
+    if '--host23' in sys.argv:
+        stop=threading.Event()
+        start=time.time_ns()
+        def monitor():
+            request=folder/f'stop-{os.getpid()}.flag'
+            while not stop.wait(.35):
+                try:
+                    if request.stat().st_mtime_ns>=start:
+                        stop.set()
+                        return
+                except OSError:pass
+        threading.Thread(target=monitor,daemon=True).start()
     with (folder/'purchase.lck').open('a+b') as lock:
         msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
         profile=json.loads(Path('store.json').read_bytes())
         customer=Enrollment(folder,profile)
         if not customer.state['receipt']:
-            if not enroll(folder,customer,show):return
+            if not enroll(folder,customer,show,stop) or (stop and stop.is_set()):return
         elif not customer.state['ack']:
             threading.Thread(target=customer.ack,daemon=True).start()
         grant(customer.path)
         from .guard18 import run
-        run(customer.path,folder/'business.db','--desk-tls' in sys.argv,not show)
+        run(customer.path,folder/'business.db','--desk-tls' in sys.argv,not show,stop=stop)
 if __name__=='__main__':
     try:main()
     except Exception:sys.exit('Không thể mở KhietLabs. Kiểm tra gói đã ký, quyền Windows hoặc phiên đang chạy. Không thanh toán lại.')

@@ -6,14 +6,15 @@
 <title>KhietLabs Ops | Bàn giao ca và theo dõi SLA cho đội NOC, SOC</title>
 <meta name="description" content="Thử bàn giao sự cố giữa hai ca trực ngay trên web. Theo dõi người phụ trách, hạn kiểm tra và SLA từ Zabbix, Wazuh. 99.000 ₫ cho 3 tài khoản trên một máy Windows.">
 <link rel="canonical" href="https://khietlabs-ops.khietlabs.workers.dev/">
-<meta name="theme-color" content="#f7f9f8">
+<meta name="theme-color" content="#0e1b36">
 <meta property="og:title" content="KhietLabs Ops · Bàn giao ca trực cho đội NOC, SOC">
-<meta property="og:description" content="Thử giao hai sự cố cho ca sau. Xem ai đang phụ trách và khi nào cần kiểm tra lại.">
-<meta property="og:image" content="https://khietlabs-ops.khietlabs.workers.dev/board21.png">
+<meta property="og:description" content="Thử chia lại 6 việc trong ca trực, giữ nguyên hạn và xác nhận người tiếp nhận.">
+<meta property="og:image" content="https://khietlabs-ops.khietlabs.workers.dev/forecast23.png">
 <meta property="og:locale" content="vi_VN">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://khietlabs-ops.khietlabs.workers.dev/">
 <link rel="icon" href="mark.svg">
+<link rel="stylesheet" href="/trial23.css">
 <style>
 @font-face {
   font-family: 'Inter';
@@ -44,228 +45,115 @@
   unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 
-*{box-sizing:border-box}
-:root{--ink:#0d2832;--teal:#06525c;--mid:#2f737d;--muted:#47636a;--line:#d4dfdd;--paper:#f7f9f8;--green:#71e6c7;--navy:#0d2230;--surface:#ebf0ee}
-html{scroll-behavior:smooth;scroll-padding-top:28px}
-body{background:var(--paper);color:var(--ink);margin:0;font:16px/1.6 Inter,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
-a{color:inherit;text-decoration-thickness:1px;text-underline-offset:.22em}
-button,a{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-button{font:inherit;color:inherit;border:0;cursor:pointer;padding:0;background:none}
-button:disabled{opacity:.6;cursor:default}
-:focus-visible{outline:3px solid #0d94b1;outline-offset:4px}
-.dark :focus-visible,.desk :focus-visible{outline-color:#fff}
-[hidden]{display:none!important}
-img{max-width:100%;display:block}svg{vertical-align:middle;flex:none}
-.wrap{width:min(1256px,90%);margin-inline:auto}
-.flex,.brand,.action,nav,.person,.links,.eyebrow,.caption,.task,.switch{display:flex;align-items:center}
-.between{justify-content:space-between;gap:16px}
-header{border-bottom:1px solid var(--line);position:relative;z-index:3}
-header>.wrap{height:84px}
-.brand,.action,nav a,.links a,footer a{text-decoration:none}
-.brand{font-size:22px;font-weight:740;letter-spacing:-.06em;line-height:1;gap:10px}
-.brand b{color:var(--mid);font-weight:630}
-nav{gap:clamp(20px,2.5vw,42px);font-size:14px;font-weight:560}
-nav a,footer a:not(.brand){padding:11px 0}
-nav a:hover,footer a:hover,.text:hover{text-decoration:underline}
-.action{justify-content:center;gap:12px;color:white;background:var(--teal);border-radius:10px;font-size:15px;line-height:1.32;font-weight:630;letter-spacing:-.015em;min-height:52px;padding:13px 21px;transition:transform .2s,background .2s}
-.action:hover:not(:disabled){transform:translateY(-2px);background:#073a44}
-.action:active:not(:disabled){transform:scale(.98)}
-header .action{min-height:44px;padding:10px 17px;font-size:14px}
-#menu,.mobile{display:none}
-.hero{display:grid;grid-template-columns:.95fr 1.05fr;gap:4%;align-items:center;padding-block:clamp(52px,5.5vw,94px)}
-.eyebrow{color:var(--mid);font-size:13px;font-weight:680;gap:9px;letter-spacing:.015em}
-.eyebrow svg{width:24px;height:24px}
-h1,h2,h3,p{margin:0}
-h1,h2{font-weight:680;letter-spacing:-.058em;text-wrap:balance}
-h1{font-size:clamp(47px,5.15vw,74px);line-height:1.1;margin:23px 0 24px}
-h1 span{display:block;color:var(--mid)}
-h2{font-size:clamp(32px,3.6vw,52px);line-height:1.15;margin:14px 0 20px}
-h3{font-size:22px;font-weight:640;letter-spacing:-.035em;line-height:1.35}
-p{color:var(--muted);text-wrap:pretty}
-.lead{font-size:clamp(17px,1.4vw,20px);max-width:490px;letter-spacing:-.018em;line-height:1.57}
-.links{gap:12px;flex-wrap:wrap;margin:33px 0 16px}
-.text{display:inline-flex;font-size:15px;font-weight:620;align-items:center;gap:8px;padding:12px;color:var(--teal)}
-.meta{font-size:14px}
-.meta strong{color:var(--ink)}
-.stage{isolation:isolate;position:relative;background:radial-gradient(ellipse at 90% 12%,#93e8d3,transparent 55%),linear-gradient(145deg,#d6ebe8,#c6e6f3 67%,#adcfdc);display:grid;place-items:center;min-width:0;padding:46px 8%;border-radius:26px;overflow:hidden;--x:50%;--y:45%}
-.stage:before,.stage:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1}
-.stage:before{background:linear-gradient(#ffffff70 1px,transparent 1px),linear-gradient(90deg,#ffffff70 1px,transparent 1px);background-size:35px 35px;mask-image:linear-gradient(120deg,#000,transparent 56%,#000)}
-.stage:after{background:radial-gradient(circle at var(--x) var(--y),#f9fffbab,transparent 54%)}
-.orbit{position:absolute;width:150%;height:135%;transform:rotate(-30deg);color:#fff;opacity:.78;z-index:-1}
-.desk{background:var(--navy);color:#f4fbfc;border:1px solid #254450;border-radius:18px;padding:24px 26px;width:100%;min-width:0;box-shadow:0 18px 42px -14px #0c394c70,0 2px 6px #183d4b24}
-.desk .eyebrow,.dark .eyebrow,.dark .brand b{color:var(--green)}
-.desk .top{font-size:12px;color:#bbced7}
-.desk h3{font-size:24px;margin:17px 0}
-.person{gap:10px;line-height:1.5;font-size:14px;font-weight:610}
-.person small{display:block;color:#adc4d0;font-size:12px;font-weight:450}
-.initial{width:36px;height:36px;display:grid;place-items:center;font-size:14px;border-radius:50%;color:#93ead9;background:#174b4a}
-.to .initial{background:#203f61;color:#aed5fc}
-.bridge{flex:1;height:1px;background:#466370;position:relative;margin-inline:4px}
-.bridge svg{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:var(--green);background:var(--navy);padding:0 4px;width:33px}
-.task{cursor:pointer;gap:12px;line-height:1.42;font-size:14px;font-weight:570;padding:16px 0;border-top:1px solid #294250}
-.task small{display:block;font-size:12px;color:#abc3cd;margin-top:3px;font-weight:480}
-.task input{flex:none;width:17px;height:17px;accent-color:var(--green);margin:0;cursor:pointer}
-.task time{margin-left:auto;font:560 14px Inter,sans-serif;font-variant-numeric:tabular-nums}
-.task b{font-size:11px;color:#ffaaa4;background:#533137;padding:4px 6px;border-radius:5px}
-.task:nth-child(2) b{background:#443b2c;color:#ffd596}
-#tasks{margin-top:20px;border-bottom:1px solid #294250}
-#tasks[aria-disabled=true] .task{cursor:default}
-#status{color:#bcd0d8;line-height:1.55;font-size:13px;min-height:40px;display:flex;align-items:center;margin:9px 0}
-#status.done{color:var(--green)}
-.mint{background:var(--green);color:#0a2830}
-.mint:hover:not(:disabled){background:#a5fbdf}
-#next{width:100%;min-height:46px}
-#next svg,.text svg{transition:transform .24s}
-#next:hover svg,.text:hover svg{transform:translateX(4px)}
-.features{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);padding:42px 0 72px;gap:6%}
-.features svg{width:28px;height:28px;color:var(--mid);margin-bottom:15px}
-.features p{margin-top:9px;font-size:15px}
-.gallery{background:var(--surface);padding:80px 0 68px}
-.gallery h2{max-width:640px}
-.switch{gap:5px;flex-wrap:wrap}
-.switch button{font-size:14px;font-weight:580;padding:12px 18px;border-radius:9px;transition:background .2s}
-.switch button:hover{background:#d4e2dd}
-.switch button[aria-pressed=true]{background:var(--teal);color:white}
-figure{margin:27px 0 0}
-.zoom{width:100%;border-radius:16px;overflow:hidden;position:relative;cursor:zoom-in;display:block;background:var(--navy);box-shadow:0 18px 44px -25px #1b414a80}
-.zoom img{width:100%;height:auto}
-.zoom span{position:absolute;right:14px;bottom:14px;background:white;color:var(--ink);border-radius:10px;display:grid;place-items:center;width:44px;height:44px}
-.caption{font-size:14px;color:var(--muted);margin-top:20px}
-.caption small{font-size:13px;flex:none}
-dialog{padding:0;border:0;width:min(96vw,1560px);max-width:96vw;max-height:96dvh;border-radius:12px;background:var(--navy);color:#fff}
-dialog::backdrop{background:#03131def}
-dialog>.flex{padding:7px 20px;font-size:14px}
-#close{min-height:44px;color:var(--green);font-weight:600}
-.large{overflow:auto;max-height:calc(96dvh - 59px)}
-.large img{width:100%;min-width:1030px}
-.dark{color:#f3fcfa;background:var(--navy)}
-.split{display:grid;grid-template-columns:1fr 1fr;gap:9%;padding-block:95px;align-items:start}
-.dark p{color:#bfd0d8;max-width:490px}
-.dark ul{margin:25px 0 0;list-style:none;padding:0}
-.dark li{display:flex;gap:12px;align-items:baseline;margin:9px 0}
-.dark li:before{content:"✓";color:var(--green)}
-.price{display:flex;align-items:baseline;flex-wrap:wrap;gap:12px 15px;color:#c3d5dd}
-.price strong{font-size:clamp(42px,5vw,72px);letter-spacing:-.055em;line-height:1.25;font-weight:660;color:#fff}
-.dark .action{margin:21px 0 15px}
-.fine{font-size:14px;line-height:1.7}
-details{border-top:1px solid var(--line)}
-details:last-child{border-bottom:1px solid var(--line)}
-summary{display:flex;justify-content:space-between;list-style:none;font-size:17px;letter-spacing:-.02em;align-items:center;gap:16px;font-weight:590;padding:19px 0;cursor:pointer}
-summary::-webkit-details-marker{display:none}
-summary:after{content:"+";font-weight:420;font-size:24px;color:var(--mid)}
-[open] summary:after{content:"−"}
-details p{padding:0 3% 22px 0;font-size:15px}
-details p+p{padding-top:0}
-code{font-size:.94em;overflow-wrap:anywhere;color:var(--ink);background:var(--surface);padding:2px 3px}
-.faq{grid-template-columns:.75fr 1.25fr}
-.faq h2{max-width:400px}
-.faq .text{padding-inline:0}
-footer{padding:48px 0 30px}
-footer .flex{flex-wrap:wrap}
-footer .links{margin:0;font-size:14px;gap:22px}
-footer p{border-top:1px solid #294250;font-size:13px;padding-top:22px;margin-top:35px}
-#copy{font-size:14px;color:var(--teal);text-decoration:underline;text-underline-offset:4px;margin-top:14px}
-#manual{width:100%;max-width:380px;display:block;font:14px Inter,sans-serif;padding:10px;margin:12px 0}
-@media(min-width:1150px){.gallery .wrap{width:min(1120px,88%)}}
-@media(max-width:1140px){.stage{padding:30px 5%}.desk{padding:20px}.task{gap:9px;font-size:13px}.hero{grid-template-columns:.9fr 1.1fr;gap:3%}.links{gap:7px}.gallery .between{flex-wrap:wrap}.gallery h2{margin-bottom:0}.switch{margin-top:6px}}
-@media(max-width:960px){.wrap{width:92%}.brand{font-size:19px;gap:7px}nav{gap:15px;font-size:13px}.hero{grid-template-columns:1fr 1.15fr}.stage{padding:20px 4%}.desk{padding:17px}.task{gap:8px}.task time{font-size:12px}.lead{font-size:16px}.links .action{padding-inline:15px}.text{padding-inline:5px;font-size:14px}h1{font-size:4.95vw}.features{gap:4%}.split{gap:6%}}
-@media(max-width:800px){
-.wrap{width:min(90%,620px)}header>.wrap{height:68px}header .action{margin-left:auto;font-size:13px;padding-inline:12px}.brand img{width:31px;height:31px}#menu{display:grid;place-items:center;width:40px;height:44px}
-nav{position:absolute;top:100%;left:0;right:0;background:var(--paper);border-bottom:1px solid var(--line);display:none;padding:15px 5%;box-shadow:0 20px 30px #0a39411c}
-nav.show{display:grid;gap:0;font-size:16px}nav a{padding:12px 0}
-.hero,.features,.split{grid-template-columns:1fr;gap:34px;padding:46px 0}
-h1{font-size:clamp(39px,8.4vw,60px);margin:17px 0}.lead{font-size:17px}.stage{padding:30px 5%;border-radius:20px}.desk{padding:22px}.task{font-size:14px}
-.links{margin:24px 0 12px;gap:12px}.mobile{display:block}.features article{padding-left:45px;position:relative}.features svg{position:absolute;left:0;top:2px}.features h3{font-size:20px}.features p{margin-top:4px}.gallery{padding:48px 0}.caption{flex-wrap:wrap;gap:6px}.switch{gap:0}.switch button{padding:11px 14px}.gallery .between{align-items:start}.zoom{border-radius:10px}.zoom span{right:6px;bottom:6px;width:36px;height:36px}.faq h2{margin-bottom:4px}.faq{gap:14px}.price strong{font-size:52px}.dark .action{margin-top:17px}footer .links{margin:0;gap:16px}
+*{box-sizing:border-box}html{scroll-padding-top:18px}
+body{margin:0;color:#14243f;background:#fff;font:16px/1.56 Inter,system-ui,sans-serif;letter-spacing:-.017em}
+a{color:#214bd7;text-underline-offset:4px}button{font:inherit;cursor:pointer}button,a{-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid #618aff;outline-offset:4px}
+.wrap{max-width:1240px;width:92%;margin:auto}
+.night{background:#0e1b36;color:#fff}
+.brand,.nav,.nav nav,.cta,.actions,.foot,.foot nav,.tabs,.download{display:flex;align-items:center;gap:14px}
+.nav,.foot,.download{justify-content:space-between}
+.brand{color:inherit;text-decoration:none;gap:10px;font-size:21px;font-weight:680;letter-spacing:-.055em;white-space:nowrap}.brand b{color:#99b6ff;font-weight:660}
+.nav{min-height:76px;border-bottom:1px solid #ffffff24}
+.nav nav,.foot nav{gap:clamp(18px,2.6vw,42px);font-size:15px}
+.nav nav a,.foot a{color:#dce5fd;text-decoration:none}
+.nav a:hover,.foot a:hover{color:#a7c4ff}
+.cta{display:inline-flex;font-size:15px;color:#fff;background:#254bea;border:0;min-height:48px;padding:0 19px;justify-content:center;line-height:1.35;gap:10px;font-weight:600;border-radius:8px;text-decoration:none;transition:background .16s}
+.cta:hover{background:#1736bb}.nav .cta{background:white;color:#132348;min-height:41px;font-size:14px}.nav .cta:hover{background:#d7e4ff;color:#112448}
+.lead{display:grid;grid-template-columns:1.3fr 1fr;gap:4%;padding:clamp(34px,3.9vw,64px) 0 39px;align-items:center}
+.lead h1,.section h2,.buy h2,.alone h2{margin:0;line-height:1.09;font-weight:635;letter-spacing:-.055em;text-wrap:balance}
+.lead h1{font-size:clamp(44px,5.1vw,74px);max-width:11em}
+.lead h1 span{color:#95b4ff}
+.lead p{font-size:clamp(16px,1.35vw,19px);margin:0 0 19px;color:#d5e1fc;max-width:46ch;text-wrap:pretty}
+.actions{flex-wrap:wrap;gap:18px}.actions a:not(.cta){color:#c9d9ff;font-size:15px;font-weight:520}
+#begin{background:#345cf1}#begin:hover{background:#4b6ff5}
+.stage{background:linear-gradient(#0e1b36 50%,#f0f4fa 50%);padding-bottom:0}
+#thu{border-radius:16px;background:white;overflow:hidden;box-shadow:0 12px 42px #0e1b3615,0 0 0 1px #15233c14;position:relative}
+#sim23:empty{min-height:460px}#sim23:empty:after{content:"Đang mở ca trực mẫu…";display:block;padding:30px}
+#sim23 .head23{padding-block:19px}
+.alone{background:#f0f4fa}
+.download{gap:24px;flex-wrap:wrap;padding:35px 0 43px}
+.download div{max-width:66%}.download p{margin:8px 0 0;color:#465976}.download h2{font-size:25px;letter-spacing:-.035em}
+.download a{font-weight:600;text-decoration:none}
+.section{padding:clamp(58px,7vw,108px) 0}
+.section h2,.buy h2{font-size:clamp(33px,3.4vw,49px)}
+.section-head,.price,.faq{display:grid;grid-template-columns:1fr 1fr;gap:7%;align-items:start}
+.section-head p,.faq p,.price p{margin:0;max-width:53ch;color:#4b5e78;font-size:17px}
+.tabs{flex-wrap:wrap;gap:7px 24px;margin-top:38px;border-bottom:1px solid #d8e0ed}
+.tabs button{border:0;border-bottom:3px solid transparent;min-height:49px;background:none;color:#51627c;padding:0 2px;font-weight:540;font-size:16px}
+.tabs button[aria-pressed=true]{border-color:#254bea;color:#254bea}
+.caption{display:flex;align-items:center;justify-content:space-between;gap:18px;min-height:79px;color:#425574}
+.caption p{margin:14px 0;max-width:82ch}.caption a{white-space:nowrap}
+#screen{width:100%;height:auto;display:block;border-radius:13px;border:1px solid #d5ddeb}
+.buy{background:#10244a;padding:clamp(46px,5vw,80px) 0;color:white}
+.buy h2{max-width:15ch}.price p,.price a:not(.cta){color:#d4dfff}.price p{margin-top:16px}.price ul{list-style:none;padding:0;margin:23px 0;font-size:16px}
+.price li{padding:7px 0;display:flex;gap:12px}.price li:before{content:"✓";color:#adc6ff}
+.price>div+div{border-left:1px solid #ffffff38;padding-left:12%}
+.price .money{font-size:clamp(38px,4vw,58px);font-weight:680;letter-spacing:-.05em;line-height:1.12}
+.price .money+p{margin-top:4px}.price .actions{margin:26px 0 16px}
+.price .fine{font-size:15px}.price .cta{min-height:52px;background:#fff;color:#1239b1}.price .cta:hover{background:#dfebff}
+.faq{grid-template-columns:2fr 3fr}.faq h2{margin:0 0 24px}
+.faq details{border-bottom:1px solid #d8e0ed;padding:19px 0;overflow-wrap:anywhere}
+.faq details:first-child{padding-top:0}
+.faq summary{font-size:18px;font-weight:610;letter-spacing:-.03em;cursor:pointer}
+.faq details p{margin:13px 0 0;max-width:none;font-size:16px}
+.faq details[open] summary{color:#204ad8}
+code{font:14px/1.55 Consolas,monospace;overflow-wrap:anywhere;color:#162947;background:#f0f4fa}
+.foot{padding:34px 0;flex-wrap:wrap;color:#b9caec;font-size:14px}.foot nav{flex-wrap:wrap;gap:16px}
+@media(max-width:930px){.nav nav{gap:15px;font-size:14px}.nav nav a:last-child{display:none}.lead{grid-template-columns:1fr 1fr}.lead h1{font-size:clamp(42px,5.3vw,50px)}.actions{gap:13px}.price>div+div{padding-left:6%}}
+@media(max-width:760px){
+.wrap{width:92%}.nav{min-height:64px}.brand{font-size:18px;gap:7px}.brand img{width:29px;height:29px}.nav nav{display:none}.nav .cta{padding:0 11px;font-size:13px}
+.lead,.section-head,.price,.faq{grid-template-columns:1fr;gap:20px}.lead{padding:29px 0 25px}
+.lead h1{font-size:clamp(36px,9.4vw,56px);max-width:12em}
+.lead p{margin-bottom:16px;font-size:16px}
+.actions a:not(.cta){font-size:14px}.cta{font-size:14px;padding:0 14px}
+#thu{width:96%}.download{padding:28px 0 34px;gap:15px}.download div{max-width:none}
+.price>div+div{border:0;padding:0;border-top:1px solid #ffffff36;padding-top:24px}.price ul{margin:14px 0}
+.tabs{gap:0 14px;margin-top:20px}.tabs button{font-size:15px;min-height:44px}.caption{display:block;padding-bottom:16px}.caption p{margin:15px 0 7px}.faq h2{margin-bottom:10px}
 }
-@media(max-width:520px){
-header .action{display:none}h1{font-size:clamp(35px,9.35vw,49px)}.hero{padding:35px 0;gap:28px}
-.links .action{font-size:14px;gap:8px;min-height:48px}.links{gap:12px}.meta{font-size:13px}
-.stage{padding:16px 3%}.desk{padding:17px 14px;border-radius:14px}.desk h3{font-size:21px;margin:12px 0}.desk .eyebrow,.desk .top{font-size:11px}.task{font-size:13px;gap:7px}.task small{font-size:11px}.task b{padding:3px 4px}.task input{width:16px;height:16px}.person{gap:7px;font-size:13px}.person small{font-size:11px}.initial{width:30px;height:30px}.between{gap:10px}.eyebrow{font-size:12px}.switch button{font-size:13px;padding:12px 10px}.switch{margin-left:-3px}.links .text{font-size:13px;gap:5px}.features{gap:24px}summary{font-size:16px}.faq h2{font-size:31px}.gallery h2{font-size:32px}.price strong{font-size:44px}
-}
-@media(max-width:375px){.stage{padding:10px 2%}.desk{padding:14px 11px}.links .action{padding:10px}.links{gap:6px}.text svg{display:none}.task{font-size:12px}.switch button{padding:12px 7px;font-size:12px}.meta{font-size:12px}.desk .top{gap:4px}.person{gap:4px}.price strong{font-size:40px}}
-@media(prefers-reduced-motion:no-preference){
-[data-enter]{animation:enter .55s ease-out both}.stage[data-enter]{animation-delay:.09s}
-@keyframes enter{from{transform:translateY(12px);opacity:.2}to{transform:translateY(0);opacity:1}}
-[data-moment] span{transition:color .35s,font-weight .35s}
-[data-moment]:hover span{color:var(--teal);font-weight:720}
-}
-@media(prefers-reduced-motion:reduce){*,*::after,*::before{transition:none!important;scroll-behavior:auto!important;animation:none!important}}
-.sheetlink{display:inline-flex;align-items:center;gap:9px;font-size:15px;font-weight:610;letter-spacing:-.015em;padding:16px 0 8px;color:var(--teal);text-decoration:none;border-top:1px solid var(--line);margin-top:20px}.sheetlink:hover{text-decoration:underline}
-@media(max-width:1070px){.gallery .between{flex-wrap:wrap}.sheetlink{font-size:14px}}
-@media(max-width:520px){.sheetlink{font-size:13px;margin-top:13px;padding:11px 0 0}.mobile #copy{margin-top:7px;font-size:13px}.switch button{padding-inline:8px;font-size:12px}.hero{gap:22px}.hero .lead{font-size:16px}}
-@media(max-width:370px){.switch{display:grid;grid-template-columns:repeat(2,1fr)}.sheetlink{gap:5px;font-size:12px}}
+@media(max-width:420px){.nav .cta svg{display:none}.nav .cta{min-height:38px}.brand{font-size:17px}.nav{gap:6px}.lead .actions{gap:12px}.lead .actions .cta{padding-inline:11px}.lead .actions a{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
-<script defer src="store21.js"></script>
-</head>
-<body id="top">
-<header><div class="wrap flex between">
-<a class="brand" href="#top"><img src="mark.svg" width="36" height="36" alt=""><span>KhietLabs <b>Ops</b></span></a>
-<nav id="nav" aria-label="Chính"><a href="#thu">Thử giao ca</a><a href="#xem">Giao diện</a><a href="#gia">Giá bán</a><a href="/mau-ban-giao-ca">Mẫu miễn phí</a><a href="/support">Hỗ trợ</a></nav>
-<a class="action" href="/download">Tải cho Windows <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a>
-<button id="menu" aria-controls="nav" aria-expanded="false" aria-label="Danh mục"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
-</div></header>
+<script defer src="/trial23.js"></script><script defer src="/store21.js"></script>
+</head><body id="top">
+<header class="night"><div class="wrap nav">
+<a class="brand" href="#top"><img src="/mark.svg" alt="" width="35" height="35"><span>KhietLabs <b>Ops</b></span></a>
+<nav aria-label="Trang chính"><a href="#thu">Dùng thử</a><a href="#xem">Phòng trực</a><a href="/mau-ban-giao-ca">Mẫu bàn giao</a><a href="/support">Hỗ trợ</a></nav>
+<a class="cta" id="purchase23" href="#gia"><svg width="17" height="17" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M0 0h8v8H0zm10 0h8v8h-8zM0 10h8v8H0zm10 0h8v8h-8z"/></svg> Bản Windows</a></div></header>
 <main>
-<section class="hero wrap" aria-labelledby="title">
-<div data-enter>
-<div class="eyebrow"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg> Phần mềm cho đội NOC và SOC</div>
-<h1 id="title" data-moment="liquid-type">Giao ca rõ việc,<span>rõ người nhận.</span></h1>
-<p class="lead">Rà soát sự cố từ Zabbix và Wazuh. Chuyển việc cho ca sau mà vẫn giữ nguyên hạn kiểm tra. Chỉ đổi người phụ trách khi có xác nhận.</p>
-<div class="links"><a class="action buy" href="/download"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg> Tải cho Windows</a><a class="text" href="#thu">Thử giao ca <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div>
-<p class="meta"><strong>99.000 ₫</strong> / 30 ngày UTC · 3 tài khoản · 1 máy chủ</p>
-<a class="sheetlink" href="/mau-ban-giao-ca"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM14 3v6h5M8 13h8m-8 4h6"/></svg> Lập biên bản miễn phí trên web <span>→</span></a>
-<div class="mobile"><button id="copy">Sao chép liên kết để mở trên máy tính</button><input id="manual" aria-label="Địa chỉ cửa hàng" readonly hidden></div>
-</div>
-<section class="stage" id="thu" aria-label="Thử bàn giao bằng dữ liệu mẫu" data-enter>
-<svg class="orbit" aria-hidden="true" viewBox="0 0 700 600" fill="none" stroke="currentColor"><ellipse cx="350" cy="300" rx="338" ry="200"/><ellipse cx="350" cy="300" rx="332" ry="181"/><ellipse cx="350" cy="300" rx="328" ry="162"/></svg>
-<div class="desk">
-<div class="flex between top"><span class="eyebrow"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M6 3v18l14-9z"/></svg> Thử giao ca</span><span>Dữ liệu mẫu · <span id="count">1/3</span></span></div>
-<h3 id="phase">Chọn sự cố bàn giao</h3>
-<div class="flex between">
-<div class="person"><span class="initial">M</span><span>Minh<small>Ca chiều</small></span></div>
-<div class="bridge"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></div>
-<div class="person to"><span class="initial">L</span><span>Linh<small>Ca đêm</small></span></div>
-</div>
-<div id="tasks">
-<label class="task"><input type="checkbox" checked><b>P1</b><span>Mất tín hiệu đường truyền<small>Hà Nội · Zabbix</small></span><time>20:35</time></label>
-<label class="task"><input type="checkbox" checked><b>P2</b><span>Độ trễ máy chủ tăng<small>Đà Nẵng · Zabbix</small></span><time>20:45</time></label>
-</div>
-<p id="status" role="status">Minh đang phụ trách. Giờ bên phải là hạn kiểm tra.</p>
-<button class="action mint" id="next" disabled><span>Gửi 2 việc cho Linh</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
-<noscript>Hãy bật JavaScript để thử. Bạn vẫn có thể xem ảnh và tải bộ cài.</noscript>
-</div></section>
+<section class="night"><div class="wrap lead"><h1>Đổi ca trực.<br><span>Giữ đúng hẹn.</span></h1>
+<div><p>Minh đang phụ trách ba sự cố, hai việc có nguy cơ trễ. Thử chuyển một việc cho đồng đội và xem cả ca có kịp hạn kiểm tra tiếp theo.</p>
+<div class="actions"><button class="cta" id="begin">Thử chia việc <span aria-hidden="true">↓</span></button><a href="#gia">99.000 ₫ cho 3 tài khoản</a></div></div></div></section>
+<section class="stage" aria-label="Điều phối thử"><div class="wrap" id="thu"><div id="sim23"></div><noscript>Cần bật JavaScript để chạy ca mẫu. <a href="#xem">Xem ảnh ứng dụng</a></noscript></div></section>
+<section class="alone"><div class="wrap download">
+<div><h2>Cần một biên bản cho ca hôm nay?</h2><p>Điền tối đa 12 việc, tìm những hạn quá sát nhau, lưu nháp và in PDF ngay trong trình duyệt.</p></div>
+<a href="/mau-ban-giao-ca">Lập biên bản miễn phí →</a></div></section>
+<section class="section wrap" id="xem"><div class="section-head"><h2>Sau cảnh báo,<br>ai chịu trách nhiệm?</h2><p>Giữ Zabbix và Wazuh để giám sát. KhietLabs Ops giúp đội NOC và SOC theo dõi ai đang xử lý, còn bao lâu để kiểm tra và ai đã nhận lại việc khi đổi ca.</p></div>
+<div class="tabs" role="group" aria-label="Ảnh ứng dụng Windows với dữ liệu mẫu">
+<button aria-pressed="true" data-img="board21">Phòng trực</button><button aria-pressed="false" data-img="forecast23">Dự báo trễ</button><button aria-pressed="false" data-img="offer21">Giao ca</button><button aria-pressed="false" data-img="review22">Cuối ca</button><button aria-pressed="false" data-img="report21">SLA</button></div>
+<div class="caption"><p id="explain" aria-live="polite">Tuyến chính mất tín hiệu. Minh đã nhận việc và ca trực biết chính xác lúc nào phải kiểm tra lại.</p><a target="_blank" rel="noopener" id="zoom" href="/board21.png">Xem ảnh lớn ↗</a></div>
+<a id="full" target="_blank" rel="noopener" href="/board21.png"><img width="1440" height="960" loading="lazy" id="screen" alt="Phòng trực KhietLabs Ops với dữ liệu mẫu" src="/board21.png"></a>
 </section>
-<section class="features wrap" aria-label="Nghiệp vụ">
-<article><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 4h7v6H3zM14 14h7v6h-7zM14 7h4q1 0 1 1v3M5 13v3q0 1 1 1h4"/></svg><h3>Gom cảnh báo vào một nơi</h3><p>Kết nối Zabbix và Wazuh qua HTTPS. Lọc theo trạm, nguồn hoặc mức ưu tiên để chọn việc cần làm trước.</p></article>
-<article><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M8 5h13m-4-4 4 4-4 4M3 19h13M7 15l-4 4 4 4M3 5h1m16 14h1"/></svg><h3>Bàn giao cùng lúc 12 việc</h3><p>Ghi bước tiếp theo cho cả nhóm sự cố. Xem việc đang chờ nhận và việc còn thiếu người trực.</p></article>
-<article><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 3v18h18M8 16v-4m5 4V6m5 10V9"/></svg><h3>Đo SLA theo trạm</h3><p>Xem tỷ lệ tiếp nhận đúng hạn trong 24 giờ, 7 ngày hoặc 30 ngày. Tìm trạm có việc nhận trễ để rà soát sau ca.</p></article>
-</section>
-<section class="gallery" id="xem"><div class="wrap">
-<div class="flex between"><div><div class="eyebrow">Giao diện trên Windows · 19.2</div><h2>Nhìn từ bàn trực</h2></div>
-<div role="group" class="switch" aria-label="Chọn ảnh giao diện"><button aria-pressed="true">Phòng trực</button><button aria-pressed="false">Giao ca</button><button aria-pressed="false">Báo cáo SLA</button><button aria-pressed="false">Cuối ca</button></div></div>
-<figure><button class="zoom" aria-label="Phóng to ảnh giao diện"><img id="screen" width="1440" height="960" loading="lazy" src="board21.png" alt="Phòng trực với danh sách sự cố và nhật ký xử lý"><span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4M4 4l5 5m11-5-5 5M4 20l5-5m11 5-5-5"/></svg></span></button>
-<figcaption class="caption between"><span id="caption" aria-live="polite">Chọn một sự cố để xem ai đang xử lý, hạn tiếp nhận và lần kiểm tra tiếp theo.</span><small>Ảnh chụp ứng dụng với dữ liệu mẫu</small></figcaption></figure>
-</div></section>
-<dialog aria-labelledby="bigtitle"><div class="flex between"><span id="bigtitle"></span><button id="close">Đóng <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"/></svg></button></div><div class="large" tabindex="0"><img alt="" id="large"></div></dialog>
-<section id="gia" class="dark"><div class="wrap split">
-<div><div class="eyebrow">Giấy phép KhietLabs Ops</div><h2>Một giá cho cả đội</h2>
-<p>Dành cho nhóm nhỏ tự quản lý một máy Windows x64. Dữ liệu sự cố được lưu trên máy của bạn.</p>
-<ul><li>3 tài khoản trên 1 máy chủ Windows</li><li>Cộng tác qua mạng riêng khi đã cấu hình</li><li>Xác thực hai bước và sao lưu có mật khẩu</li></ul></div>
-<div><div class="price"><strong>99.000 ₫</strong> / 30 ngày lịch UTC</div>
-<p>Ngày cấp tính là ngày đầu tiên. Không tự gia hạn.</p>
-<a class="action mint" href="/download"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg> Tải bộ cài Windows · __SIZE__ MB</a>
-<p class="fine">Tải tệp ZIP miễn phí. Giải nén và mở <strong>MO-KHIETLABS.cmd</strong> trên máy sẽ dùng. Chỉ khi bạn chọn tạo đơn, ứng dụng mới mở bước thanh toán qua payOS. Cần Internet khi mua và kích hoạt.</p>
-<p class="fine" style="margin-top:16px"><a href="#kiem">Kiểm tra bộ cài</a> &nbsp;·&nbsp; <a href="/policies">Điều khoản và hoàn tiền</a></p>
+<section class="buy" id="gia"><div class="wrap price">
+<div><h2>Phòng trực cho nhóm nhỏ</h2>
+<ul><li>3 tài khoản trên 1 máy chủ Windows x64</li><li>Nhận sự cố từ Zabbix, Wazuh hoặc nhập tay</li><li>Dự báo công việc và bàn giao có xác nhận</li><li>Theo dõi SLA, lưu lịch sử và sao lưu tại máy</li></ul>
+<a href="#upgrade">Đã dùng bản 19? Nâng cấp và giữ dữ liệu →</a></div>
+<div><div class="money">99.000 ₫</div><p>30 ngày lịch UTC · Thanh toán một lần</p>
+<div class="actions"><a class="cta" id="setup" href="/setup"><svg width="17" height="17" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M0 0h8v8H0zm10 0h8v8h-8zM0 10h8v8H0zm10 0h8v8h-8z"/></svg> Tải bộ cài · __EXESIZE__ MB</a><a href="/download" id="zip">ZIP · __SIZE__ MB</a></div>
+<p class="fine">Mở KhietLabs.exe để thử ca mẫu miễn phí. Khi sẵn sàng, chọn “Xem gói cho nhóm”. Chỉ tạo đơn sau khi đọc điều khoản và xác nhận mua. Cần Internet để mua qua payOS và kích hoạt.</p>
+<p class="fine"><a href="#kiem">Kiểm tra tệp trước khi mở</a> &nbsp;·&nbsp; <a href="/policies">Điều khoản và hoàn tiền</a></p>
 </div></div></section>
-<section class="wrap split faq" id="hoi"><div><div class="eyebrow">Trước khi mua</div><h2>Giải đáp cho đội vận hành</h2><a href="/support" class="text">Hỏi KhietLabs <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div>
+<section class="section wrap faq" id="hoi"><div><h2>Trước khi cài đặt</h2><a href="/support">Hỏi KhietLabs →</a></div>
 <div>
-<details><summary>Mẫu miễn phí khác bản Windows thế nào?</summary><p><a href="/mau-ban-giao-ca">Mẫu trên web</a> giúp bạn nhập thủ công, xem hạn, tải TXT và in. Bản Windows lưu kho sự cố, lấy dữ liệu từ nguồn, theo dõi người đã nhận, rà soát từng trạm và lưu lịch sử cho cả đội.</p></details>
+<details id="kiem"><summary>Kiểm tra bộ cài Windows thế nào?</summary><p>So khớp SHA-256 trước khi mở. Chạy Get-FileHash trong PowerShell với tên tệp đã tải. KhietLabs ký danh mục tệp bên trong. Bộ cài chưa có chữ ký nhà phát hành Windows. Giữ nguyên bảo vệ Windows và liên hệ hỗ trợ nếu có cảnh báo.</p><p>EXE · KhietLabs-Ops-20-Setup.exe<br><code id="exeHash">__EXEHASH__</code></p><p>ZIP · KhietLabs-Ops-20-Windows.zip<br><code id="hash">__HASH__</code></p></details>
+<details id="upgrade"><summary>Đang dùng bản 19.0, 19.1 hoặc 19.2, nâng cấp thế nào?</summary><p>Sao lưu, đóng ứng dụng cũ và dùng cùng máy, cùng tài khoản Windows. Mở bộ cài mới, chọn “Dùng dữ liệu bản cũ” và chỉ đến thư mục chứa MO-KHIETLABS.cmd cũ. Cài vào thư mục mới. Nếu dùng ZIP, giải nén riêng và chạy <code>NANG-CAP-TU-19.cmd</code> trước lần mở đầu tiên.</p><p>Giữ nguyên hạn dùng. Chỉ chạy một bản. Giữ bản cũ để đối chiếu, dữ liệu phát sinh ở bản mới không tự quay về bản cũ. Nếu đã đổi máy, liên hệ hỗ trợ trước khi mua.</p></details>
+<details><summary>Mẫu miễn phí khác bản Windows thế nào?</summary><p><a href="/mau-ban-giao-ca">Mẫu trên web</a> giúp bạn nhập thủ công, lưu nháp, cảnh báo trùng hạn, tải TXT và in. Bản Windows lưu kho sự cố, lấy dữ liệu từ nguồn, theo dõi người đã nhận, rà soát từng trạm và lưu lịch sử cho cả đội.</p></details>
 <details><summary>Đã có Zabbix hoặc Wazuh thì cần thêm gì?</summary><p>Các nguồn này tiếp tục giám sát và phát cảnh báo. KhietLabs giúp ca trực phân công người xử lý, theo dõi việc còn mở và xác nhận bàn giao. Có thể ghi sự cố thủ công trước khi cấu hình kết nối nguồn.</p></details>
 <details><summary>Trường hợp nào chưa phù hợp?</summary><p>Nếu cần trực thuê, tự gọi điện đánh thức, chuyển trung tâm tự động, hơn ba tài khoản hoặc cam kết hoạt động 24/7, gói này chưa đáp ứng. Máy Windows của đội cần chạy để đồng nghiệp truy cập kho chung.</p></details>
-<details id="kiem"><summary>Kiểm tra bộ cài Windows thế nào?</summary><p>Tải về, mở PowerShell trong thư mục tải và chạy lệnh dưới đây với đúng tên tệp. Chỉ giải nén nếu SHA-256 trùng khớp.</p><p><code>Get-FileHash .\KhietLabs-Ops-Windows.zip -Algorithm SHA256</code></p><p>SHA-256<br><code id="hash">__HASH__</code></p><p>Bộ cài có chữ ký danh mục KhietLabs. Hiện chưa có chữ ký nhà phát hành Windows của KhietLabs. Giữ nguyên bảo vệ Windows và liên hệ hỗ trợ nếu có cảnh báo.</p></details>
-<details id="upgrade"><summary>Đang dùng bản 19.0 hoặc 19.1, nâng cấp thế nào?</summary><p>Sao lưu và đóng bản cũ. Giải nén 19.2 vào thư mục riêng. Trước lần mở đầu tiên, chạy <code>NANG-CAP-TU-19.cmd</code> trên cùng máy và tài khoản Windows. Dán đường dẫn thư mục cũ chứa <code>MO-KHIETLABS.cmd</code>. Giữ nguyên hạn dùng, không cần mua lại.</p><p>Chỉ chạy một bản. Bản cũ không tự nhận dữ liệu phát sinh ở bản mới. Nếu đã đổi máy hoặc tài khoản Windows, liên hệ hỗ trợ trước.</p></details>
-<details><summary>Đã trả tiền nhưng chưa kích hoạt?</summary><p>Không chuyển thêm tiền. Mở lại <code>MO-KHIETLABS.cmd</code> trong đúng thư mục đã tạo đơn để tiếp tục đối soát. Nếu vẫn chưa nhận giấy phép, gửi mã đơn tại <a href="/support">hộp hỗ trợ</a> và lưu mã tra cứu. Không gửi mật khẩu hay mã OTP.</p></details>
+
+<details><summary>Đã trả tiền nhưng chưa kích hoạt?</summary><p>Không chuyển thêm tiền. Mở lại <code>KhietLabs.exe</code> trong đúng thư mục đã tạo đơn để tiếp tục đối soát. Nếu vẫn chưa nhận giấy phép, gửi mã đơn tại <a href="/support">hộp hỗ trợ</a> và lưu mã tra cứu. Không gửi mật khẩu hay mã OTP.</p></details>
 <details><summary>Khi hết hạn, dữ liệu của đội ra sao?</summary><p>Kho sự cố vẫn nằm trên máy của bạn. Chức năng ghi sẽ bị giới hạn. Sao lưu có mật khẩu trước khi hết hạn và <a href="/support">liên hệ KhietLabs</a> nếu muốn gia hạn hoặc đổi máy.</p></details>
+
 </div></section>
-</main>
-<footer class="dark"><div class="wrap"><div class="flex between"><a class="brand" href="#top"><img src="mark.svg" width="36" height="36" alt=""><span>KhietLabs <b>Ops</b></span></a><div class="links"><a href="#thu">Thử giao ca</a><a href="/policies">Điều khoản và bảo mật</a><a href="/support">Hỗ trợ</a></div></div><p>© KhietLabs · KhietLabs Ops 19.2 &nbsp;·&nbsp; <a href="inter-LICENSE.txt">Phông chữ Inter</a></p></div></footer>
+</main><footer class="night"><div class="wrap foot"><span>© KhietLabs · KhietLabs Ops 20.0</span><nav aria-label="Liên kết cuối trang"><a href="#top">Lên đầu trang ↑</a><a href="/support">Hỗ trợ</a><a href="/policies">Điều khoản và dữ liệu</a><a href="/inter-LICENSE.txt">Phông chữ Inter</a></nav></div></footer>
 </body></html>

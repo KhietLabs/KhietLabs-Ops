@@ -1,4 +1,6 @@
 import React,{useState,useEffect,useRef} from 'react'
+import {Runway23} from './Runway23'
+import {ChartGantt,ListChecks,SlidersHorizontal} from 'lucide-react'
 import {api,Any} from './types'
 import {Dialog} from './Forms'
 import {ArrowUpRight,ArrowLeft,CalendarClock,CheckCheck,Clock3,Download,History,Plus,RefreshCw,Search,ShieldCheck,UserCheck,Radio,ChevronLeft,ChevronRight,FileInput,Network} from 'lucide-react'
@@ -16,6 +18,8 @@ function fmt(n:number){return new Date((n+25200)*1000).toISOString().replace(/^(
 function minutes(row:Any,now:number){return Math.ceil((row.due-now)/60)}
 export default function Watch({t,me,blocked,go}:{t:T,me:Any,blocked:boolean,go:(s:string)=>void}){
  const [sitesOpen,showSites]=useState(false),[feedOpen,showFeeds]=useState(false)
+ const [toolsOpen,setToolsOpen]=useState(false)
+ const [simulate,setSim]=useState(false),[closeout,startReview]=useState(false)
  const [brief,showBrief]=useState(false)
  const [report,showReport]=useState(false)
  const [groups,showGroups]=useState(false),[connected,online]=useState(true)
@@ -91,7 +95,7 @@ export default function Watch({t,me,blocked,go}:{t:T,me:Any,blocked:boolean,go:(
  },[auto,busy,job,writable,data.feeds,filter,importing,exporting,loading,sitesOpen])
  useEffect(()=>{
    function hotkey(e:KeyboardEvent){
-     if(document.querySelector('dialog[open]')||busy||loading||e.altKey||e.ctrlKey||e.metaKey)return
+     if(document.querySelector('.paidPlan23,.flow23')||document.querySelector('dialog[open]')||busy||loading||e.altKey||e.ctrlKey||e.metaKey)return
      if((e.target as HTMLElement)?.matches('input,textarea,select,[contenteditable=true]'))return
      if(e.key==='/'){e.preventDefault();expand(false);requestAnimationFrame(()=>search.current?.focus())}
      if((e.key==='j'||e.key==='k')&&r){
@@ -150,10 +154,17 @@ export default function Watch({t,me,blocked,go}:{t:T,me:Any,blocked:boolean,go:(
  const siteOf=(x:Any)=>x.site||(x.source==='local'?x.services[0]:'')
  const chooseTab=(v:string)=>update({tab:v,...(v==='history'?{risk:'',cluster:''}:{})})
  const hint=(x:Any)=>x.target?t('Đợi xác nhận bàn giao','Waiting for acceptance'):x.stage==='escalated'?t('Chờ trưởng ca phản hồi','Awaiting lead'):!x.owner?t('Cần người nhận xử lý','Assign an owner'):x.status==='resolved'?t('Xác minh sau phục hồi','Check recovery'):t('Theo dõi tiến độ','Follow up')
- return <section className="watch14 w15" id="watch14">
-  <header><div><small><Radio/> {t('PHÒNG TRỰC','OPERATIONS')} <i/> ICT <Pulse t={t} onChange={changed} shared={!!me.shared} online={online}/></small><h1>{t('Điều phối sự cố','Incident watch')}</h1></div>
-   <div><button id="brief21" disabled={busy||loading} onClick={()=>showBrief(true)}><UserCheck/>{t('Giao ca','Handover')}</button><button id="report17" onClick={()=>showReport(true)}><Clock3/>SLA</button>{data.sites.length>0&&<button id="sites15" onClick={()=>showSites(true)}><Network/>{t('Trạm','Sites')} · {data.sites.length}</button>}{lead&&<button id="export15" disabled={!data.open||blocked||busy} onClick={()=>showExport(true)}><Download/>{t('Xuất tệp','Export')}</button>}
-   {writable&&<>{!me.shared&&<button id="import15" disabled={busy} onClick={()=>showImport(true)}><FileInput/>{t('Nhập dữ liệu','Import')}</button>}<button disabled={busy} className="wmain" id="open14" onClick={()=>open('open')}><Plus/>{labels.open}</button></>}</div></header>
+ if(simulate)return <section className="paidPlan23"><Runway23 t={t} read={()=>api('watch/forecast')} close={()=>{setSim(false);load()}} visit={id=>{setSim(false);update({},id,true)}} offer={writable?async(id,rev,target,note)=>{await api('watch/brief',{action:'offer',target,note,items:[{id,rev}]})}:undefined}/></section>
+ return <section className="watch14 w15" data-options={toolsOpen} id="watch14">
+  <header><div><small><Radio/> ICT <Pulse t={t} onChange={changed} shared={!!me.shared} online={online}/></small><h1>{t('Điều phối sự cố','Incident watch')}</h1></div>
+   <div>{writable&&<><button className="forecast23" id="forecast23" onClick={()=>setSim(true)}><ChartGantt/>{t('Dự báo trễ','Forecast')}</button><button id="closeout23" onClick={()=>{startReview(true);showBrief(true)}}><ListChecks/>{t('Cuối ca','Review')}</button></>}<button id="brief21" disabled={busy||loading} onClick={()=>showBrief(true)}><UserCheck/>{t('Giao ca','Handover')}</button><button id="more23" aria-expanded={toolsOpen} aria-controls="tools23" onClick={()=>setToolsOpen(v=>!v)}><SlidersHorizontal/>{t('Công cụ','Tools')}</button>
+   {writable&&<button disabled={busy} className="wmain" id="open14" onClick={()=>open('open')}><Plus/>{labels.open}</button>}</div></header>
+  <div id="tools23" hidden={!toolsOpen}>
+    <button id="report17" onClick={()=>showReport(true)}><Clock3/>SLA</button>
+    {data.sites.length>0&&<button id="sites15" onClick={()=>showSites(true)}><Network/>{t('Trạm','Sites')} · {data.sites.length}</button>}
+    {lead&&<button id="export15" disabled={!data.open||blocked||busy} onClick={()=>showExport(true)}><Download/>{t('Xuất tệp','Export')}</button>}
+    {writable&&!me.shared&&<button id="import15" disabled={busy} onClick={()=>showImport(true)}><FileInput/>{t('Nhập dữ liệu','Import')}</button>}
+  </div>
   <Links16 t={t} admin={me.role==='admin'&&!me.shared&&!blocked&&connected} view={(site,source)=>update({site,source,order:'new'},'',true)} refresh={()=>load(filter)} expanded={feedOpen} toggle={()=>showFeeds(!feedOpen)} online={data.feeds.length-failures.length}/>
   <div className={'feed14 '+(feedOpen?'expanded15':'')}><b>{t('Nguồn công khai','Public feeds')}</b>
    {['github','cloudflare'].map(s=>{const f=data.feeds.find((x:Any)=>x.source===s)
@@ -164,7 +175,7 @@ export default function Watch({t,me,blocked,go}:{t:T,me:Any,blocked:boolean,go:(
   {!job&&error&&<p role="alert">{error}</p>}{feedback&&<div className="saved14" role="status">{feedback}</div>}
   {!connected&&<p role="alert">{t('Mất kết nối. Tạm khóa thao tác ghi cho đến khi đồng bộ lại.','Disconnected. Changes are paused until the connection resumes.')}</p>}
   {data.open>0&&<Summary17 t={t} m={data.metrics} risk={filter.risk} filter={risk=>update({risk},'',true)} groups={()=>showGroups(true)}/>}
-  {brief&&<Brief21 lead={lead} t={t} write={writable} close={()=>showBrief(false)} refresh={()=>load(filter,'',false,true)} visit={id=>{showBrief(false);update({},id,true)}}/>}
+  {brief&&<Brief21 initialReview={closeout} lead={lead} t={t} write={writable} close={()=>{startReview(false);showBrief(false)}} refresh={()=>load(filter,'',false,true)} visit={id=>{startReview(false);showBrief(false);update({},id,true)}}/>}
   {report&&<Report17 t={t} close={()=>showReport(false)} visit={site=>{showReport(false);update({site},'',true)}}/>}
   {groups&&<Groups17 t={t} close={()=>showGroups(false)} can={writable} select={openGroup}/>}
   <div className={'panels14 '+(mobile&&r?'detail14':'')}>

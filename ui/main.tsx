@@ -24,7 +24,7 @@ import {Command,GitCompareArrows,FilePlus2,PanelRight,ShieldCheck,Users,KeyRound
 
 import {Office} from './Business'
 function App({business=false}:{business?:boolean}){
- const [en,english]=useState(localStorage.lang==='en'),[dark,night]=useState(localStorage.theme!=='light')
+ const [en,english]=useState(localStorage.lang==='en'),[dark,night]=useState(localStorage.theme==='dark')
  const t=(v:string,e:string)=>en?e:v
  const [me,login]=useState<Any>(),[stream,toggleStream]=useState(true)
  const [terms,setTerms]=useState<Terms>({}),[shifts,setShifts]=useState<Shift[]>([])

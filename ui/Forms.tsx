@@ -2,9 +2,11 @@ import React,{useState,useRef,useEffect} from 'react'
 import {X,ClipboardCheck,Save,CheckCircle2,History,FileInput,Download,Info,UserRound,ArrowRight,ShieldCheck,FileText,FileDown} from 'lucide-react'
 import {download,Any,Detail,api,inputTime,ict,readPart,clock} from './types'
 import type {Labels} from './Evidence'
-export function Dialog({close,title,children}:{close:()=>void;title:string;children:React.ReactNode}){
+export function Dialog({close,title,children,page=false}:{page?:boolean;close:()=>void;title:string;children:React.ReactNode}){
  const ref=useRef<HTMLDialogElement>(null)
- useEffect(()=>{let d=ref.current!,f=document.activeElement as HTMLElement;d.showModal();return()=>{d.close();f?.focus({preventScroll:true})}},[])
+ useEffect(()=>{if(page){const p=document.querySelector<HTMLElement>('.flow23');p?.closest('.office9')?.scrollTo(0,0);p?.focus({preventScroll:true});return}let d=ref.current!,f=document.activeElement as HTMLElement;d.showModal();return()=>{d.close();f?.focus({preventScroll:true})}},[])
+ useEffect(()=>{if(!page)return;const key=(e:KeyboardEvent)=>{if(e.key==='Escape')close()};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)},[page,close])
+ if(page)return <section className="flow23" tabIndex={-1} aria-label={title}><div className="sub"><h2>{title}</h2><button onClick={close} className="icon" aria-label="Esc"><X/></button></div>{children}</section>
  return <dialog ref={ref} aria-labelledby="modal-title" onCancel={close} onClick={e=>{if(e.target===ref.current)close()}}><div className="modal"><div className="sub"><h2 id="modal-title">{title}</h2><button onClick={close} className="icon" aria-label="Esc"><X/></button></div>{children}</div></dialog>
 }
 export function ImportForm({t,send,team,label,business}:{business?:boolean;label:(code:string)=>string;team?:string;t:Labels['t'];send:(v:Any)=>Promise<void>}){

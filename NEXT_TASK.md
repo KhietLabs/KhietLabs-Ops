@@ -1,8 +1,10 @@
-# Bàn giao sau P6
+# Tiếp tục trong cùng kho KhietLabs Ops
 
-Giữ checkpoint P6 và các gói gốc. Xem docs/P6.md, bảng đo và dự đoán trong gói bàn giao.
+P23 đã cập nhật bản công khai. Xem báo cáo trong evidence/P23-20261229-1010 ở thư mục KhietLabs.
 
-1. Thử trên hai máy của hai trạm độc lập. Xác minh thời gian, khóa qua kênh được phê duyệt, người ký và nhật ký nhận trở lại. Thử đổi khóa, khôi phục và hủy quyền ở cả hai đầu. Không coi biên nhận đọc là xác nhận đủ điều kiện đóng.
-2. Lấy cặp bản xuất đồng thời đã ẩn danh từ cùng phạm vi và nhãn do đội vận hành cung cấp. Đo số ca chặn nhầm, việc bỏ sót và thời gian đến quyết định đúng theo docs/PILOT.md. Hiện nhật ký ticket và sự cố công khai không có khóa ghép.
-3. Đánh giá hàng chờ SOC với dữ liệu phiên có nhãn độc lập. Duy trì nhóm phản ví dụ máy dùng chung và mã truy vết mâu thuẫn. Bổ sung lý do và quy trình sửa kết luận có kiểm toán trước mở rộng.
-4. Thẩm định độc lập phân quyền, xác thực tổ chức, lưu nhật ký ngoài máy, luân chuyển khóa, ký mã phát hành và phục hồi theo mục tiêu nghiệp vụ. Xác định quyền sở hữu mã và mức hỗ trợ được cam kết. Chỉ công bố qua quy trình được chủ sở hữu duyệt.
+1. Theo dõi chỉ số tổng hợp yêu cầu tải EXE và ZIP. Phân biệt lượt tải, đơn đã tạo, đơn trả tiền và giấy phép đã nhận. Không dùng dữ liệu diễn tập để suy ra tỷ lệ mua.
+2. Chữ ký Windows Authenticode cần chứng thư của bên phát hành. Hiện chỉ có chữ ký danh mục tệp và SHA-256 cho từng gói.
+3. Bảo toàn bộ đo 24 giờ tại P19 đang chạy trên một máy. Xác minh các khoảng thiếu quan sát trước khi kết luận về độ sẵn sàng. Kiểm tra WAN và chuyển dự phòng trên các máy độc lập khi có điều kiện.
+4. Đo từ lúc vào ca đến lúc người tiếp theo nhận việc với một đội trực thực. Đối chiếu mức trễ dự báo với thời gian xử lý thực tế. Phép dự báo hiện dùng một thời lượng mặc định cho cả ca.
+
+Không cần sao chép cả thư mục dự án để bắt đầu mốc kế tiếp. Dùng nhánh hoặc thẻ Git tại kho hiện hành.

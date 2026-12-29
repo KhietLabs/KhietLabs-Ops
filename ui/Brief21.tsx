@@ -6,10 +6,10 @@ import './brief21.css'
 import {Closeout22} from './Closeout22'
 type T=(vi:string,en:string)=>string
 const priority:Any={critical:'P1',major:'P2',minor:'P3',none:'P4'}
-export default function Brief21({t,close,visit,write,refresh,lead}:{t:T,lead:boolean,close:()=>void,visit:(id:string)=>void,write:boolean,refresh:()=>void}){
+export default function Brief21({t,close,visit,write,refresh,lead,initialReview=false}:{initialReview?:boolean,t:T,lead:boolean,close:()=>void,visit:(id:string)=>void,write:boolean,refresh:()=>void}){
  const [view,show]=useState<Any>(),[keys,select]=useState<string[]>([]),[person,assign]=useState(''),[note,type]=useState('')
  const [busy,wait]=useState(false),[error,fail]=useState(''),[notice,say]=useState(''),[confirm,check]=useState(false)
- const [report,setReport]=useState(false)
+ const [report,setReport]=useState(initialReview)
  const seq=useRef(0)
  const names:Any={inbox:t('Gửi cho tôi','For me'),send:t('Tôi phụ trách','Mine'),pending:t('Đang chờ nhận','Sent'),unowned:t('Thiếu người trực','Unstaffed')}
  const scope=view?.scope,send=scope==='send',active=write&&(scope==='inbox'||send)
@@ -58,8 +58,8 @@ export default function Brief21({t,close,visit,write,refresh,lead}:{t:T,lead:boo
     {!confirm&&<button disabled={busy} aria-label={t('Mở ','View ')+r.title} onClick={()=>visit(r.id)}><ArrowUpRight/></button>}
    </div>
  }
- if(report)return <Dialog title={t('Rà soát cuối ca','End-of-shift review')} close={close}><div className="brief21"><Closeout22 t={t} lead={lead} visit={visit} back={()=>{setReport(false);move(scope||'inbox')}}/></div></Dialog>
- return <Dialog title={t('Bàn giao ca trực','Shift handover')} close={()=>{if(!busy)close()}}>
+ if(report)return <Dialog page title={t('Rà soát cuối ca','End-of-shift review')} close={close}><div className="brief21"><Closeout22 t={t} lead={lead} visit={visit} back={()=>{setReport(false);move(scope||'inbox')}}/></div></Dialog>
+ return <Dialog page title={t('Bàn giao ca trực','Shift handover')} close={()=>{if(!busy)close()}}>
  <div className="brief21" aria-busy={busy}>
  {view&&!confirm&&write&&<button disabled={busy||keys.length>0} className="open22" id="open22" onClick={()=>setReport(true)}>{t('Rà soát cuối ca','End-of-shift review')}<ArrowRight/></button>}
  {view&&!confirm&&<div className="choices21">{Object.keys(names).map(k=><button disabled={busy} key={k} id={'brief-'+k} aria-pressed={scope===k} onClick={()=>move(k)}>{names[k]} <b>{view.counts[k]}</b></button>)}</div>}

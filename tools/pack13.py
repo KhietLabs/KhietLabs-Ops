@@ -67,8 +67,12 @@ def build(profile,output,signer,template,expected,*,internal=None,business19=Fal
                and k not in (BASE+'capture.cmd',BASE+'check_shift.py',BASE+'reconcile.py')}
         files['HUONG-DAN.md']=(PROJECT/'docs/Store20.md').read_bytes()
         files[BASE+'docs/VanHanh.md']=(PROJECT/'docs/P19.md').read_text(encoding='utf8').split('## Đo độ sẵn sàng')[-1].replace('Bản khách hàng ký bằng khóa của bản cài.', 'Bản tự phục vụ xuất số liệu JSON tại máy.').replace('local/customer19.klo','local/license13.klo').encode('utf8')
+        from win23 import compile_host
+        files['KhietLabs.exe']=compile_host()
+        for name in ('trial23.js','trial23.css'):
+            files[BASE+'shiftops/'+name]=(PROJECT/'cloud'/name).read_bytes()
         parts=inventory(files)
-        parts['release']='19.2.0-store'
+        parts['release']='20.0.0-store'
         files['DEPENDENCIES.json']=canonical(parts)
         starter=('@echo off\r\nsetlocal\r\ncd /d "%~dp0KhietLabs Shift Review" || exit /b 1\r\n'
           '"runtime\\python.exe" -B -m shiftops.verify_install || exit /b 1\r\n'

@@ -5,6 +5,8 @@ import {Dialog,ImportForm} from './Forms'
 import {Fold} from './Evidence'
 import {ArrowRight,ArrowUpRight,Building2,ShieldCheck,Activity,KeyRound,LockKeyhole,FileInput,UserRoundCheck,Globe2,Users,LogOut,DatabaseBackup,Check,RefreshCw,Sun,Moon,HardDrive,ChevronRight,Clock3,Download,Network,BookOpen,Ticket} from 'lucide-react'
 import './business.css'
+import './work23.css'
+import {Menu,LayoutDashboard,Radio,CalendarClock,Settings2} from 'lucide-react'
 const Resilience=React.lazy(()=>import('./Resilience18'))
 const Deployment=React.lazy(()=>import('./Deployment'))
 const Watch=React.lazy(()=>import('./Watch14'))
@@ -15,14 +17,14 @@ const initial=location.hash.match(/^#activate-([0-9a-f]{64})$/)?.[1]||''
 if(initial)history.replaceState(null,'',location.pathname)
 function Mark(){return <span className="mark9"><Fold size={34}/><strong>KhietLabs <em>Ops</em></strong></span>}
 function Lines(){
- const points=[[70,135],[177,135],[262,218],[370,218],[490,108],[574,108],[690,210],[740,210],[625,295],[500,295],[420,370],[291,370],[198,278],[90,278]]
- return <svg className="lines9" viewBox="0 0 800 462" fill="none" aria-hidden="true">
- <defs><pattern id="dots9" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1.2" fill="#67b3bb" opacity=".36"/></pattern>
- <linearGradient id="wave9"><stop stopColor="#3ca7ce" stopOpacity=".12"/><stop offset=".55" stopColor="#4ff6d4"/><stop offset="1" stopColor="#58c6dc" stopOpacity=".1"/></linearGradient></defs>
- <rect width="800" height="460" fill="url(#dots9)"/>
- {Array.from({length:13},(_,i)=><path key={i} d={'M -35 '+(220+10*i)+' C 130 '+(380-10*i)+' 235 '+(18*i)+' 375 '+(245-i*5)+' S 625 '+(375-20*i)+' 835 '+(117+19*i)} stroke="url(#wave9)" strokeWidth="1.6" opacity=".64"/>)}
- <polyline points={points.map(v=>v.join(',')).join(' ')} stroke="#64e0d0" opacity=".47" strokeDasharray="4 6"/>
- {points.map(([x,y],i)=><g key={i}><circle cx={x} cy={y} r={i%3?3:9} stroke="#5fe4d2" fill="#102d36"/><circle cx={x} cy={y} r={i%3?1:4} fill="#79e9cd"/></g>)}</svg>
+ return <svg viewBox="0 0 740 340" className="lines9" fill="none" aria-hidden="true">
+ {Array.from({length:13},(_,i)=><path key={i} d={'M '+(20+58*i)+' 0v340'} stroke="#ffffff" strokeOpacity=".14" strokeDasharray="3 6"/>)}
+ {[[0,4,9],[1,7,10],[3,6,11],[4,9,12],[2,5,8]].map(([x,y,z],i)=><g key={i} transform={'translate(20 '+(35+65*i)+')'}>
+ <path d="M0 0h696" stroke="#85a6fc" strokeOpacity=".45"/>
+ <rect x={58*x} y="-12" width={58*(y-x)} height="24" rx="6" fill={i===2?'#ff9952':'#7199ff'}/>
+ <rect x={58*y+6} y="-12" width={58*(z-y)-6} height="24" rx="6" fill="#385be0"/>
+ <circle cx={58*z} r="6" fill="#e7efff"/></g>)}
+ <path d="M484 0v340" stroke="#fff" strokeWidth="2"/></svg>
 }
 function Access({cfg,d,t,en,lang}:{cfg:Any,d?:Any,t:T,en:boolean,lang:()=>void}){
  const [error,fail]=useState(''),[busy,wait]=useState(false),[seed,key]=useState(''),[recovery,save]=useState('')
@@ -45,7 +47,7 @@ function Access({cfg,d,t,en,lang}:{cfg:Any,d?:Any,t:T,en:boolean,lang:()=>void})
  }
  const heading=recovery?t('Lưu mã khôi phục','Save recovery code'):enrollment?t('Kết nối ứng dụng xác thực','Connect an authenticator'):create?t('Thiết lập quản trị','Set up administrator'):t('Đăng nhập','Sign in')
  return <div className="entry9">
- <section className="intro9"><Mark/><div><small>OPERATIONS · 19</small><h1>{t('Điều hành ca trực','Shift operations')}</h1><p>{t('Kiểm tra sự kiện, xác nhận người nhận và theo dõi công việc giữa các trạm.','Review events, verify ownership and track work between sites.')}</p></div><Lines/>
+ <section className="intro9"><Mark/><div><h1>{t('Điều hành ca trực','Shift operations')}</h1><p>{t('Kiểm tra sự kiện, xác nhận người nhận và theo dõi công việc giữa các trạm.','Review events, verify ownership and track work between sites.')}</p></div><Lines/>
  <footer><HardDrive/>{t('Dữ liệu lưu tại đơn vị','On-premises data')}<span/><ShieldCheck/>{t('Xác thực hai bước','Two-step verification')}</footer></section>
  <section className="sign9"><div className="top9"><span className="mini9"><Mark/></span><button className="outline" onClick={lang}>{en?'VI':'EN'}</button></div>
  <div className="auth9"><div className="org9"><Building2/>{cfg.customer}</div><h2>{heading}</h2>
@@ -85,7 +87,8 @@ function Backups({t,done}:{t:T,done:()=>void}){
  {error&&<p role="alert" className="error">{error}</p>}<button className="primary" disabled={busy}><Download/>{t('Tải bản mã hóa','Download encrypted backup')}</button></form>
 }
 export function Office({cfg,desk}:{cfg:Any,desk:React.ReactNode}){
- const [d,update]=useState<Any>(),[en,english]=useState(localStorage.lang==='en'),[dark,night]=useState(localStorage.theme!=='light')
+ const [d,update]=useState<Any>(),[en,english]=useState(localStorage.lang==='en'),[dark,night]=useState(localStorage.theme==='dark')
+ const [menu23,toggleMenu23]=useState(false)
  const [mode,screen]=useState(location.hash.slice(1).split('/')[0]||'watch'),[modal,open]=useState(''),[message,say]=useState(''),[busy,wait]=useState(false)
  const t:T=(a,b)=>en?b:a
  const lang=()=>english(!en)
@@ -120,7 +123,7 @@ export function Office({cfg,desk}:{cfg:Any,desk:React.ReactNode}){
  if(['brief','cross','room'].includes(mode)&&shift)return <>{desk}</>
  const ops=['fleet','signals','cases','gnoc','tickets','relay','triage']
  const opsMode=ops.includes(mode)&& (!!shift||['fleet','signals','cases','tickets'].includes(mode))
- function go(k:string){say('');open('');if(k==='room'&&shift){location.assign('/?view='+Date.now()+'#room/'+shift.id);return}history.replaceState(null,'','#'+k);screen(k);if(k==='home')refresh()}
+ function go(k:string){toggleMenu23(false);say('');open('');if(k==='room'&&shift){location.assign('/?view='+Date.now()+'#room/'+shift.id);return}history.replaceState(null,'','#'+k);screen(k);if(k==='home')refresh()}
  const text:Any={admin:t('Quản trị','Admin'),lead:t('Trưởng ca','Lead'),operator:t('Trực ca','Operator'),viewer:t('Chỉ xem','Read only')}
  const role=text[me.role]
  const managing=admin&&['admin','network','reliability'].includes(mode)
@@ -133,15 +136,15 @@ export function Office({cfg,desk}:{cfg:Any,desk:React.ReactNode}){
  const work=async()=>{wait(true);try{await api('team/snapshot',{});await refresh();say(t('Đã tạo và kiểm tra bản sao tại máy.','Local snapshot created and verified.'))}catch(e){say((e as Error).message)}finally{wait(false)}}
  const log:Any={'network.issue':t('Yêu cầu tạo hồ sơ mạng','Profile issue requested'),'network.install':t('Yêu cầu cài hồ sơ','Pairing requested'),'recovery.enable':t('Yêu cầu bật sao lưu','Replication requested'),'recovery.verify':t('Yêu cầu kiểm tra bản sao','Verification requested'),'billing.cancelled':t('Đã đóng đơn','Order closed'),rota:t('Lập lịch trực','Schedule updated'),'billing.offer':t('Nhập báo giá','Offer imported'),'billing.receipt':t('Đã xác nhận thanh toán','Payment confirmed'),'session.revoke':t('Thu hồi phiên','Sessions revoked'),login:t('Đăng nhập','Sign-in'),factor:t('Bật xác thực hai bước','MFA enrolled'),'backup.local':t('Sao lưu tại máy','Local snapshot'),'backup.portable':t('Xuất bản mã hóa','Portable backup'),'signals.save':t('Lưu tổng hợp đăng nhập','Sign-in summary'),'signals.review':t('Ghi kết luận SOC','SOC review'),import:t('Nhập ca','Import'),setup:t('Tạo kho','Setup')}
  return <div className="office9">
- <div className="header9"><button onClick={()=>go('home')}><Mark/></button><div className="divider9"/><span className="customer9">{license.customer}</span>
+ <div className="header9"><button id="sections23" aria-expanded={menu23} aria-controls="sectionsNav23" aria-label={t('Điều hướng','Navigation')} onClick={()=>toggleMenu23(v=>!v)}><Menu/></button><button onClick={()=>go('home')}><Mark/></button><div className="divider9"/><span className="customer9">{license.customer}</span>
  <button className="tool push" id="theme" aria-label={t('Giao diện','Theme')} onClick={()=>night(!dark)}>{dark?<Sun/>:<Moon/>}</button>
  <button className="tool" id="language" onClick={lang}>{en?'VI':'EN'}</button><button id="team" onClick={()=>open('team')}><UserRoundCheck/>{me.name}</button>
  <button className="tool" id="exit9" onClick={logout} aria-label={t('Đăng xuất','Sign out')}><LogOut/></button></div>
- <nav className="links9"><button id="watchNav14" aria-current={mode==='watch'} onClick={()=>go('watch')}>{t('Phòng trực','Watch')}</button><button id="home9" aria-current={!opsMode&&!managing&&mode!=='watch'} onClick={()=>go('home')}>{t('Tổng quan','Overview')}</button>
- <button id="shift9" disabled={!can&&!shift} onClick={()=>shift?go('room'):open('import')}>{t('Ca trực','Shifts')}</button>
- <button id="soc9" aria-current={['signals','cases','triage'].includes(mode)} onClick={()=>go('signals')}>SOC</button>
- <button id="gnoc9" aria-current={opsMode&&!['signals','cases','triage'].includes(mode)} onClick={()=>go('fleet')}>GNOC</button>
- {admin&&<button id="reliability18" aria-current={mode==='reliability'} onClick={()=>go('reliability')}>{t('Độ tin cậy','Reliability')}</button>}<button id="people9" onClick={()=>open('team')}>{t('Nhóm','Team')}</button>{admin&&<button id="admin10" aria-current={managing&&mode!=='reliability'} onClick={()=>go('admin')}>{t('Quản trị','Admin')}</button>}</nav>
+ <nav id="sectionsNav23" data-open={menu23} className="links9" onClick={()=>toggleMenu23(false)}><button id="watchNav14" aria-current={mode==='watch'} onClick={()=>go('watch')}><Radio aria-hidden="true"/>{t('Phòng trực','Watch')}</button><button id="home9" aria-current={!opsMode&&!managing&&mode!=='watch'} onClick={()=>go('home')}><LayoutDashboard aria-hidden="true"/>{t('Tổng quan','Overview')}</button>
+ <button id="shift9" disabled={!can&&!shift} onClick={()=>shift?go('room'):open('import')}><CalendarClock aria-hidden="true"/>{t('Ca trực','Shifts')}</button>
+ <button id="soc9" aria-current={['signals','cases','triage'].includes(mode)} onClick={()=>go('signals')}><ShieldCheck aria-hidden="true"/>SOC</button>
+ <button id="gnoc9" aria-current={opsMode&&!['signals','cases','triage'].includes(mode)} onClick={()=>go('fleet')}><Globe2 aria-hidden="true"/>GNOC</button>
+ {admin&&<button id="reliability18" aria-current={mode==='reliability'} onClick={()=>go('reliability')}><Activity aria-hidden="true"/>{t('Độ tin cậy','Reliability')}</button>}<button id="people9" onClick={()=>open('team')}><Users aria-hidden="true"/>{t('Nhóm','Team')}</button>{admin&&<button id="admin10" aria-current={managing&&mode!=='reliability'} onClick={()=>go('admin')}><Settings2 aria-hidden="true"/>{t('Quản trị','Admin')}</button>}</nav>
  {(d.expired||d.restriction==='readonly'||d.backupError)&&<div className="notice9" role="alert">{d.expired?t('Giấy phép hết hạn. Quản trị viên có thể nhập biên nhận để gia hạn.','License expired. An administrator can import a renewal receipt.'):d.restriction==='readonly'?t('Chỉ đọc theo chính sách trạm.','Station is read-only.'):t('Sao lưu tự động thất bại. Kiểm tra ổ đĩa.','Automatic backup failed. Check storage.')}</div>}
  {mode==='watch'?<React.Suspense fallback={<p>…</p>}><Watch t={t} me={me} go={go} blocked={d.expired||d.restriction==='readonly'}/></React.Suspense>:admin&&mode==='reliability'?<React.Suspense fallback={<p>…</p>}><Resilience t={t} go={go}/></React.Suspense>:admin&&mode==='network'?<React.Suspense fallback={<p>…</p>}><Deployment t={t} go={go}/></React.Suspense>:managing?<Control t={t} d={d} refresh={refresh} go={go} team={()=>open('team')}/>:opsMode?<React.Suspense fallback={<p>…</p>}><Operations t={t} me={me} team={()=>open('team')} label={x=>x} screen={mode} show={go} info={shift?{...shift,id:shift.id}: {}} visit={id=>{location.assign('/?view='+Date.now()+'#room/'+shift.id+'/'+encodeURIComponent(id))}} demo={async()=>{}}/></React.Suspense>:
  <div className="home9">

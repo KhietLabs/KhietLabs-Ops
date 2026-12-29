@@ -63,6 +63,45 @@
     $('#plain').hidden=true;$('#plain').value=''
   }
   function edit(){dirty=true;version++;clearResult();render()}
+  const collect=()=>[...list.children].map(node=>Object.fromEntries([...node.querySelectorAll('[data-key]')].map(el=>[el.dataset.key,el.value])))
+  $('#order23').onchange=()=>{clearResult();render()}
+  $('#read23').onclick=()=>$('#import23').click()
+  $('#store23').onclick=()=>{
+    const draft={version:1,sender:$('#sender').value,receiver:$('#receiver').value,rows:collect()}
+    const link=document.createElement('a')
+    link.download='KhietLabs-nhap-'+local().replace(':','-')+'.json'
+    link.href=URL.createObjectURL(new Blob([JSON.stringify(draft)],{type:'application/json'}))
+    link.click()
+    setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+    $('#info23').textContent='Đã yêu cầu lưu nháp trên máy. Hãy giữ tệp trong thư mục riêng.'
+  }
+  $('#import23').onchange=async e=>{
+    const file=e.target.files[0]
+    e.target.value=''
+    if(!file)return
+    const valid=(v,n)=>typeof v==='string'&&v.length<=n&&!/[\u0000-\u0009\u000b\u000c\u000e-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(v)
+    try{
+      if(file.size>65536)throw Error()
+      const d=JSON.parse(await file.text())
+      const sizes={level:2,title:140,site:48,owner:60,note:320,due:16}
+      if(!d||d.version!==1||Object.keys(d).length!==4||!valid(d.sender,60)||!valid(d.receiver,60)||!Array.isArray(d.rows)||!d.rows.length||d.rows.length>12)throw Error()
+      for(const row of d.rows){
+        if(!row||Object.keys(row).length!==6||!Object.entries(sizes).every(([k,n])=>valid(row[k],n))||!/^P[1-4]$/.test(row.level))throw Error()
+        const input=tmpl.content.querySelector('[data-key=due]').cloneNode()
+        input.value=row.due
+        if(input.value!==row.due||!input.validity.valid)throw Error()
+      }
+      promptChange(()=>{
+        preset('blank')
+        $('#sender').value=d.sender
+        $('#receiver').value=d.receiver
+        list.replaceChildren()
+        d.rows.forEach(append)
+        edit()
+        $('#info23').textContent='Đã mở '+d.rows.length+' việc. Hãy kiểm tra lại hạn.'
+      })
+    }catch{$('#info23').textContent='Tệp không hợp lệ. Cần bản nháp KhietLabs tối đa 64 KB và 12 sự cố.'}
+  }
   function render(){
     const rows=[...list.children]
     const sender=clean($('#sender').value), receiver=clean($('#receiver').value)
@@ -76,8 +115,19 @@
     preview.replaceChildren()
     $('#identity').textContent=identity+' · '+stamp(now)+' ICT'
     $('#mode').textContent=mode==='blank'?'Bản thủ công':labels[mode]+(dirty?' · đã sửa':'')
-    rows.forEach((entry,i)=>{
-      entry.querySelector('h3').textContent='Sự cố '+(i+1)
+    const records=collect()
+    const due=r=>r.due?Date.parse(r.due+':00+07:00'):Infinity
+    const who=r=>clean(r.owner).normalize('NFC').toLowerCase()
+    const collision=records.filter((r,i)=>who(r)&&records.some((other,j)=>i!==j&&who(other)===who(r)&&Math.abs(due(r)-due(other))<300000))
+    const warn=collision.length?collision.length+' việc của cùng người có hạn cách nhau dưới 5 phút. Kiểm tra lại phân công.':''
+    $('#conflict23').textContent=warn
+    if(warn)lines.push(warn)
+    const order=$('#order23').value
+    rows.forEach((entry,i)=>{entry.querySelector('h3').textContent='Sự cố '+(i+1)})
+    const sorted=records.map((r,i)=>({r,i}))
+    if(order!=='entry')sorted.sort((a,b)=>(order==='priority'?a.r.level.localeCompare(b.r.level):0)||due(a.r)-due(b.r)||a.i-b.i)
+    sorted.forEach(({i:idx},i)=>{
+      const entry=rows[idx]
       const r={}
       entry.querySelectorAll('[data-key]').forEach(input=>{
         const value=clean(input.value)
@@ -103,6 +153,7 @@
     })
     const summary=[gaps?'Cần bổ sung '+gaps+' trường':'Đã điền đủ '+rows.length+' việc',
       same?'Kiểm tra lại tên hai ca':'',late?late+' đã đến hạn':'',soon?soon+' sắp đến hạn':''].filter(Boolean).join(' · ')
+    $('#ready23').value=100*(1-gaps/(2+rows.length*6))
     $('#summary').textContent=summary
     $('#summary').classList.toggle('attention',!!(late||gaps||same))
     $('#capacity').textContent=rows.length+' / 12 sự cố'

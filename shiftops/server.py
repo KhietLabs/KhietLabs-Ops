@@ -377,6 +377,11 @@ def make_app(path,host,office=None):
     def watch_presence(req:Request):
         check_watch()
         return app.state.presence17.pulse(req.headers['x-workspace'],store)
+    @app.get('/api/watch/forecast')
+    def shift_forecast():
+        from .forecast23 import read
+        check_watch()
+        return read(store)
     @app.get('/api/watch/closeout')
     def shift_summary(site:str=Query(default='',max_length=128),group:Literal['all','late','soon','missing','pending','critical']='all',page:int=Query(default=1,ge=1,le=100000)):
         from .closeout22 import read

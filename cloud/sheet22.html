@@ -77,15 +77,36 @@ dialog{width:min(440px,90%);border:0;border-radius:18px;padding:28px;color:var(-
 @media(max-width:520px){.logo{font-size:18px}.logo img{width:30px;height:30px}header a:last-child{font-size:13px}header>div{min-height:66px;gap:7px}.templates button{padding:8px 10px;font-size:13px}.pair{gap:10px}.entry .timing{grid-template-columns:1fr}.entry .pair.first{grid-template-columns:88px 1fr}input,textarea,select{font-size:16px}.actions button{padding-inline:8px;font-size:13px}aside h2{font-size:23px}.guide{margin-top:34px;padding:30px 0}.bar button{font-size:13px}}
 @media(max-width:375px){.templates button{padding:8px;font-size:12px}.pair{grid-template-columns:1fr}header a:last-child{font-size:12px}.actions button{min-width:86px}}
 @media print{header,.intro,.editor,.guide,footer,.actions,#result,#plain,dialog{display:none!important}body,aside{background:#fff!important;color:#111!important}main{width:100%}.workspace{display:block}aside{padding:0;position:static}aside *,#summary{color:#111!important}#preview{max-height:none;overflow:visible}.event{padding:12px 0}aside .bar{display:flex}}
+:root{--ink:#14243e;--sub:#50617b;--navy:#0e1b36;--teal:#244add;--line:#d4ddec;--mint:#9dbaff}
+body{background:#f2f5fa}header{background:var(--navy)}header a,header .logo{color:white}.logo b{color:#a2bdff}
+.editor{padding:clamp(13px,2vw,26px);background:#fff;border-radius:12px;border:1px solid var(--line)}
+.draft23{display:flex;align-items:center;gap:10px;flex-wrap:wrap}#info23{min-height:24px;color:#2346b9}
+#paper{background:white;color:var(--ink);border-radius:13px;border:1px solid var(--line)}
+#paper .bar,#paper p,#paper .event small,#paper #identity{color:var(--sub)}
+#order23{width:auto;font-size:14px;max-width:100%}#ready23{appearance:none;accent-color:#254bea;width:100%;height:5px;margin:14px 0;border:none;border-radius:10px}
+#ready23::-webkit-progress-bar{background:#dbe4f7}#ready23::-webkit-progress-value{background:#254bea}
+#conflict23:not(:empty){background:#fff0e3;color:#8a350a;font-weight:600;font-size:14px;padding:11px;border-radius:6px}
+label{font-size:14px;color:#293f5c}#paper .event{border-color:var(--line)}
+#paper #summary{color:#174295;background:#edf3ff}#paper #summary.attention{background:#fff0e3;color:#8a350a}
+.templates button{flex:1;padding-inline:5px}
+@media(max-width:570px){.templates button{font-size:13px}.draft23 button{padding:9px;font-size:13px}.draft23 small{width:100%}}
+@media print{.draft23,#info23,#order23,label[for=order23],#ready23{display:none!important}#paper{border:0}}
+#paper .actions button{color:#1e45c6;border-color:#b3c3dc;background:white;min-height:44px}
+#paper .actions button:hover{background:#e4eaff}
+#paper .actions #save{background:#254bea;color:white;border-color:#254bea}
+#paper #result a,#paper>a{color:#2049d1}
+#paper .event .P1{background:#ffe8df;color:#ab3411}#paper .event .P2{background:#fff0d9;color:#864005}
 </style>
 <script defer src="sheet22.js"></script>
 </head>
 <body>
 <header><div><a class="logo" href="/"><img src="mark.svg" alt="" width="34" height="34"><span>KhietLabs <b>Ops</b></span></a><a href="/#gia">Bản Windows ↗</a></div></header>
 <main>
-<div class="intro"><div class="kicker">Công cụ miễn phí cho NOC và SOC</div>
+<div class="intro">
 <h1>Mẫu bàn giao ca trực</h1>
-<p>Điền việc còn mở, kiểm tra hạn và in biên bản. Nội dung chỉ xử lý tại trình duyệt. Không cần đăng ký.</p><a href="#paper" class="jump">Xem biên bản và tải xuống ↓</a></div>
+<p>Xếp việc theo ưu tiên, phát hiện hạn trùng và lưu nháp. Miễn phí, xử lý ngay trong trình duyệt.</p><a href="#paper" class="jump">Xem biên bản và tải xuống ↓</a></div>
+<div class="draft23"><button id="store23">Lưu bản nháp</button><button id="read23">Mở bản nháp</button>
+<input id="import23" type="file" accept=".json,application/json" hidden><small>Tệp JSON lưu trên máy, chưa mã hóa. Chỉ dùng dữ liệu được phép chia sẻ.</small></div><p role="status" id="info23"></p>
 <div class="workspace">
 <section id="form" class="editor" aria-label="Nhập thông tin ca trực">
 <div class="templates" aria-label="Chọn mẫu">
@@ -99,7 +120,8 @@ dialog{width:min(440px,90%);border:0;border-radius:18px;padding:28px;color:var(-
 <aside id="paper" aria-label="Xem trước biên bản">
 <div class="bar"><span>KhietLabs Ops</span><span id="mode"></span></div>
 <h2>Biên bản bàn giao</h2>
-<p id="identity"></p><div id="preview"></div>
+<p id="identity"></p><div class="bar"><label for="order23">Thứ tự biên bản</label><select id="order23"><option value="priority">Ưu tiên P1 trước</option><option value="time">Hạn gần nhất</option><option value="entry">Thứ tự nhập</option></select></div>
+<progress id="ready23" value="0" max="100" aria-label="Tiến độ điền thông tin"></progress><div id="conflict23" role="status"></div><div id="preview"></div>
 <div id="summary" aria-live="polite"></div>
 <div class="actions"><button id="save">Tải TXT</button><button id="copy">Sao chép</button><button id="print">In / PDF</button></div>
 <p id="result" role="status"></p><textarea readonly hidden id="plain" aria-label="Nội dung để sao chép"></textarea><a class="jump" href="#form">↑ Quay lại chỉnh sửa</a>

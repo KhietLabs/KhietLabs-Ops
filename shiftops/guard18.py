@@ -54,7 +54,7 @@ def run(grant,store,tls=False,silent=False,spawn=subprocess.Popen,stop=None):
                 signal(health(bind))
                 if stop is None:print(first,flush=True)
                 if not silent and count==0:webbrowser.open((root/'MO-KHIETLABS.html').resolve().as_uri())
-                while child.poll() is None:
+                while child.poll() is None and not (stop and stop.is_set()):
                     try:child.wait(timeout=4)
                     except subprocess.TimeoutExpired:
                         assert_initialized()

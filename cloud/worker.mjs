@@ -186,12 +186,13 @@ async function handle(req,env){
       return new Response(f.body,{headers:{...baseHeaders,'Content-Type':script?'text/javascript; charset=utf-8':'text/html; charset=utf-8',
         'Content-Security-Policy':"default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"}})
     }
-    if(path==='/download'&&saleOpen){
-      const parts=await Promise.all([0,1].map(i=>env.ASSETS.fetch(new URL('/bundle'+i+'.bin',req.url).href)))
+    if((path==='/download'||path==='/setup')&&saleOpen){
+      const setup=path==='/setup'
+      const parts=await Promise.all([0,1].map(i=>env.ASSETS.fetch(new URL((setup?'/setup':'/bundle')+i+'.bin',req.url).href)))
       check(parts.every(p=>p.ok),'asset')
       const stream=new ReadableStream({async start(c){for(const p of parts){const reader=p.body.getReader()
         for(;;){const v=await reader.read();if(v.done)break;c.enqueue(v.value)}}c.close()}})
-      return new Response(stream,{headers:{...baseHeaders,'Content-Type':'application/zip','Content-Disposition':'attachment; filename="KhietLabs-Ops-Windows.zip"'}})
+      return new Response(stream,{headers:{...baseHeaders,'Content-Type':setup?'application/octet-stream':'application/zip','Content-Disposition':setup?'attachment; filename="KhietLabs-Ops-20-Setup.exe"':'attachment; filename="KhietLabs-Ops-20-Windows.zip"'}})
     }
     if(path==='/policies'){
       const policyPage=await env.ASSETS.fetch(new URL('/policies.html',req.url).href)
@@ -200,6 +201,9 @@ async function handle(req,env){
         'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'"}})
     }
     const catalog={
+      '/trial23.js':'text/javascript; charset=utf-8',
+      '/trial23.css':'text/css; charset=utf-8',
+      '/forecast23.png':'image/png',
       '/sheet22.js':'text/javascript; charset=utf-8',
       '/review22.png':'image/png',
       '/store21.js':'text/javascript; charset=utf-8',
@@ -232,7 +236,7 @@ async function handle(req,env){
       const file=await env.ASSETS.fetch(new URL('/index.html',req.url).href)
       check(file.status===200,'site')
       return new Response(file.body,{headers:{...baseHeaders,'Content-Type':'text/html; charset=utf-8',
-        'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; img-src 'self'; font-src 'self'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'"}})
+        'Content-Security-Policy':"default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self'; font-src 'self'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'"}})
     }
     if(path==='/')return new Response('KhietLabs · Tạm ngừng nhận đơn mới. Đơn đã tạo vẫn được đối soát trong ứng dụng.',
       {status:503,headers:{...baseHeaders,'Content-Type':'text/plain; charset=utf-8'}})
@@ -265,7 +269,8 @@ async function handle(req,env){
 }
 // Fixed-size, anonymous daily totals. No client beacon, device key, form contents or raw URL stored.
 async function countPage(req,env){
-  const {pathname,searchParams}=new URL(req.url)
+  const {pathname:route,searchParams}=new URL(req.url)
+  const pathname=route==='/setup'?'/download':route
   if(req.method!=='GET'||!['/','/mau-ban-giao-ca','/download'].includes(pathname)||
     searchParams.has('orderCode')||req.headers.get('X-KhietLabs-Check')==='22'||
     req.headers.get('Sec-Purpose')==='prefetch'||req.headers.get('Purpose')==='prefetch')return

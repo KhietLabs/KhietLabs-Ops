@@ -83,3 +83,12 @@
 !/.github/workflows/
 !/.github/workflows/verify.yml
 !/.gitattributes
+!/ui/render23.cjs
+!/cloud/trial23.js
+!/cloud/trial23.css
+!/cloud/forecast23.png
+!/windows/
+!/windows/*.cs
+!/windows/*.manifest
+!/docs/Design23.md
+!/ui/check23.cjs
