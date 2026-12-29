@@ -25,7 +25,7 @@ def report(query,campaign,stamp=None):
     for row in rows:
         print('\n',row['window_days'],'ngày qua ·',row['total'],'đơn ·',row['waiting'],'đang xử lý ·',row['closed'],'đã đóng ·',row['review'],'cần xem')
         print('Đã đối soát',row['paid'],'đơn ·',ratio(row['paid'],row['total']),'· Tổng giá trị',format(row['gross'],',').replace(',','.'),'₫')
-        print('Máy khách đã xác nhận',row['received'],'·',ratio(row['received'],row['paid']),'số đã đối soát · Chưa xác nhận sau 15 phút',row['delayed'])
+        print('Máy khách đã xác nhận',row['received'],'·',ratio(row['received'],row['paid']),'trong các đơn đã đối soát · Chưa xác nhận sau 15 phút',row['delayed'])
     print('\nHộp hỗ trợ còn',helpdesk['waiting_help'],'yêu cầu ·',helpdesk['old_help'],'từ 24 giờ trở lên.')
     print('Chưa trừ phí hay hoàn tiền. Tỷ lệ theo đơn, không phản ánh tỷ lệ khách truy cập mua hàng.')
     return rows,helpdesk

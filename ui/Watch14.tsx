@@ -164,7 +164,7 @@ export default function Watch({t,me,blocked,go}:{t:T,me:Any,blocked:boolean,go:(
   {!job&&error&&<p role="alert">{error}</p>}{feedback&&<div className="saved14" role="status">{feedback}</div>}
   {!connected&&<p role="alert">{t('Mất kết nối. Tạm khóa thao tác ghi cho đến khi đồng bộ lại.','Disconnected. Changes are paused until the connection resumes.')}</p>}
   {data.open>0&&<Summary17 t={t} m={data.metrics} risk={filter.risk} filter={risk=>update({risk},'',true)} groups={()=>showGroups(true)}/>}
-  {brief&&<Brief21 t={t} write={writable} close={()=>showBrief(false)} refresh={()=>load(filter,'',false,true)} visit={id=>{showBrief(false);update({},id,true)}}/>}
+  {brief&&<Brief21 lead={lead} t={t} write={writable} close={()=>showBrief(false)} refresh={()=>load(filter,'',false,true)} visit={id=>{showBrief(false);update({},id,true)}}/>}
   {report&&<Report17 t={t} close={()=>showReport(false)} visit={site=>{showReport(false);update({site},'',true)}}/>}
   {groups&&<Groups17 t={t} close={()=>showGroups(false)} can={writable} select={openGroup}/>}
   <div className={'panels14 '+(mobile&&r?'detail14':'')}>

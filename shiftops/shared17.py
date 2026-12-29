@@ -3,7 +3,7 @@ from pathlib import Path
 import ipaddress,json,socket,ssl,threading,time
 from .inputs import check
 
-READ={'/api/watch/brief','/','/index.html','/deployment','/api/office','/api/watch/presence',
+READ={'/api/watch/closeout','/api/watch/brief','/','/index.html','/deployment','/api/office','/api/watch/presence',
       '/api/watch/history','/api/watch/clusters','/api/watch/performance','/api/watch/links'}
 WRITE={'/api/watch/brief','/api/team/login','/api/team/logout','/api/watch/query','/api/watch/action','/api/watch/group-claim','/api/watch/handoff'}
 NETS=tuple(ipaddress.ip_network(x) for x in ('127.0.0.0/8','10.0.0.0/8','172.16.0.0/12','192.168.0.0/16'))

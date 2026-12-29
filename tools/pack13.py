@@ -68,12 +68,12 @@ def build(profile,output,signer,template,expected,*,internal=None,business19=Fal
         files['HUONG-DAN.md']=(PROJECT/'docs/Store20.md').read_bytes()
         files[BASE+'docs/VanHanh.md']=(PROJECT/'docs/P19.md').read_text(encoding='utf8').split('## Đo độ sẵn sàng')[-1].replace('Bản khách hàng ký bằng khóa của bản cài.', 'Bản tự phục vụ xuất số liệu JSON tại máy.').replace('local/customer19.klo','local/license13.klo').encode('utf8')
         parts=inventory(files)
-        parts['release']='19.1.0-store'
+        parts['release']='19.2.0-store'
         files['DEPENDENCIES.json']=canonical(parts)
         starter=('@echo off\r\nsetlocal\r\ncd /d "%~dp0KhietLabs Shift Review" || exit /b 1\r\n'
           '"runtime\\python.exe" -B -m shiftops.verify_install || exit /b 1\r\n'
           '"runtime\\python.exe" -B -m ').encode()
-        for cmd,mode in [('NANG-CAP-TU-P20','shiftops.migrate21'),('MO-CONG-TAC','shiftops.shop13 --desk-tls'),('THIET-LAP-CONG-TAC','shiftops.pair17'),
+        for cmd,mode in [('NANG-CAP-TU-19','shiftops.migrate21'),('MO-CONG-TAC','shiftops.shop13 --desk-tls'),('THIET-LAP-CONG-TAC','shiftops.pair17'),
                   ('KHOI-PHUC-TAI-MAY','shiftops.guard18 --business local/license13.klo --stage local --store local/business.db'),
                   ('DO-24H-CUC-BO','shiftops.observation19 --folder local-lab19')]:
             files[cmd+'.cmd']=starter+mode.encode()+b'\r\npause\r\n'

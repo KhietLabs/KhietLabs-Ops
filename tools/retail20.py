@@ -12,7 +12,7 @@ NAME='khietlabs-ops'
 SHOP=HOME/'shop'
 E=Path(os.environ['SR_EVIDENCE'])
 ZIP='KhietLabs-Ops-19-Windows.zip'
-ASSETS=["store21.js","board21.png","offer21.png","report21.png","mark.svg","inter-LICENSE.txt","inter-vietnamese.woff2","inter-latin.woff2","inter-latin-ext.woff2","robots.txt","sitemap.xml"]
+ASSETS=["sheet22.html","sheet22.js","review22.png","store21.js","board21.png","offer21.png","report21.png","mark.svg","inter-LICENSE.txt","inter-vietnamese.woff2","inter-latin.woff2","inter-latin-ext.woff2","robots.txt","sitemap.xml"]
 def keyfile():
     doc=json.loads((SHOP/'store.json').read_bytes())
     p=policy(doc)
@@ -66,7 +66,7 @@ def stage(folder,db,profile=None):
     with zipfile.ZipFile(home/ZIP) as z:
         check(json.loads(z.read('KhietLabs Shift Review/store.json'))==profile,'zip_profile')
         check(not any(n.lower().endswith(('.klo','.klorg','.pem','.db','.p12','organization.json')) for n in z.namelist()),'package')
-        for path in ('shop13.py','online13.py','shop13.html','guard18.py','server.py','migrate21.py','brief21.py'):
+        for path in ('shop13.py','online13.py','shop13.html','guard18.py','server.py','migrate21.py','brief21.py','closeout22.py'):
             check(z.read('KhietLabs Shift Review/shiftops/'+path)==(PROJECT/'shiftops'/path).read_bytes(),'source')
     blob=(home/ZIP).read_bytes()
     check(len(blob)<48*1024**2,'size')
@@ -79,7 +79,7 @@ def db_call(http,base,db,stmt,params=None):
     check(res.status_code==200 and res.json().get('success'),'db_query')
     return res.json()['result'][0]['results']
 def live(origin,active):
-    with httpx.Client(timeout=50,trust_env=False,follow_redirects=False) as h:
+    with httpx.Client(timeout=50,headers={"X-KhietLabs-Check":"22"},trust_env=False,follow_redirects=False) as h:
         for _ in range(12):
             try:
                 info=h.get(origin+'/health').json()
@@ -140,10 +140,10 @@ def execute(action):
             live(origin,False)
             print('Đã ngưng đơn mới, vẫn xử lý đơn cũ.')
         elif action=='open':
-            qa=json.loads((E/'desk21.json').read_bytes())
+            qa=json.loads((E/'desk22.json').read_bytes())
             check(qa['flow'] and qa['items']==2 and not qa['errors'],'qa')
-            check(json.loads((E/'site21.json').read_bytes())['ok'],'site')
-            check(json.loads((E/'upgrade21.json').read_bytes())['sha256']==hashlib.sha256((SHOP/ZIP).read_bytes()).hexdigest(),'upgrade')
+            check(json.loads((E/'site22.json').read_bytes())['ok'],'site')
+            check(json.loads((E/'upgrade22.json').read_bytes())['sha256']==hashlib.sha256((SHOP/ZIP).read_bytes()).hexdigest(),'upgrade')
             live(origin,False)
             secret(http,base,NAME,'SALES','public')
             try:live(origin,True)
@@ -151,6 +151,9 @@ def execute(action):
                 secret(http,base,NAME,'SALES','paused')
                 raise
             (SHOP/'live.flag').write_text(str(int(time.time())))
+        elif action=='reach':
+            from reach22 import report
+            report(lambda sql,params:db_call(http,base,db,sql,params),p['id'])
         elif action=='summary':
             from summary21 import report
             report(lambda sql,params:db_call(http,base,db,sql,params),p['id'])

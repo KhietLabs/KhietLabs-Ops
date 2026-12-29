@@ -190,13 +190,17 @@ header .action{display:none}h1{font-size:clamp(35px,9.35vw,49px)}.hero{padding:3
 [data-moment]:hover span{color:var(--teal);font-weight:720}
 }
 @media(prefers-reduced-motion:reduce){*,*::after,*::before{transition:none!important;scroll-behavior:auto!important;animation:none!important}}
+.sheetlink{display:inline-flex;align-items:center;gap:9px;font-size:15px;font-weight:610;letter-spacing:-.015em;padding:16px 0 8px;color:var(--teal);text-decoration:none;border-top:1px solid var(--line);margin-top:20px}.sheetlink:hover{text-decoration:underline}
+@media(max-width:1070px){.gallery .between{flex-wrap:wrap}.sheetlink{font-size:14px}}
+@media(max-width:520px){.sheetlink{font-size:13px;margin-top:13px;padding:11px 0 0}.mobile #copy{margin-top:7px;font-size:13px}.switch button{padding-inline:8px;font-size:12px}.hero{gap:22px}.hero .lead{font-size:16px}}
+@media(max-width:370px){.switch{display:grid;grid-template-columns:repeat(2,1fr)}.sheetlink{gap:5px;font-size:12px}}
 </style>
 <script defer src="store21.js"></script>
 </head>
 <body id="top">
 <header><div class="wrap flex between">
 <a class="brand" href="#top"><img src="mark.svg" width="36" height="36" alt=""><span>KhietLabs <b>Ops</b></span></a>
-<nav id="nav" aria-label="Chính"><a href="#thu">Thử giao ca</a><a href="#xem">Giao diện</a><a href="#gia">Giá bán</a><a href="#hoi">Câu hỏi</a><a href="/support">Hỗ trợ</a></nav>
+<nav id="nav" aria-label="Chính"><a href="#thu">Thử giao ca</a><a href="#xem">Giao diện</a><a href="#gia">Giá bán</a><a href="/mau-ban-giao-ca">Mẫu miễn phí</a><a href="/support">Hỗ trợ</a></nav>
 <a class="action" href="/download">Tải cho Windows <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></a>
 <button id="menu" aria-controls="nav" aria-expanded="false" aria-label="Danh mục"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
 </div></header>
@@ -205,9 +209,10 @@ header .action{display:none}h1{font-size:clamp(35px,9.35vw,49px)}.hero{padding:3
 <div data-enter>
 <div class="eyebrow"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg> Phần mềm cho đội NOC và SOC</div>
 <h1 id="title" data-moment="liquid-type">Giao ca rõ việc,<span>rõ người nhận.</span></h1>
-<p class="lead">Chuyển các sự cố đang xử lý cho ca sau. Bạn vẫn phụ trách đến khi đồng nghiệp xác nhận. Hạn kiểm tra của từng việc được giữ nguyên.</p>
+<p class="lead">Rà soát sự cố từ Zabbix và Wazuh. Chuyển việc cho ca sau mà vẫn giữ nguyên hạn kiểm tra. Chỉ đổi người phụ trách khi có xác nhận.</p>
 <div class="links"><a class="action buy" href="/download"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg> Tải cho Windows</a><a class="text" href="#thu">Thử giao ca <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div>
 <p class="meta"><strong>99.000 ₫</strong> / 30 ngày UTC · 3 tài khoản · 1 máy chủ</p>
+<a class="sheetlink" href="/mau-ban-giao-ca"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM14 3v6h5M8 13h8m-8 4h6"/></svg> Lập biên bản miễn phí trên web <span>→</span></a>
 <div class="mobile"><button id="copy">Sao chép liên kết để mở trên máy tính</button><input id="manual" aria-label="Địa chỉ cửa hàng" readonly hidden></div>
 </div>
 <section class="stage" id="thu" aria-label="Thử bàn giao bằng dữ liệu mẫu" data-enter>
@@ -235,8 +240,8 @@ header .action{display:none}h1{font-size:clamp(35px,9.35vw,49px)}.hero{padding:3
 <article><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 3v18h18M8 16v-4m5 4V6m5 10V9"/></svg><h3>Đo SLA theo trạm</h3><p>Xem tỷ lệ tiếp nhận đúng hạn trong 24 giờ, 7 ngày hoặc 30 ngày. Tìm trạm có việc nhận trễ để rà soát sau ca.</p></article>
 </section>
 <section class="gallery" id="xem"><div class="wrap">
-<div class="flex between"><div><div class="eyebrow">Giao diện trên Windows · 19.1</div><h2>Nhìn từ bàn trực</h2></div>
-<div role="group" class="switch" aria-label="Chọn ảnh giao diện"><button aria-pressed="true">Phòng trực</button><button aria-pressed="false">Giao ca</button><button aria-pressed="false">Báo cáo SLA</button></div></div>
+<div class="flex between"><div><div class="eyebrow">Giao diện trên Windows · 19.2</div><h2>Nhìn từ bàn trực</h2></div>
+<div role="group" class="switch" aria-label="Chọn ảnh giao diện"><button aria-pressed="true">Phòng trực</button><button aria-pressed="false">Giao ca</button><button aria-pressed="false">Báo cáo SLA</button><button aria-pressed="false">Cuối ca</button></div></div>
 <figure><button class="zoom" aria-label="Phóng to ảnh giao diện"><img id="screen" width="1440" height="960" loading="lazy" src="board21.png" alt="Phòng trực với danh sách sự cố và nhật ký xử lý"><span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4M4 4l5 5m11-5-5 5M4 20l5-5m11 5-5-5"/></svg></span></button>
 <figcaption class="caption between"><span id="caption" aria-live="polite">Chọn một sự cố để xem ai đang xử lý, hạn tiếp nhận và lần kiểm tra tiếp theo.</span><small>Ảnh chụp ứng dụng với dữ liệu mẫu</small></figcaption></figure>
 </div></section>
@@ -253,13 +258,14 @@ header .action{display:none}h1{font-size:clamp(35px,9.35vw,49px)}.hero{padding:3
 </div></div></section>
 <section class="wrap split faq" id="hoi"><div><div class="eyebrow">Trước khi mua</div><h2>Giải đáp cho đội vận hành</h2><a href="/support" class="text">Hỏi KhietLabs <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div>
 <div>
+<details><summary>Mẫu miễn phí khác bản Windows thế nào?</summary><p><a href="/mau-ban-giao-ca">Mẫu trên web</a> giúp bạn nhập thủ công, xem hạn, tải TXT và in. Bản Windows lưu kho sự cố, lấy dữ liệu từ nguồn, theo dõi người đã nhận, rà soát từng trạm và lưu lịch sử cho cả đội.</p></details>
 <details><summary>Đã có Zabbix hoặc Wazuh thì cần thêm gì?</summary><p>Các nguồn này tiếp tục giám sát và phát cảnh báo. KhietLabs giúp ca trực phân công người xử lý, theo dõi việc còn mở và xác nhận bàn giao. Có thể ghi sự cố thủ công trước khi cấu hình kết nối nguồn.</p></details>
 <details><summary>Trường hợp nào chưa phù hợp?</summary><p>Nếu cần trực thuê, tự gọi điện đánh thức, chuyển trung tâm tự động, hơn ba tài khoản hoặc cam kết hoạt động 24/7, gói này chưa đáp ứng. Máy Windows của đội cần chạy để đồng nghiệp truy cập kho chung.</p></details>
 <details id="kiem"><summary>Kiểm tra bộ cài Windows thế nào?</summary><p>Tải về, mở PowerShell trong thư mục tải và chạy lệnh dưới đây với đúng tên tệp. Chỉ giải nén nếu SHA-256 trùng khớp.</p><p><code>Get-FileHash .\KhietLabs-Ops-Windows.zip -Algorithm SHA256</code></p><p>SHA-256<br><code id="hash">__HASH__</code></p><p>Bộ cài có chữ ký danh mục KhietLabs. Hiện chưa có chữ ký nhà phát hành Windows của KhietLabs. Giữ nguyên bảo vệ Windows và liên hệ hỗ trợ nếu có cảnh báo.</p></details>
-<details id="upgrade"><summary>Đang dùng bản 19.0, nâng cấp thế nào?</summary><p>Sao lưu và đóng bản cũ. Giải nén 19.1 vào thư mục riêng. Trước lần mở đầu tiên, chạy <code>NANG-CAP-TU-P20.cmd</code> trên cùng máy và tài khoản Windows. Dán đường dẫn thư mục cũ chứa <code>MO-KHIETLABS.cmd</code>. Giữ nguyên hạn dùng, không cần mua lại.</p><p>Chỉ chạy một bản. Bản cũ không tự nhận dữ liệu phát sinh ở bản mới. Nếu đã đổi máy hoặc tài khoản Windows, liên hệ hỗ trợ trước.</p></details>
+<details id="upgrade"><summary>Đang dùng bản 19.0 hoặc 19.1, nâng cấp thế nào?</summary><p>Sao lưu và đóng bản cũ. Giải nén 19.2 vào thư mục riêng. Trước lần mở đầu tiên, chạy <code>NANG-CAP-TU-19.cmd</code> trên cùng máy và tài khoản Windows. Dán đường dẫn thư mục cũ chứa <code>MO-KHIETLABS.cmd</code>. Giữ nguyên hạn dùng, không cần mua lại.</p><p>Chỉ chạy một bản. Bản cũ không tự nhận dữ liệu phát sinh ở bản mới. Nếu đã đổi máy hoặc tài khoản Windows, liên hệ hỗ trợ trước.</p></details>
 <details><summary>Đã trả tiền nhưng chưa kích hoạt?</summary><p>Không chuyển thêm tiền. Mở lại <code>MO-KHIETLABS.cmd</code> trong đúng thư mục đã tạo đơn để tiếp tục đối soát. Nếu vẫn chưa nhận giấy phép, gửi mã đơn tại <a href="/support">hộp hỗ trợ</a> và lưu mã tra cứu. Không gửi mật khẩu hay mã OTP.</p></details>
 <details><summary>Khi hết hạn, dữ liệu của đội ra sao?</summary><p>Kho sự cố vẫn nằm trên máy của bạn. Chức năng ghi sẽ bị giới hạn. Sao lưu có mật khẩu trước khi hết hạn và <a href="/support">liên hệ KhietLabs</a> nếu muốn gia hạn hoặc đổi máy.</p></details>
 </div></section>
 </main>
-<footer class="dark"><div class="wrap"><div class="flex between"><a class="brand" href="#top"><img src="mark.svg" width="36" height="36" alt=""><span>KhietLabs <b>Ops</b></span></a><div class="links"><a href="#thu">Thử giao ca</a><a href="/policies">Điều khoản và bảo mật</a><a href="/support">Hỗ trợ</a></div></div><p>© KhietLabs · KhietLabs Ops 19.1 &nbsp;·&nbsp; <a href="inter-LICENSE.txt">Phông chữ Inter</a></p></div></footer>
+<footer class="dark"><div class="wrap"><div class="flex between"><a class="brand" href="#top"><img src="mark.svg" width="36" height="36" alt=""><span>KhietLabs <b>Ops</b></span></a><div class="links"><a href="#thu">Thử giao ca</a><a href="/policies">Điều khoản và bảo mật</a><a href="/support">Hỗ trợ</a></div></div><p>© KhietLabs · KhietLabs Ops 19.2 &nbsp;·&nbsp; <a href="inter-LICENSE.txt">Phông chữ Inter</a></p></div></footer>
 </body></html>

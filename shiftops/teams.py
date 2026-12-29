@@ -318,6 +318,7 @@ class Scoped:
 
 def access(role,method,path):
     if role=='admin':return True
+    if path=='/api/watch/closeout':return method=='GET' and role in ('operator','lead')
     if path=='/api/watch/brief':return role in ('lead','operator') or (role=='viewer' and method=='GET')
     if path=='/api/watch/query':return role in ('operator','lead','viewer')
     if path=='/api/watch/handoff':return role=='lead'

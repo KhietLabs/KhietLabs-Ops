@@ -200,6 +200,8 @@ async function handle(req,env){
         'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'"}})
     }
     const catalog={
+      '/sheet22.js':'text/javascript; charset=utf-8',
+      '/review22.png':'image/png',
       '/store21.js':'text/javascript; charset=utf-8',
       '/board21.png':'image/png',
       '/offer21.png':'image/png',
@@ -212,12 +214,19 @@ async function handle(req,env){
       '/robots.txt':'text/plain; charset=utf-8',
       '/sitemap.xml':'application/xml; charset=utf-8'
     }
-    if(saleOpen&&Object.hasOwn(catalog,path)){
+    if((saleOpen||path==='/mark.svg'||path==='/sheet22.js')&&Object.hasOwn(catalog,path)){
       const file=await env.ASSETS.fetch(new URL(path,req.url).href)
       check(file.status===200,'catalog')
       return new Response(file.body,{headers:{...baseHeaders,'Content-Type':catalog[path],
         'Cache-Control':path.endsWith('.png')||path.endsWith('.woff2')?'public, max-age=86400':'no-cache',
         'Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'; base-uri 'none'"}})
+    }
+    if(path==='/mau-ban-giao-ca'){
+      const page=await env.ASSETS.fetch(new URL('/sheet22.html',req.url).href)
+      check(page.status===200,'sheet')
+      return new Response(page.body,{headers:{...baseHeaders,'Content-Type':'text/html; charset=utf-8',
+        'Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'; connect-src 'none'",
+        'Permissions-Policy':'camera=(),microphone=(),geolocation=()'}})
     }
     if(path==='/'&&saleOpen){
       const file=await env.ASSETS.fetch(new URL('/index.html',req.url).href)
@@ -254,7 +263,28 @@ async function handle(req,env){
   }
   return publicState(row)
 }
+// Fixed-size, anonymous daily totals. No client beacon, device key, form contents or raw URL stored.
+async function countPage(req,env){
+  const {pathname,searchParams}=new URL(req.url)
+  if(req.method!=='GET'||!['/','/mau-ban-giao-ca','/download'].includes(pathname)||
+    searchParams.has('orderCode')||req.headers.get('X-KhietLabs-Check')==='22'||
+    req.headers.get('Sec-Purpose')==='prefetch'||req.headers.get('Purpose')==='prefetch')return
+  const d=Math.floor((now()+25200)/86400)
+  const k=pathname==='/download'?'':searchParams.get('kenh')
+  const values=[pathname==='/',pathname==='/mau-ban-giao-ca',pathname==='/download',
+    k==='noc',k==='soc',k==='nhom',k==='gioi-thieu'].map(Number)
+  const fields=['home','sheet','downloads','noc','soc','group_post','referral']
+  const modify=fields.map(f=>f+'=CASE WHEN day=excluded.day THEN '+f+'+excluded.'+f+' ELSE excluded.'+f+' END')
+  // A bounded write budget keeps this optional measurement below the commerce workload limit.
+  await sql(env,'INSERT INTO reach22(slot,day,'+fields.join(',')+') VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(slot) DO UPDATE SET '+
+    modify.join(',')+',day=excluded.day WHERE day<excluded.day OR (day=excluded.day AND home+sheet+downloads<12000)',d%31,d,...values).run()
+}
 export default {
-  async fetch(req,env){try{return await handle(req,env)}catch{return error('unavailable',503)}},
+  async fetch(req,env,ctx){
+    let response
+    try{response=await handle(req,env)}catch{return error('unavailable',503)}
+    if(ctx&&response.status===200&&req.method==='GET')ctx.waitUntil(countPage(req,env).catch(()=>{}))
+    return response
+  },
   async scheduled(_event,env,ctx){ctx.waitUntil(scheduled(env))}
 }

@@ -3,11 +3,13 @@ import {ArrowRight,RefreshCw,ChevronLeft,ChevronRight,CornerDownRight,CheckCheck
 import {api,Any} from './types'
 import {Dialog} from './Forms'
 import './brief21.css'
+import {Closeout22} from './Closeout22'
 type T=(vi:string,en:string)=>string
 const priority:Any={critical:'P1',major:'P2',minor:'P3',none:'P4'}
-export default function Brief21({t,close,visit,write,refresh}:{t:T,close:()=>void,visit:(id:string)=>void,write:boolean,refresh:()=>void}){
+export default function Brief21({t,close,visit,write,refresh,lead}:{t:T,lead:boolean,close:()=>void,visit:(id:string)=>void,write:boolean,refresh:()=>void}){
  const [view,show]=useState<Any>(),[keys,select]=useState<string[]>([]),[person,assign]=useState(''),[note,type]=useState('')
  const [busy,wait]=useState(false),[error,fail]=useState(''),[notice,say]=useState(''),[confirm,check]=useState(false)
+ const [report,setReport]=useState(false)
  const seq=useRef(0)
  const names:Any={inbox:t('Gửi cho tôi','For me'),send:t('Tôi phụ trách','Mine'),pending:t('Đang chờ nhận','Sent'),unowned:t('Thiếu người trực','Unstaffed')}
  const scope=view?.scope,send=scope==='send',active=write&&(scope==='inbox'||send)
@@ -56,12 +58,14 @@ export default function Brief21({t,close,visit,write,refresh}:{t:T,close:()=>voi
     {!confirm&&<button disabled={busy} aria-label={t('Mở ','View ')+r.title} onClick={()=>visit(r.id)}><ArrowUpRight/></button>}
    </div>
  }
+ if(report)return <Dialog title={t('Rà soát cuối ca','End-of-shift review')} close={close}><div className="brief21"><Closeout22 t={t} lead={lead} visit={visit} back={()=>{setReport(false);move(scope||'inbox')}}/></div></Dialog>
  return <Dialog title={t('Bàn giao ca trực','Shift handover')} close={()=>{if(!busy)close()}}>
  <div className="brief21" aria-busy={busy}>
+ {view&&!confirm&&write&&<button disabled={busy||keys.length>0} className="open22" id="open22" onClick={()=>setReport(true)}>{t('Rà soát cuối ca','End-of-shift review')}<ArrowRight/></button>}
  {view&&!confirm&&<div className="choices21">{Object.keys(names).map(k=><button disabled={busy} key={k} id={'brief-'+k} aria-pressed={scope===k} onClick={()=>move(k)}>{names[k]} <b>{view.counts[k]}</b></button>)}</div>}
  {error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
  {!view?<button disabled={busy} onClick={()=>read('inbox',1,true)}>{busy?'…':t('Thử lại','Retry')}</button>:<>
- {confirm?<div className="confirm21"><strong>{send?t('Gửi cho ','Send to ')+person:t('Xác nhận nhận việc','Accept handover')}</strong><p>{send?note:t('Bạn sẽ phụ trách các việc bên dưới. Hạn kiểm tra không đổi.','You will own the following items. Deadlines are unchanged.')}</p></div>:
+ {confirm?<div className="confirm21"><strong>{send?t('Gửi cho ','Send to ')+person:t('Xác nhận tiếp nhận','Accept handover')}</strong><p>{send?note:t('Bạn sẽ phụ trách các việc bên dưới. Hạn kiểm tra không đổi.','You will own the following items. Deadlines are unchanged.')}</p></div>:
  <div className="sub21"><span>{t('Toàn phòng trực','All sites')} · {view.counts[scope]} {t('việc','items')} · {view.late} {t('quá hạn','overdue')}</span>
   <button aria-label={t('Tải lại','Refresh')} disabled={busy} onClick={()=>move(scope,view.page)}><RefreshCw/></button></div>}
  <div className="list21">{(confirm?selected:view.rows).map(line)}

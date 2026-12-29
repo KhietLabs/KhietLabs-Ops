@@ -53,7 +53,8 @@
   const items = [
     ['board21.png',screen.alt,$('#caption').textContent],
     ['offer21.png','Hộp bàn giao với hai sự cố đã chọn','Chọn việc theo ca, ghi bước tiếp theo và kiểm tra người nhận trước khi gửi.'],
-    ['report21.png','Báo cáo SLA tiếp nhận theo ba trạm','So sánh thời gian tiếp nhận và số lượt trễ theo trạm. Đây là số liệu minh họa.']
+    ['report21.png','Báo cáo SLA tiếp nhận theo ba trạm','So sánh thời gian tiếp nhận và số lượt trễ theo trạm. Đây là số liệu minh họa.'],
+    ['review22.png','Rà soát cuối ca theo trạm và mức ưu tiên','Xem P1, việc thiếu người và hạn trong 15 phút tới. Trưởng ca có thể lưu trang đang xem.']
   ]
   let selected=0
   buttons.forEach((b,i) => b.onclick = () => {

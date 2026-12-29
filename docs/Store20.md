@@ -1,8 +1,12 @@
-# KhietLabs Ops 19.1 · Giấy phép nhóm nhỏ
+# KhietLabs Ops 19.2 · Giấy phép nhóm nhỏ
 
-**Đã có bản 19 của cửa hàng?** Không tạo đơn mới. Sao lưu kho, đóng cửa sổ chạy bản cũ và giải nén bộ mới ở nơi riêng. Trước khi mở ứng dụng lần đầu, chạy NANG-CAP-TU-P20.cmd trên cùng máy và tài khoản Windows rồi dán đường dẫn thư mục chứa MO-KHIETLABS.cmd cũ. Giữ bản cũ riêng để quay lui. Không chạy hai kho cùng lúc. Dữ liệu phát sinh sau nâng cấp không tự quay về kho cũ. Nâng cấp giữ nguyên ngày hết hạn.
+**Đã có bản 19.0 hoặc 19.1 của cửa hàng?** Không tạo đơn mới. Sao lưu kho, đóng cửa sổ chạy bản cũ và giải nén bộ mới ở nơi riêng. Trước khi mở ứng dụng lần đầu, chạy NANG-CAP-TU-19.cmd trên cùng máy và tài khoản Windows rồi dán đường dẫn thư mục chứa MO-KHIETLABS.cmd cũ. Giữ bản cũ riêng để quay lui. Không chạy hai kho cùng lúc. Dữ liệu phát sinh sau nâng cấp không tự quay về kho cũ. Nâng cấp giữ nguyên ngày hết hạn.
 
 **Giao nhiều việc.** Mở Phòng trực → Giao ca → Tôi phụ trách, chọn tối đa 12 việc trên một trang. Chọn đồng nghiệp và ghi bước tiếp theo. Xem lại trước khi gửi. Người nhận mở Gửi cho tôi và xác nhận. Chủ cũ giữ trách nhiệm đến khi xác nhận. Hạn không được cộng lại. Danh sách Giao ca áp dụng cho toàn phòng trực, độc lập với bộ lọc bên ngoài.
+
+**Rà soát cuối ca.** Vào Phòng trực → Giao ca → Rà soát cuối ca trước khi chọn việc. Lọc theo trạm và nhóm. Xem việc P1 trước, tiếp đến là việc đã báo trưởng ca, quá hạn hoặc thiếu người. Các nhóm có thể trùng nhau. Hạn kiểm tra khác với SLA tiếp nhận. Bấm làm mới để cập nhật mốc thời gian. Trưởng ca và quản trị có thể lưu trang hiện tại thành tệp TXT, tối đa 12 việc mỗi trang. Ghi chú được loại trừ mặc định. Chỉ chia sẻ nội bộ theo quyền của nhóm.
+
+**Trước khi mua.** Có thể lập thử biên bản thủ công tại https://khietlabs-ops.khietlabs.workers.dev/mau-ban-giao-ca bằng dữ liệu mẫu. Công cụ độc lập không đồng bộ với kho doanh nghiệp và không đổi người trực.
 
 ## Mua lần đầu
 
