@@ -42,17 +42,17 @@
     list.replaceChildren()
     mode=k;dirty=false;version++
     const blank=k==='blank',soc=k==='soc'
-    $('#sender').value=blank?'':'Minh'
-    $('#receiver').value=blank?'':'Linh'
+    $('#sender').value=blank?'':'Nam.NOC'
+    $('#receiver').value=blank?'':'Linh.SOC'
     if(blank)append()
     else{
       append({level:'P1',site:soc?'Hồ Chí Minh · Wazuh':'Hà Nội · Zabbix',
         title:soc?'Đăng nhập bất thường ngoài giờ':'Tuyến chính mất tín hiệu',
-        owner:'Minh',due:local(Date.now()+10*60000),
+        owner:'Nam.NOC',due:local(Date.now()+10*60000),
         note:soc?'Đối chiếu với lịch bảo trì. Báo trưởng ca nếu chưa có xác nhận.':'Kiểm tra lưu lượng trên tuyến dự phòng. Báo trưởng ca nếu mất gói tiếp diễn.'})
       append({level:'P2',site:soc?'Hà Nội · Wazuh':'Đà Nẵng · Zabbix',
         title:soc?'Một nguồn nhật ký ngừng gửi dữ liệu':'Độ trễ máy chủ tăng',
-        owner:'Minh',due:local(Date.now()+30*60000),
+        owner:'Linh.SOC',due:local(Date.now()+30*60000),
         note:soc?'Kiểm tra lần nhận nhật ký gần nhất và xác nhận với quản trị viên.':'So sánh độ trễ sau khi chuyển tuyến và cập nhật phiếu sự cố.'})
     }
     for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===k))

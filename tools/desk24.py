@@ -21,8 +21,8 @@ def main():
     office=business.Office(grant,store)
     group=teams.Teams(store,office)
     office.attach(group)
-    profiles=[(user,secrets.token_urlsafe(25),factors.generate()) for user in ('minh','linh','khoa')]
-    office.activate(dict(team=office.team,name='minh',password=profiles[0][1],activation=office.code,create=True))
+    profiles=[(user,secrets.token_urlsafe(25),factors.generate()) for user in ('nam.noc','linh.soc','khoa.noc')]
+    office.activate(dict(team=office.team,name='nam.noc',password=profiles[0][1],activation=office.code,create=True))
     vault=group.open[office.team]
     for i,(user,pwd,secret) in enumerate(profiles):
         if i:vault.add(user,'operator',pwd)
@@ -30,11 +30,11 @@ def main():
     with vault.session(True) as db:
         watch14.schema(db)
         for i,(title,site,severity,src,note,who) in enumerate([
-          ('Đường truyền chính mất tín hiệu','HN','critical','zabbix','Đã chuyển sang tuyến dự phòng. Kiểm tra lại sau 5 phút.','minh'),
-          ('Độ trễ tăng tại cụm máy chủ','DNG','major','zabbix','Theo dõi độ trễ trên tuyến dự phòng.','minh'),
+          ('Đường truyền chính mất tín hiệu','HN','critical','zabbix','Đã chuyển sang tuyến dự phòng. Kiểm tra lại sau 5 phút.','nam.noc'),
+          ('Độ trễ tăng tại cụm máy chủ','DNG','major','zabbix','Theo dõi độ trễ trên tuyến dự phòng.','nam.noc'),
           ('Đăng nhập ngoài giờ trực','HCM','major','wazuh','Xác minh với quản trị viên trực đêm.',''),
-          ('Dung lượng lưu trữ vượt ngưỡng','HN','minor','zabbix','Kiểm tra lịch sao lưu.','minh'),
-          ('Mất đồng bộ đồng hồ trạm','HCM','minor','zabbix','Đối chiếu giờ hệ thống.','khoa'),
+          ('Dung lượng lưu trữ vượt ngưỡng','HN','minor','zabbix','Kiểm tra lịch sao lưu.','nam.noc'),
+          ('Mất đồng bộ đồng hồ trạm','HCM','minor','zabbix','Đối chiếu giờ hệ thống.','khoa.noc'),
           ('Chứng thư sắp hết hạn','DNG','none','local','Rà soát lịch gia hạn.','')]):
             key='case-'+str(101+i)
             ts=int(time.time())-40-i

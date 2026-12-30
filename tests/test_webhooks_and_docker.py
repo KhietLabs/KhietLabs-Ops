@@ -96,7 +96,7 @@ class WebhookSecurityAndDispatchTests(unittest.TestCase):
         ok = notifier.notify(
             'incident.escalated',
             team='noc-vn',
-            actor='minh',
+            actor='nam.noc',
             site='HN',
             severity='critical',
             title='Sensitive customer circuit identifier',
