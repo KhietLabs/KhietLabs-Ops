@@ -128,3 +128,12 @@ class WebhookSecurityAndDispatchTests(unittest.TestCase):
         self.assertEqual(len(sent), 2)
         self.assertEqual(sent[1]['event'], 'incident.open')
         self.assertEqual(sent[1]['meta']['severity'], 'critical')
+
+        # Admin can save new encrypted webhook URL to vault and clear it
+        saved = self.post('watch/webhook', action='save', url='https://hooks.slack.com/services/T111/B222/YYYY', redact=True).json()
+        self.assertTrue(saved['enabled'])
+        self.assertIn('hooks.slack.com', saved['masked_url'])
+        self.assertNotIn('T111/B222', saved['masked_url'])
+        self.assertIn('••••', saved['masked_url'])
+        cleared = self.post('watch/webhook', action='clear').json()
+        self.assertFalse(cleared['enabled'])

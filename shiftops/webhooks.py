@@ -4,6 +4,7 @@ import http.client, json, os, queue, socket, ssl, threading, time
 from urllib.parse import urlsplit
 from .inputs import Invalid, check
 from .reader16 import permitted
+from .store import now
 
 
 def parse_webhook_url(raw: str) -> tuple[str, int, str, str]:
@@ -22,6 +23,17 @@ def parse_webhook_url(raw: str) -> tuple[str, int, str, str]:
     path = url.path + ('?' + url.query if url.query else '')
     provider = 'telegram' if host == 'api.telegram.org' else 'discord' if (host.endswith('discord.com') or host.endswith('discordapp.com')) else 'webhook'
     return host, port, path, provider
+
+
+def mask_url(raw: str) -> str:
+    if not raw:
+        return ''
+    try:
+        u = urlsplit(raw)
+        tail = u.path[-4:] if len(u.path) > 8 else ''
+        return f'https://{u.hostname}/••••{tail}'
+    except Exception:
+        return 'https://••••'
 
 
 def format_message(event: str, payload: dict, redact: bool = True) -> str:
@@ -110,26 +122,76 @@ class Notifier:
     """Non-blocking bounded webhook dispatcher for shift handoffs and P1 escalations."""
 
     def __init__(self, url: str = '', telegram_chat_id: str = '', redact: bool = True, sender=deliver_https, async_worker: bool = True):
-        self.url = url.strip()
-        self.telegram_chat_id = telegram_chat_id.strip()
-        self.redact = redact
-        self.sender = sender
-        self.provider = 'disabled'
-        if self.url:
-            _, _, _, self.provider = parse_webhook_url(self.url)
-            if self.provider == 'telegram':
-                check(bool(self.telegram_chat_id), 'webhook_chat_id')
         self.lock = threading.Lock()
+        self.sender = sender
         self.sent = 0
         self.failed = 0
         self.dropped = 0
         self.last_error = ''
         self.last_sent = 0
+        self.loaded_from_vault = False
         self.queue: queue.Queue[tuple[str, bytes]] = queue.Queue(maxsize=64)
-        self.async_worker = async_worker and bool(self.url)
-        if self.async_worker:
+        self.worker_started = False
+        self.use_async = async_worker
+        self.url = ''
+        self.telegram_chat_id = ''
+        self.redact = True
+        self.provider = 'disabled'
+        if url.strip():
+            self.configure(url, telegram_chat_id, redact)
+
+    def _ensure_worker(self):
+        if self.use_async and not self.worker_started:
+            self.worker_started = True
             self.worker = threading.Thread(target=self._loop, daemon=True)
             self.worker.start()
+
+    def configure(self, url: str, telegram_chat_id: str = '', redact: bool = True):
+        clean_url = url.strip()
+        clean_chat = telegram_chat_id.strip()
+        if not clean_url:
+            with self.lock:
+                self.url = ''
+                self.telegram_chat_id = ''
+                self.redact = bool(redact)
+                self.provider = 'disabled'
+                self.last_error = ''
+            return
+        _, _, _, provider = parse_webhook_url(clean_url)
+        if provider == 'telegram':
+            check(bool(clean_chat), 'webhook_chat_id')
+        with self.lock:
+            self.url = clean_url
+            self.telegram_chat_id = clean_chat
+            self.redact = bool(redact)
+            self.provider = provider
+            self.last_error = ''
+        self._ensure_worker()
+
+    def sync_from_store(self, store):
+        if self.loaded_from_vault or self.url:
+            return
+        try:
+            with store.session() as db:
+                if db.execute("SELECT 1 FROM sqlite_master WHERE name='webhook_config'").fetchone():
+                    row = db.execute('SELECT url, chat_id, redact FROM webhook_config WHERE id=1').fetchone()
+                    if row and row[0]:
+                        self.configure(row[0], row[1] or '', bool(row[2]))
+            self.loaded_from_vault = True
+        except Exception:
+            pass
+
+    def persist_to_store(self, store, url: str, telegram_chat_id: str = '', redact: bool = True) -> dict:
+        self.configure(url, telegram_chat_id, redact)
+        with store.session(True) as db:
+            db.execute('CREATE TABLE IF NOT EXISTS webhook_config(id INTEGER PRIMARY KEY CHECK(id=1), url TEXT, chat_id TEXT, redact INTEGER, stamp TEXT)')
+            if self.url:
+                db.execute('INSERT OR REPLACE INTO webhook_config(id, url, chat_id, redact, stamp) VALUES(1, ?, ?, ?, ?)',
+                           (self.url, self.telegram_chat_id, 1 if self.redact else 0, now()))
+            else:
+                db.execute('DELETE FROM webhook_config WHERE id=1')
+        self.loaded_from_vault = True
+        return self.status()
 
     @classmethod
     def from_env(cls) -> 'Notifier':
@@ -140,9 +202,9 @@ class Notifier:
             return cls()
         return cls(url=url, telegram_chat_id=chat_id, redact=redact)
 
-    def _send_one(self, body: bytes) -> bool:
+    def _send_one(self, url: str, body: bytes) -> bool:
         try:
-            self.sender(self.url, body)
+            self.sender(url, body)
             with self.lock:
                 self.sent += 1
                 self.last_sent = int(time.time())
@@ -156,21 +218,23 @@ class Notifier:
 
     def _loop(self):
         while True:
-            _, body = self.queue.get()
+            url, body = self.queue.get()
             try:
-                self._send_one(body)
+                self._send_one(url, body)
             finally:
                 self.queue.task_done()
 
     def notify(self, event: str, **payload) -> bool:
-        if not self.url:
+        with self.lock:
+            url, provider, chat_id, redact = self.url, self.provider, self.telegram_chat_id, self.redact
+        if not url:
             return False
-        text = format_message(event, payload, redact=self.redact)
-        body = build_body(self.provider, text, event, payload, self.telegram_chat_id, self.redact)
-        if not self.async_worker:
-            return self._send_one(body)
+        text = format_message(event, payload, redact=redact)
+        body = build_body(provider, text, event, payload, chat_id, redact)
+        if not self.use_async:
+            return self._send_one(url, body)
         try:
-            self.queue.put_nowait((event, body))
+            self.queue.put_nowait((url, body))
             return True
         except queue.Full:
             with self.lock:
@@ -179,10 +243,12 @@ class Notifier:
             return False
 
     def test_ping(self, actor: str, team: str) -> dict:
-        check(bool(self.url), 'webhook_disabled')
+        with self.lock:
+            url, provider, chat_id = self.url, self.provider, self.telegram_chat_id
+        check(bool(url), 'webhook_disabled')
         text = format_message('webhook.test', {'actor': actor, 'team': team}, redact=True)
-        body = build_body(self.provider, text, 'webhook.test', {'actor': actor, 'team': team}, self.telegram_chat_id, True)
-        ok = self._send_one(body)
+        body = build_body(provider, text, 'webhook.test', {'actor': actor, 'team': team}, chat_id, True)
+        ok = self._send_one(url, body)
         check(ok, self.last_error or 'webhook_failed')
         return self.status()
 
@@ -191,6 +257,8 @@ class Notifier:
             return {
                 'enabled': bool(self.url),
                 'provider': self.provider,
+                'masked_url': mask_url(self.url),
+                'has_chat_id': bool(self.telegram_chat_id),
                 'redact_notes': self.redact,
                 'sent': self.sent,
                 'failed': self.failed,

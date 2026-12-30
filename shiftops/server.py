@@ -67,6 +67,12 @@ class Contract18(Body):
     reset:bool=False
     targets:list[int]=Field(min_length=4,max_length=4)
 
+class WebhookUpdate(Body):
+    action:Literal['test','save','clear']='test'
+    url:str=Field(default='',max_length=512)
+    chat_id:str=Field(default='',max_length=64)
+    redact:bool=True
+
 class GroupClaim(Body):
     cluster:str=Field(pattern='^[a-f0-9]{32}$')
     rev:str=Field(pattern='^[a-f0-9]{64}$')
@@ -431,13 +437,21 @@ def make_app(path,host,office=None,extra_hosts=()):
     def webhook_status():
         check_watch()
         check(viewer.get()['role']=='admin' and not viewer.get().get('shared'),'role')
+        app.state.webhooks.sync_from_store(store)
         return app.state.webhooks.status()
     @app.post('/api/watch/webhook')
-    async def webhook_test(req:Request):
+    def webhook_manage(d:WebhookUpdate):
         check_watch()
         who=viewer.get()
         check(who['role']=='admin' and not who.get('shared'),'role')
-        check(await req.body()==b'{}','empty')
+        app.state.webhooks.sync_from_store(store)
+        if d.action=='save':
+            check(bool(d.url.strip()),'webhook_url')
+            request_info.set(('webhook.save',None,None))
+            return app.state.webhooks.persist_to_store(store,d.url,d.chat_id,d.redact)
+        if d.action=='clear':
+            request_info.set(('webhook.clear',None,None))
+            return app.state.webhooks.persist_to_store(store,'','',True)
         return app.state.webhooks.test_ping(who['name'],who['team'])
     @app.get('/api/watch/availability')
     def availability(days:int=Query(default=1),export:bool=False):
