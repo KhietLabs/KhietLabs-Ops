@@ -18,7 +18,7 @@ def verify_web(home,assets):
             check(setup.status_code==200 and 'attachment' in setup.headers.get('Content-Disposition','') and setup.content==(home/SETUP23).read_bytes(),'setup')
 def main(publish):
     doc,p=keyfile()
-    check(SHOP.name=='shop-24' and SHOP!=PREV,'target')
+    check(SHOP.name=='shop' and SHOP!=PREV,'target')
     check(p['origin']==ORIGIN and digest(PREV/ZIP)==BEFORE and NAME=='khietlabs-ops','channel')
     check(all(digest(SHOP/f)==digest(PREV/f) for f in ('dbid.txt','store.json')),'identity')
     db=(SHOP/'dbid.txt').read_text().strip()
@@ -44,15 +44,16 @@ def main(publish):
     guide=json.loads((E/'guide24.json').read_bytes())
     check(guide['ok'] and guide['stale_rejected'] and len(guide['layout'])>=9 and all(digest(folder/'public'/k)==v for k,v in guide['hashes'].items()),'guides')
     print('Checked channel, package, schema and operational tests',flush=True)
+    run(PREV/'deploy',['deploy','--dry-run'])
     run(folder,['deploy','--dry-run'])
     print('Wrangler dry run OK',flush=True)
     if not publish:return
     site=json.loads((E/'site24.json').read_bytes())
     check(site['ok'] and len(site['layout'])>=10 and not site['errors'] and site['html_sha256']==digest(folder/'public/index.html') and site['script_sha256']==digest(folder/'public/store21.js'),'store')
-    check(not (SHOP/'live.flag').exists(),'already_live')
+    check(not (SHOP/'verified-20.1.flag').exists(),'already_live')
     previous=PREV
     check(manifest(previous)==manifest(SHOP),'rollback_config')
-    verify_web(previous,[])
+    verify_web(previous,[v for v in ASSETS if (previous/'deploy/public'/v).is_file()])
     print('Confirmed live baseline',flush=True)
     account,token=auth()
     base='https://api.cloudflare.com/client/v4/accounts/'+account
@@ -80,9 +81,8 @@ def main(publish):
         time.sleep(6)
         verify_web(previous,[])
         raise ValueError('restored')
-    (SHOP/'deployed.flag').write_text('upgrade')
-    (SHOP/'live.flag').write_text(str(int(time.time())))
     live(ORIGIN,True)
+    (SHOP/'verified-20.1.flag').write_text(str(int(time.time())))
 if __name__=='__main__':
     logging.disable(logging.CRITICAL)
     cli=argparse.ArgumentParser()

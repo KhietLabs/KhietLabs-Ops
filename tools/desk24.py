@@ -1,4 +1,4 @@
-"""Browser regression, isolated simulated data. Does not contact any provider."""
+"""Browser regression, isolated simulated data. Optional HTTPS diagnostic only against KhietLabs."""
 import secrets,time,base64,json,sys,os
 from pathlib import Path
 from host13 import HOME
@@ -10,7 +10,14 @@ def main():
     root=s/('desk-'+secrets.token_hex(5))
     root.mkdir()
     store=root/'business.db'
-    grant=HOME.parent/'P19-20261228-1914/internal/internal.json'
+    # Ephemeral signing identity scoped to this isolated test process and its loopback child.
+    from nacl.signing import SigningKey
+    from shiftops import publisher
+    key=SigningKey.generate()
+    grant=root/'unit.json'
+    data=dict(customer='KhietLabs QA',team='demo24',edition='business',serial=secrets.token_hex(16),seats=3,expires=None)
+    grant.write_text(json.dumps(dict(grant=data,signature=key.sign(business.canonical(data)).signature.hex())))
+    publisher.PUBLIC=bytes(key.verify_key).hex()
     office=business.Office(grant,store)
     group=teams.Teams(store,office)
     office.attach(group)
@@ -38,7 +45,8 @@ def main():
                 watch14.log(db,key,who,'claim')
                 watch14.log(db,key,who,'note',note)
     vault.close()
-    cmd=[sys.executable,'-B','-m','shiftops.server','--no-browser','--business',grant,'--store',store]
+    entry="from shiftops import publisher; import runpy; publisher.PUBLIC="+repr(publisher.PUBLIC)+"; runpy.run_module('shiftops.server',run_name='__main__')"
+    cmd=[sys.executable,'-B','-c',entry,'--no-browser','--business',grant,'--store',store]
     proc,url=launch(cmd,p)
     results=dict(layout={},errors=[],flow=False)
     try:
@@ -180,5 +188,5 @@ def main():
         assert max(results['layout'].values())<=1 and not results['errors']
     finally:
         if proc.poll() is None:proc.terminate();proc.wait(12)
-        (e/'desk24.json').write_text(json.dumps(results,indent=2))
+        (e/('desk-internet24.json' if '--internet' in sys.argv else 'desk-local24.json')).write_text(json.dumps(results,indent=2))
 if __name__=='__main__':main()

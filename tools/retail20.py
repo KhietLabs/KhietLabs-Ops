@@ -64,14 +64,23 @@ def stage(folder,db,profile=None):
     p=policy(profile)
     check(p['amount']==99000 and p['seats']==3 and p['days']==30,'quote')
     check(verify(home/ZIP,PUBLIC)>1000,'delivery')
+    # The signed Windows build predates the unified repository's server-only changes.
+    frozen=hashlib.sha256((home/ZIP).read_bytes()).hexdigest()=='8f7a6c85a71c9f76acf3f64e8ee71a334a57875b2728230afa583a3385904a72'
+    windows={'server.py':'3de0acf2eb0baa1ae2e5fd3347da777856754ce4aab3d7ca2ab86cf8a8535d25',
+             'teams.py':'1d937e31a08692faf1b1091e941548f16c8c58510697d91d7ba48bd850252855',
+             'business.py':'41688c128b1b28c5bf9d4201eba88b9a2320fa6241a03cd593dbb1781eeb02e4'}
     with zipfile.ZipFile(home/ZIP) as z:
         check(json.loads(z.read('KhietLabs Shift Review/store.json'))==profile,'zip_profile')
         check(not any(n.lower().endswith(('.klo','.klorg','.pem','.db','.p12','organization.json')) for n in z.namelist()),'package')
-        for path in ('shop13.py','online13.py','shop13.html','guard18.py','server.py','migrate21.py','brief21.py','closeout22.py','forecast23.py','wan24.py','teams.py'):
+        for path in ('shop13.py','online13.py','shop13.html','guard18.py','server.py','migrate21.py','brief21.py','closeout22.py','forecast23.py','wan24.py','teams.py','business.py'):
+            if frozen and path in windows:
+                check(hashlib.sha256(z.read('KhietLabs Shift Review/shiftops/'+path)).hexdigest()==windows[path],'windows_source')
+                continue
             check(z.read('KhietLabs Shift Review/shiftops/'+path)==(PROJECT/'shiftops'/path).read_bytes(),'source')
         for name in ('trial23.js','trial23.css'):
             check(z.read('KhietLabs Shift Review/shiftops/'+name)==(source/name).read_bytes(),'trial')
     installer=(home/SETUP23).read_bytes()
+    if frozen:check(hashlib.sha256(installer).hexdigest()=='56390d90fd9dbb5596f8eb524461c49d73db73abb796a4020a5bf046343be467','matching_installer')
     check(installer.startswith(b'MZ') and len(installer)<48*1024**2,'installer')
     for i,part in enumerate((installer[:len(installer)//2],installer[len(installer)//2:])):(public/f'setup{i}.bin').write_bytes(part)
     blob=(home/ZIP).read_bytes()

@@ -1,6 +1,8 @@
 User-agent: *
 Allow: /
 Disallow: /download
+Disallow: /setup
+Disallow: /wan24/ping
 Disallow: /v1/
 Disallow: /help
 Sitemap: https://khietlabs-ops.khietlabs.workers.dev/sitemap.xml
