@@ -8,7 +8,7 @@ using System.Windows.Forms;
 using System.Threading.Tasks;
 using System.Reflection;
 class Setup:Form {
-    const string VersionFolder="KhietLabs Ops 20";
+    const string VersionFolder="KhietLabs Ops 20.1";
     string location=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"KhietLabs",VersionFolder);
     string old=null;
     Panel head=new Panel(){BackColor=Color.FromArgb(18,36,76),Dock=DockStyle.Top,Height=140};
@@ -18,14 +18,14 @@ class Setup:Form {
     Button action=new Button(){Text="Cài KhietLabs Ops",Left=366,Top=375,Width=234,Height=50,BackColor=Color.FromArgb(37,75,234),ForeColor=Color.White,FlatStyle=FlatStyle.Flat};
     ProgressBar bar=new ProgressBar(){Top=346,Left=31,Width=569,Height=7};
     Label note=new Label(){Left=31,Top=162,Height=32,Width=554,Text="Thư mục cài đặt mới"};
-    Label detail=new Label(){Left=259,Top=255,Height=72,Width=342,Text="Đã dùng bản 19? Đóng ứng dụng cũ và chọn thư mục chứa MO-KHIETLABS.cmd."};
+    Label detail=new Label(){Left=259,Top=255,Height=72,Width=342,Text="Đã dùng bản 19 hoặc 20? Đóng ứng dụng cũ và chọn thư mục chứa MO-KHIETLABS.cmd."};
     bool busy=false,ready=false;
     public Setup(){
         Text="Cài đặt KhietLabs Ops";FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         Font=new Font("Segoe UI",10.5f);BackColor=Color.White;ForeColor=Color.FromArgb(17,34,61);ClientSize=new Size(632,452);
         head.Controls.Add(new Label(){Text="KhietLabs Ops",Left=25,Top=20,Font=new Font("Segoe UI",26,FontStyle.Bold),Width=530,Height=68,ForeColor=Color.White});
-        head.Controls.Add(new Label(){Text="20.0   /   Windows x64     ·     Thử ca mẫu trước khi mua",Left=31,Top=92,Width=575,Height=34,ForeColor=Color.FromArgb(208,221,255)});
+        head.Controls.Add(new Label(){Text="20.1   /   Windows x64     ·     Thử ca mẫu trước khi mua",Left=31,Top=92,Width=575,Height=34,ForeColor=Color.FromArgb(208,221,255)});
         Controls.AddRange(new Control[]{head,note,dest,browse,upgrade,detail,bar,action});
         dest.Text=location;
         var help=new Label(){Left=31,Top=376,Width=312,Height=68,Text="Cài cho người dùng hiện tại. Không thay đổi thư mục cũ."};

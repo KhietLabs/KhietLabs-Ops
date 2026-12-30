@@ -36,3 +36,26 @@
    })
  }
 }
+{
+ const input=document.getElementById('local24'),result=document.getElementById('match24')
+ let request=0
+ input.onchange=async()=>{
+   const id=++request
+   const file=input.files[0]
+   function say(text,match=''){
+     if(id!==request)return
+     result.textContent=text
+     result.dataset.match=match
+   }
+   if(!file)return say('')
+   if(!file.size||file.size>48*1024*1024||!/[.](zip|exe)$/i.test(file.name))return say('Chọn đúng bộ cài EXE hoặc ZIP của KhietLabs, tối đa 48 MiB.','no')
+   say('Đang tính SHA-256 trên thiết bị…')
+   try{
+     const code=/[.]exe$/i.test(file.name)?'exeHash':'hash'
+     const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer()))
+     const hash=Array.from(bytes,x=>x.toString(16).padStart(2,'0')).join('')
+     if(hash!==document.getElementById(code).textContent.trim())return say('Tệp khác bản đang phát hành. Chưa mở tệp, hãy kiểm tra phiên bản và nguồn tải.','no')
+     say('Khớp SHA-256 của bản 20.1. Kết quả này chỉ xác nhận nội dung tệp trùng với bản đang phát hành.','yes')
+   }catch{say('Không đọc được tệp. Dùng Get-FileHash trong PowerShell để kiểm tra.','no')}
+ }
+}

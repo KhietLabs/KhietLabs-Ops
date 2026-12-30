@@ -18,10 +18,10 @@ from shiftops.publisher import PUBLIC
 from shiftops.teams import protect
 from nacl.signing import SigningKey
 
-ROOT=Path(__file__).resolve().parents[3]/'private'
-STORE=ROOT/'P11-Publisher'
+ROOT=Path(__file__).resolve().parents[1]/'.private'
+STORE=ROOT/'keys'
 CONFIG=STORE/'account.klo'
-ISSUER=ROOT/'P9-Publisher'/'issuer.klo'
+ISSUER=STORE/'issuer.klo'
 LEDGER=STORE/'orders.db'
 
 

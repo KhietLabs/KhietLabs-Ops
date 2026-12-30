@@ -1,0 +1,20 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bàn giao ca SOC với Wazuh | KhietLabs Ops</title>
+<meta name="description" content="Chuyển một cảnh báo đăng nhập ngoài giờ thành bản bàn giao có bằng chứng cần kiểm tra, người phụ trách và hạn cập nhật."><link rel="canonical" href="https://khietlabs-ops.khietlabs.workers.dev/ban-giao-ca-soc-wazuh">
+<meta property="og:title" content="Bàn giao ca SOC với Wazuh"><meta property="og:description" content="Chuyển một cảnh báo đăng nhập ngoài giờ thành bản bàn giao có bằng chứng cần kiểm tra, người phụ trách và hạn cập nhật."><meta property="og:url" content="https://khietlabs-ops.khietlabs.workers.dev/ban-giao-ca-soc-wazuh">
+<meta property="og:image" content="https://khietlabs-ops.khietlabs.workers.dev/forecast23.png">
+<link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/guide24.css"><script defer src="/guide24.js"></script></head>
+<body><header><nav><a href="/" class="brand"><img src="/mark.svg" alt="" width="32" height="32"> KhietLabs <span>Ops</span></a><a href="/#gia">Bản Windows ↗</a></nav></header>
+<main><div class="intro"><h1>Bàn giao ca SOC với Wazuh</h1><p>Chuyển một cảnh báo đăng nhập ngoài giờ thành bản bàn giao có bằng chứng cần kiểm tra, người phụ trách và hạn cập nhật.</p></div><div class="workspace">
+<section class="edit"><h2>Tình huống mẫu</h2><h3 id="case">Đăng nhập ngoài giờ trực</h3><p id="situation">Đã ghi nhận cảnh báo. Chưa xác định đây có phải hoạt động bảo trì được duyệt.</p><p id="action">Đối chiếu lịch bảo trì và xác nhận với người phụ trách qua kênh nội bộ. Báo trưởng ca nếu chưa xác minh được.</p>
+<div class="fields"><label>Người phụ trách<input id="owner" maxlength="45" value="Minh" autocomplete="off" spellcheck="false"></label><label>Kiểm tra lại sau<select id="minutes"><option value="5">5 phút</option><option value="10" selected>10 phút</option><option value="15">15 phút</option><option value="30">30 phút</option></select></label></div>
+<p class="fine">Dùng tên mẫu. Không nhập thông tin nhạy cảm. Nội dung xử lý tại trình duyệt và không được gửi về máy chủ.</p>
+<div class="checks"><label><input type="checkbox"><span>Đối chiếu múi giờ của cảnh báo với lịch trực</span></label><label><input type="checkbox"><span>Ghi mã hồ sơ nội bộ thay cho nhật ký thô</span></label><label><input type="checkbox"><span>Phân biệt điều đã quan sát và điều đang chờ xác minh</span></label><label><input type="checkbox"><span>Xác nhận ca sau biết bước kiểm tra kế tiếp</span></label></div></section>
+<section class="paper"><h2>Bản giao ca SOC</h2><div class="status" id="progress" role="status"></div><pre id="output"></pre>
+<button class="btn" id="txt">Tải nội dung TXT ↓</button>
+<p class="fine">Đánh dấu chỉ để tự rà soát. Muốn ghi nhận người thực sự tiếp nhận, hãy dùng phòng trực của nhóm.</p>
+<a href="/mau-ban-giao-ca?kenh=soc">Lập biên bản nhiều việc →</a></section></div>
+<section class="reading"><h2>Nên ghi gì khi chưa có kết luận?</h2><p>Ghi điều đã thấy, nguồn phát hiện, bước xác minh còn thiếu và người xử lý. Một cảnh báo đăng nhập ngoài giờ có thể cần đối chiếu lịch bảo trì. Giữ bằng chứng nhạy cảm trong kho của đơn vị.</p></section>
+<div class="share"><button id="share">Sao chép liên kết</button><span id="shareNote" role="status">Chỉ sao chép địa chỉ công cụ.</span></div>
+<section class="next"><div><h2>Việc này có kịp trước khi đổi ca?</h2><p>Thử chia sáu việc cho ba người trên ca mẫu. Xem ngay nguy cơ trễ trước khi gửi bàn giao.</p></div><a class="btn" href="/?kenh=gioi-thieu#thu">Thử chia việc miễn phí →</a></section>
+</main><footer><a href="/ban-giao-ca-noc-zabbix">NOC · Zabbix</a><a href="/ban-giao-ca-soc-wazuh">SOC · Wazuh</a><a href="/kiem-tra-wan">Đo WAN</a><a href="/policies">Quyền riêng tư</a></footer></body></html>

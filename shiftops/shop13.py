@@ -111,8 +111,13 @@ def enroll(folder,customer,show,stop=None):
 
 def main():
     import msvcrt
-    folder=Path('local')
-    folder.mkdir(exist_ok=True)
+    packaged=os.environ.pop('KH_STORE_LOCAL',None) if '--host23' in sys.argv else None
+    folder=Path(packaged) if packaged else Path('local')
+    if packaged:
+        packages=Path(os.environ['LOCALAPPDATA'])/'Packages'
+        check(folder.is_absolute() and folder.parent.name=='LocalState' and folder.name=='KhietLabs'
+              and folder.resolve().parent.parent.parent==packages.resolve(),'store_path')
+    folder.mkdir(parents=True,exist_ok=True)
     show='--no-browser' not in sys.argv
     stop=None
     if '--host23' in sys.argv:

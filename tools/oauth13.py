@@ -6,7 +6,7 @@ from host13 import HOME,check,Invalid
 from cloud13 import TOOL
 
 def isolate():
-    home=HOME.parent/'P13-20261228-1532'/'wrangler-session'
+    home=HOME/'cloudflare'/'wrangler-session'
     check(home.is_dir(),'login_required')
     home.mkdir(parents=True,exist_ok=True)
     for k in tuple(os.environ):

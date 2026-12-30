@@ -5,7 +5,7 @@ from pathlib import Path
 import hashlib, re, secrets, threading, json, sqlite3, time, os
 from nacl.signing import VerifyKey
 from .inputs import check, parse_json, Invalid
-from .teams import decode_database, encode_database
+from .teams import decode_database, encode_database, lock_file
 from .store import now
 
 def canonical(data):
@@ -114,9 +114,8 @@ class Office:
         self.started=time.monotonic()
         self.instance=None
     def lock_installation(self):
-        import msvcrt
         self.instance=(self.root/'office.lck').open('a+b')
-        try:msvcrt.locking(self.instance.fileno(),msvcrt.LK_NBLCK,1)
+        try:lock_file(self.instance)
         except OSError:
             self.instance.close()
             raise SystemExit('Business workspace already running or locked.') from None

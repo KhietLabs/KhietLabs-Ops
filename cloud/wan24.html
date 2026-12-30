@@ -1,0 +1,20 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Đo thời gian phản hồi WAN | KhietLabs Ops</title>
+<meta name="description" content="Kiểm tra sáu lượt HTTPS từ trình duyệt đến dịch vụ KhietLabs trên Cloudflare. Bạn có thể tải kết quả để đối chiếu giữa các ca."><link rel="canonical" href="https://khietlabs-ops.khietlabs.workers.dev/kiem-tra-wan">
+<meta property="og:title" content="Đo thời gian phản hồi WAN"><meta property="og:description" content="Kiểm tra sáu lượt HTTPS từ trình duyệt đến dịch vụ KhietLabs trên Cloudflare. Bạn có thể tải kết quả để đối chiếu giữa các ca."><meta property="og:url" content="https://khietlabs-ops.khietlabs.workers.dev/kiem-tra-wan">
+<meta property="og:image" content="https://khietlabs-ops.khietlabs.workers.dev/forecast23.png">
+<link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/guide24.css"><script defer src="/guide24.js"></script></head>
+<body><header><nav><a href="/" class="brand"><img src="/mark.svg" alt="" width="32" height="32"> KhietLabs <span>Ops</span></a><a href="/#gia">Bản Windows ↗</a></nav></header>
+<main><div class="intro"><h1>Đo thời gian phản hồi WAN</h1><p>Kiểm tra sáu lượt HTTPS từ trình duyệt đến dịch vụ KhietLabs trên Cloudflare. Bạn có thể tải kết quả để đối chiếu giữa các ca.</p></div><div class="workspace"><section class="edit"><h2>Từ thiết bị này đến Cloudflare</h2>
+<div id="path24">Thiết bị này <i></i> <span id="edge">Chưa đo</span></div>
+<div id="chart" aria-label="Thời gian phản hồi theo lượt"></div>
+<p class="fine">Chỉ gửi mã ngẫu nhiên khi bạn bấm đo. Dịch vụ nhận thông tin kết nối thông thường. Không cần nhập địa chỉ máy chủ hay tài khoản.</p>
+</section><section class="paper"><h2>Kết quả đường truyền</h2><p id="progress" class="status" role="status">Chưa có mẫu</p>
+<dl><dt>Phản hồi hợp lệ</dt><dd id="ok">—</dd><dt>Trung vị</dt><dd id="median">—</dd><dt>P95</dt><dd id="p95">—</dd><dt>Lượt lỗi</dt><dd id="failed">—</dd></dl>
+<div class="buttons"><button id="measure" class="btn">Đo ngay →</button><button id="download" disabled>Tải JSON</button></div>
+<p class="fine">Trình duyệt có thể dùng lại kết nối. Bản Windows mở riêng từng kết nối, nên số đo hai bên có thể khác.</p>
+<a href="/#gia">Xem tính năng cho máy chủ Windows →</a></section></div>
+<section class="reading"><h2>Đọc kết quả thế nào?</h2><p>Trung vị mô tả thời gian phản hồi ở giữa các lượt thành công. Với sáu lượt, P95 là giá trị chậm nhất theo cách tính làm tròn lên. Nếu có lỗi, hãy ghi lại thời điểm, thử lại và so sánh ở cùng thiết bị. Kết quả chỉ mô tả đường đến máy chủ biên ở thời điểm đo. Một lần đo chưa thể xác nhận độ ổn định liên chi nhánh hay SLA 24/7.</p></section>
+<div class="share"><button id="share">Sao chép liên kết</button><span id="shareNote" role="status">Chỉ sao chép địa chỉ công cụ.</span></div>
+<section class="next"><div><h2>Việc này có kịp trước khi đổi ca?</h2><p>Thử chia sáu việc cho ba người trên ca mẫu. Xem ngay nguy cơ trễ trước khi gửi bàn giao.</p></div><a class="btn" href="/?kenh=gioi-thieu#thu">Thử chia việc miễn phí →</a></section>
+</main><footer><a href="/ban-giao-ca-noc-zabbix">NOC · Zabbix</a><a href="/ban-giao-ca-soc-wazuh">SOC · Wazuh</a><a href="/kiem-tra-wan">Đo WAN</a><a href="/policies">Quyền riêng tư</a></footer></body></html>

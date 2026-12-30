@@ -11,7 +11,7 @@ def check(remote=False):
     files={route:'sheet22.html','/sheet22.js':'sheet22.js','/mark.svg':'mark.svg'}
     kinds={'html':'text/html','js':'text/javascript','svg':'image/svg+xml'}
     folder=SHOP/'deploy/public'
-    csp=next(s.split('"')[1] for s in (PROJECT/'cloud/worker.mjs').read_text('utf8').splitlines() if "connect-src 'none'" in s)
+    csp=next(s.split('"')[1] for s in (PROJECT/'cloud/worker.mjs').read_text('utf8').splitlines() if "connect-src 'none'" in s and "default-src" in s)
     errors=[];calls=[];layout={}
     prefix='public-sheet' if remote else 'sheet'
     with sync_playwright() as pw:

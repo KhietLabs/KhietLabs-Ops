@@ -31,7 +31,8 @@ for name in deps:
 for f in lib.glob('_cffi_backend*.pyd'):cp(f,runtime/'lib'/f.name)
 for f in (src/'shiftops').glob('*.py'):cp(f,dest/'shiftops'/f.name)
 for f in ('fixtures','fonts','static'):folder(src/'shiftops'/f,dest/'shiftops'/f)
-for f in ('check_shift.py','reconcile.py','Business.cmd','docs/P9.md','docs/P10.md','docs/P11.md','docs/P12.md','docs/QUYEN.md','docs/P8.md','docs/P6.md','docs/P7.md','docs/P5.md','capture.cmd'):cp(src/f,dest/f)
+for f in ('check_shift.py','reconcile.py','Business.cmd','capture.cmd'):cp(src/f,dest/f)
+for f in (src/'docs').glob('*.md'):cp(f,dest/'docs'/f.name)
 for dep in ('@fontsource/be-vietnam-pro','@fontsource-variable/inter','lucide-react','react','react-dom','scheduler'):
     d=src/'ui/node_modules'/dep
     f=next(d.glob('LICENSE*'))

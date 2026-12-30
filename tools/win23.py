@@ -22,6 +22,9 @@ def compile_host(archive=None):
             (temp/'Setup.cs').write_text((PROJECT/'windows/Setup.cs').read_text('utf8').replace('DELIVERY_HASH',digest),encoding='utf8')
             args.extend(['/define:SETUP','/r:System.IO.Compression.dll','/r:System.IO.Compression.FileSystem.dll','/resource:'+str(archive)+',delivery',temp/'Setup.cs'])
         subprocess.run(args,check=True,cwd=temp)
+        if os.environ.get('KH_SIGN24'):
+            from windows24 import sign_release
+            sign_release(exe,os.environ['KH_SIGN24'])
         return exe.read_bytes()
 if __name__=='__main__':
     print('launcher',len(compile_host()))

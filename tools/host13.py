@@ -12,7 +12,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import Encoding,PrivateFormat,NoEncryption,load_der_private_key
 
 PROJECT=Path(__file__).resolve().parents[1]
-HOME=PROJECT.parents[1]/'private'/PROJECT.name
+HOME=PROJECT/'.private'
 def setup(home,origin,signer,amount,days,seats,limit,lifetime):
     check(bytes(signer.verify_key).hex()==publisher.PUBLIC,'issuer')
     check(0<limit<=1000 and 1<=lifetime<=365,'limits')

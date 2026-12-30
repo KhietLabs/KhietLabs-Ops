@@ -18,9 +18,37 @@ def protect(data,opening=False):
         return _protect(data,opening)
 
 _DPAPI_LOCK=threading.Lock()
+_AEAD_MAGIC=b'KLO-AEAD1\x00'
+
+def lock_file(handle):
+    if os.name=='nt':
+        import msvcrt
+        msvcrt.locking(handle.fileno(),msvcrt.LK_NBLCK,1)
+    else:
+        import fcntl
+        fcntl.flock(handle.fileno(),fcntl.LOCK_EX|fcntl.LOCK_NB)
+
+def aead_protect(data,master_key,opening=False):
+    check(isinstance(master_key,str) and len(master_key.strip())>=32,'master_key_required')
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+    from cryptography.hazmat.primitives import hashes
+    key=HKDF(algorithm=hashes.SHA256(),length=32,salt=b'KhietLabs-Ops-Vault-Salt-v1',info=b'vault-aead-key').derive(master_key.strip().encode('utf8'))
+    aes=AESGCM(key)
+    aad=b'KhietLabs-Vault-v1'
+    if not opening:
+        nonce=secrets.token_bytes(12)
+        return _AEAD_MAGIC+nonce+aes.encrypt(nonce,data,aad)
+    check(isinstance(data,(bytes,bytearray)) and bytes(data).startswith(_AEAD_MAGIC) and len(data)>len(_AEAD_MAGIC)+28,'vault_locked')
+    raw=bytes(data)
+    nonce=raw[len(_AEAD_MAGIC):len(_AEAD_MAGIC)+12]
+    ct=raw[len(_AEAD_MAGIC)+12:]
+    try:return aes.decrypt(nonce,ct,aad)
+    except Exception:raise Invalid('vault_locked') from None
 
 def _protect(data,opening=False):
-    if os.name!='nt':raise Invalid('windows_required')
+    if os.name!='nt':
+        return aead_protect(data,os.environ.get('KHIETLABS_MASTER_KEY',''),opening)
     from ctypes import wintypes as w
     class Blob(ctypes.Structure):
         _fields_=[('size',w.DWORD),('data',ctypes.c_void_p)]
@@ -55,11 +83,10 @@ def derive(password,salt):
 class Vault(Store):
     def __init__(self,path,create=False,office=None):
         self.office=office
-        import msvcrt
         self.path=path
         self.lock=threading.RLock()
         self.guard=path.with_suffix('.lck').open('a+b')
-        try:msvcrt.locking(self.guard.fileno(),msvcrt.LK_NBLCK,1)
+        try:lock_file(self.guard)
         except OSError:
             self.guard.close()
             raise Invalid('vault_busy') from None
@@ -210,7 +237,7 @@ class Teams:
 
     def vault(self,team,create=False):
         if self.office:check(team==self.office.team,'team_scope')
-        check(os.name=='nt','windows_required')
+        check(os.name=='nt' or len(os.environ.get('KHIETLABS_MASTER_KEY','').strip())>=32,'master_key_required')
         check(re.fullmatch('[a-z0-9][-a-z0-9]{1,39}',team),'team_id')
         if team in self.open:
             check(not create,'team_exists')
@@ -318,6 +345,7 @@ class Scoped:
 
 def access(role,method,path):
     if role=='admin':return True
+    if path in ('/api/watch/wan24','/api/watch/webhook'):return False
     if path in ('/api/watch/closeout','/api/watch/forecast'):return method=='GET' and role in ('operator','lead')
     if path=='/api/watch/brief':return role in ('lead','operator') or (role=='viewer' and method=='GET')
     if path=='/api/watch/query':return role in ('operator','lead','viewer')

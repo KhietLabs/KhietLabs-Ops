@@ -8,7 +8,7 @@ from pack13 import pack
 from verify_delivery import verify
 from shiftops.publisher import PUBLIC
 
-TOOL=Path(os.environ.get('NODE_PATH',Path(os.environ['SR_LAB'])/'cf'/'node_modules'))/'wrangler'/'bin'/'wrangler.js'
+TOOL=Path(os.environ.get('NODE_PATH',HOME/'cloudflare'/'cf'/'node_modules'))/'wrangler'/'bin'/'wrangler.js'
 def run(folder,argv,env=None,payload=None):
     variables=dict(os.environ,WRANGLER_SEND_METRICS='false',CI='true',CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV='false')
     variables.update(env or {})

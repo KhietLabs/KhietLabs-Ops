@@ -1,0 +1,20 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bàn giao ca NOC với Zabbix | KhietLabs Ops</title>
+<meta name="description" content="Rà lại tình trạng tuyến dự phòng, người trực và hạn kiểm tra. Tạo nội dung bàn giao để đưa vào ticket ngay trên trình duyệt."><link rel="canonical" href="https://khietlabs-ops.khietlabs.workers.dev/ban-giao-ca-noc-zabbix">
+<meta property="og:title" content="Bàn giao ca NOC với Zabbix"><meta property="og:description" content="Rà lại tình trạng tuyến dự phòng, người trực và hạn kiểm tra. Tạo nội dung bàn giao để đưa vào ticket ngay trên trình duyệt."><meta property="og:url" content="https://khietlabs-ops.khietlabs.workers.dev/ban-giao-ca-noc-zabbix">
+<meta property="og:image" content="https://khietlabs-ops.khietlabs.workers.dev/forecast23.png">
+<link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/guide24.css"><script defer src="/guide24.js"></script></head>
+<body><header><nav><a href="/" class="brand"><img src="/mark.svg" alt="" width="32" height="32"> KhietLabs <span>Ops</span></a><a href="/#gia">Bản Windows ↗</a></nav></header>
+<main><div class="intro"><h1>Bàn giao ca NOC với Zabbix</h1><p>Rà lại tình trạng tuyến dự phòng, người trực và hạn kiểm tra. Tạo nội dung bàn giao để đưa vào ticket ngay trên trình duyệt.</p></div><div class="workspace">
+<section class="edit"><h2>Tình huống mẫu</h2><h3 id="case">Tuyến chính mất tín hiệu</h3><p id="situation">Tuyến dự phòng đang gánh lưu lượng. Cảnh báo gốc vẫn mở.</p><p id="action">Đối chiếu lưu lượng và mất gói trên tuyến dự phòng. Báo trưởng ca khi vượt ngưỡng của đơn vị.</p>
+<div class="fields"><label>Người phụ trách<input id="owner" maxlength="45" value="Minh" autocomplete="off" spellcheck="false"></label><label>Kiểm tra lại sau<select id="minutes"><option value="5">5 phút</option><option value="10" selected>10 phút</option><option value="15">15 phút</option><option value="30">30 phút</option></select></label></div>
+<p class="fine">Dùng tên mẫu. Không nhập thông tin nhạy cảm. Nội dung xử lý tại trình duyệt và không được gửi về máy chủ.</p>
+<div class="checks"><label><input type="checkbox"><span>Đối chiếu mã sự kiện với ticket đang mở</span></label><label><input type="checkbox"><span>Xác minh tuyến nào đang phục vụ lưu lượng</span></label><label><input type="checkbox"><span>Ghi điều kiện báo trưởng ca nếu dự phòng suy giảm</span></label><label><input type="checkbox"><span>Xác nhận ca sau đã nhận trách nhiệm</span></label></div></section>
+<section class="paper"><h2>Bản giao ca NOC</h2><div class="status" id="progress" role="status"></div><pre id="output"></pre>
+<button class="btn" id="txt">Tải nội dung TXT ↓</button>
+<p class="fine">Đánh dấu chỉ để tự rà soát. Muốn ghi nhận người thực sự tiếp nhận, hãy dùng phòng trực của nhóm.</p>
+<a href="/mau-ban-giao-ca?kenh=noc">Lập biên bản nhiều việc →</a></section></div>
+<section class="reading"><h2>Vì sao tuyến dự phòng hoạt động mà vẫn cần bàn giao?</h2><p>Khách hàng có thể đã dùng dịch vụ trở lại trong lúc tuyến chính vẫn hỏng. Ghi riêng tình trạng phục vụ và tình trạng cảnh báo. Ca sau cần biết đường nào đang chịu tải và thời điểm phải kiểm tra tiếp theo.</p></section>
+<div class="share"><button id="share">Sao chép liên kết</button><span id="shareNote" role="status">Chỉ sao chép địa chỉ công cụ.</span></div>
+<section class="next"><div><h2>Việc này có kịp trước khi đổi ca?</h2><p>Thử chia sáu việc cho ba người trên ca mẫu. Xem ngay nguy cơ trễ trước khi gửi bàn giao.</p></div><a class="btn" href="/?kenh=gioi-thieu#thu">Thử chia việc miễn phí →</a></section>
+</main><footer><a href="/ban-giao-ca-noc-zabbix">NOC · Zabbix</a><a href="/ban-giao-ca-soc-wazuh">SOC · Wazuh</a><a href="/kiem-tra-wan">Đo WAN</a><a href="/policies">Quyền riêng tư</a></footer></body></html>

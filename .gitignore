@@ -77,7 +77,6 @@
 !/ui/public/*.svg
 !/ui/public/*.css
 !/ui/public/*.js
-!/NEXT_TASK.md
 !/requirements.lock
 !/.github/
 !/.github/workflows/
@@ -90,5 +89,10 @@
 !/windows/
 !/windows/*.cs
 !/windows/*.manifest
-!/docs/Design23.md
 !/ui/check23.cjs
+!/cloud/guide24.js
+!/cloud/guide24.css
+!/Dockerfile
+!/.dockerignore
+!/docker-compose.yml
+!/.env.example

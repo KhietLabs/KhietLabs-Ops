@@ -7,10 +7,21 @@ using System.Windows.Forms;
 using System.Reflection;
 [assembly: AssemblyTitle("KhietLabs Ops")]
 [assembly: AssemblyCompany("KhietLabs")]
-[assembly: AssemblyVersion("20.0.0.0")]
+[assembly: AssemblyVersion("20.1.0.0")]
 public class Host:Form {
     public readonly static string Root=AppDomain.CurrentDomain.BaseDirectory;
     public static string Product(string root){return Path.Combine(root,"KhietLabs Shift Review");}
+    [System.Runtime.InteropServices.DllImport("kernel32.dll",CharSet=System.Runtime.InteropServices.CharSet.Unicode,ExactSpelling=true)]
+    static extern int GetCurrentPackageFamilyName(ref int length,System.Text.StringBuilder family);
+    static string PackageLocal(){
+        if(!File.Exists(Path.Combine(Root,"AppxManifest.xml")))return null;
+        int size=256;
+        var value=new System.Text.StringBuilder(size);
+        int result=GetCurrentPackageFamilyName(ref size,value);
+        if(result==15700)return null;
+        if(result!=0||value.Length==0)throw new InvalidOperationException();
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Packages",value.ToString(),"LocalState","KhietLabs");
+    }
     public static Process Run(string root,string args,string input=null){
         string dir=Product(root);
         var spec=new ProcessStartInfo(Path.Combine(dir,"runtime","python.exe"),"-B -m shiftops."+args){
@@ -19,6 +30,9 @@ public class Host:Form {
         spec.EnvironmentVariables.Remove("PYTHONHOME");
         spec.EnvironmentVariables.Remove("PYTHONPATH");
         spec.EnvironmentVariables["PYTHONUTF8"]="1";
+        spec.EnvironmentVariables.Remove("KH_STORE_LOCAL");
+        var packaged=PackageLocal();
+        if(packaged!=null&&args=="shop13 --host23")spec.EnvironmentVariables["KH_STORE_LOCAL"]=packaged;
         var child=Process.Start(spec);
         if(input!=null){byte[] data=System.Text.Encoding.UTF8.GetBytes(input+"\n");child.StandardInput.BaseStream.Write(data,0,data.Length);child.StandardInput.Close();}
         return child;
@@ -29,7 +43,7 @@ public class Host:Form {
 #if !SETUP
     Process app;
     bool stop=false;
-    string stateDir=Path.Combine(Product(Root),"local");
+    string stateDir=PackageLocal()??Path.Combine(Product(Root),"local");
     Label status=new Label(){AutoSize=false,Left=26,Top=83,Width=416,Height=62};
     Button launch=new Button(){Text="Mở lại giao diện",Left=26,Top=158,Width=178,Height=44,Enabled=false};
     Button exit=new Button(){Text="Dừng và thoát",Left=238,Top=158,Width=179,Height=44,Enabled=false};

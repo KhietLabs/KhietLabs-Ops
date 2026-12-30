@@ -113,6 +113,12 @@ code{font:14px/1.55 Consolas,monospace;overflow-wrap:anywhere;color:#162947;back
 }
 @media(max-width:420px){.nav .cta svg{display:none}.nav .cta{min-height:38px}.brand{font-size:17px}.nav{gap:6px}.lead .actions{gap:12px}.lead .actions .cta{padding-inline:11px}.lead .actions a{font-size:13px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.tools24{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;padding-bottom:38px}
+.tools24 a{border-top:1px solid #c8d3e5;display:block;padding:18px 0 0;font-size:18px;font-weight:620;text-decoration:none;letter-spacing:-.025em}
+.tools24 a:hover{text-decoration:underline}.tools24 span{display:block;color:#465976;font-size:15px;margin-top:5px;font-weight:440;letter-spacing:0}
+#local24{display:block;max-width:100%;margin:10px 0}#local24::file-selector-button{cursor:pointer;padding:10px 12px;color:#1339aa;font:inherit;background:#edf2ff;border:1px solid #cad7ff;border-radius:6px}
+#match24{display:block;color:#153fa8;font-weight:600}#match24[data-match=no]{color:#a42e15}
+@media(max-width:770px){.tools24{grid-template-columns:1fr;gap:15px}.tools24 a{padding-top:14px}}
 </style>
 <script defer src="/trial23.js"></script><script defer src="/store21.js"></script>
 </head><body id="top">
@@ -121,13 +127,14 @@ code{font:14px/1.55 Consolas,monospace;overflow-wrap:anywhere;color:#162947;back
 <nav aria-label="Trang chính"><a href="#thu">Dùng thử</a><a href="#xem">Phòng trực</a><a href="/mau-ban-giao-ca">Mẫu bàn giao</a><a href="/support">Hỗ trợ</a></nav>
 <a class="cta" id="purchase23" href="#gia"><svg width="17" height="17" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M0 0h8v8H0zm10 0h8v8h-8zM0 10h8v8H0zm10 0h8v8h-8z"/></svg> Bản Windows</a></div></header>
 <main>
-<section class="night"><div class="wrap lead"><h1>Đổi ca trực.<br><span>Giữ đúng hẹn.</span></h1>
-<div><p>Minh đang phụ trách ba sự cố, hai việc có nguy cơ trễ. Thử chuyển một việc cho đồng đội và xem cả ca có kịp hạn kiểm tra tiếp theo.</p>
+<section class="night"><div class="wrap lead"><h1>Ca sắp hết.<br><span>Ai nhận việc?</span></h1>
+<div><p>Bàn giao ca NOC và SOC trên Windows. Trong ca mẫu, Minh có hai việc dễ trễ hạn. Thử chuyển một việc và xem ai có thể kiểm tra đúng giờ.</p>
 <div class="actions"><button class="cta" id="begin">Thử chia việc <span aria-hidden="true">↓</span></button><a href="#gia">99.000 ₫ cho 3 tài khoản</a></div></div></div></section>
 <section class="stage" aria-label="Điều phối thử"><div class="wrap" id="thu"><div id="sim23"></div><noscript>Cần bật JavaScript để chạy ca mẫu. <a href="#xem">Xem ảnh ứng dụng</a></noscript></div></section>
 <section class="alone"><div class="wrap download">
 <div><h2>Cần một biên bản cho ca hôm nay?</h2><p>Điền tối đa 12 việc, tìm những hạn quá sát nhau, lưu nháp và in PDF ngay trong trình duyệt.</p></div>
-<a href="/mau-ban-giao-ca">Lập biên bản miễn phí →</a></div></section>
+<a href="/mau-ban-giao-ca">Lập biên bản miễn phí →</a></div>
+<nav class="wrap tools24" aria-label="Công cụ miễn phí"><a href="/ban-giao-ca-noc-zabbix">Bàn giao ca NOC ↗<span>Rà soát sự cố mất tuyến từ Zabbix.</span></a><a href="/ban-giao-ca-soc-wazuh">Bàn giao ca SOC ↗<span>Tiếp nhận cảnh báo từ Wazuh.</span></a><a href="/kiem-tra-wan">Đo phản hồi WAN ↗<span>Đo 6 lượt HTTPS và tải kết quả.</span></a></nav></section>
 <section class="section wrap" id="xem"><div class="section-head"><h2>Sau cảnh báo,<br>ai chịu trách nhiệm?</h2><p>Giữ Zabbix và Wazuh để giám sát. KhietLabs Ops giúp đội NOC và SOC theo dõi ai đang xử lý, còn bao lâu để kiểm tra và ai đã nhận lại việc khi đổi ca.</p></div>
 <div class="tabs" role="group" aria-label="Ảnh ứng dụng Windows với dữ liệu mẫu">
 <button aria-pressed="true" data-img="board21">Phòng trực</button><button aria-pressed="false" data-img="forecast23">Dự báo trễ</button><button aria-pressed="false" data-img="offer21">Giao ca</button><button aria-pressed="false" data-img="review22">Cuối ca</button><button aria-pressed="false" data-img="report21">SLA</button></div>
@@ -137,16 +144,16 @@ code{font:14px/1.55 Consolas,monospace;overflow-wrap:anywhere;color:#162947;back
 <section class="buy" id="gia"><div class="wrap price">
 <div><h2>Phòng trực cho nhóm nhỏ</h2>
 <ul><li>3 tài khoản trên 1 máy chủ Windows x64</li><li>Nhận sự cố từ Zabbix, Wazuh hoặc nhập tay</li><li>Dự báo công việc và bàn giao có xác nhận</li><li>Theo dõi SLA, lưu lịch sử và sao lưu tại máy</li></ul>
-<a href="#upgrade">Đã dùng bản 19? Nâng cấp và giữ dữ liệu →</a></div>
+<a href="#upgrade">Đã dùng bản 19 hoặc 20.0? Nâng cấp và giữ dữ liệu →</a></div>
 <div><div class="money">99.000 ₫</div><p>30 ngày lịch UTC · Thanh toán một lần</p>
 <div class="actions"><a class="cta" id="setup" href="/setup"><svg width="17" height="17" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M0 0h8v8H0zm10 0h8v8h-8zM0 10h8v8H0zm10 0h8v8h-8z"/></svg> Tải bộ cài · __EXESIZE__ MB</a><a href="/download" id="zip">ZIP · __SIZE__ MB</a></div>
-<p class="fine">Mở KhietLabs.exe để thử ca mẫu miễn phí. Khi sẵn sàng, chọn “Xem gói cho nhóm”. Chỉ tạo đơn sau khi đọc điều khoản và xác nhận mua. Cần Internet để mua qua payOS và kích hoạt.</p>
+<p class="fine">Bản 20.1 chưa có chữ ký nhà phát hành Windows. Mở KhietLabs.exe để thử ca mẫu miễn phí. Khi sẵn sàng, chọn “Xem gói cho nhóm”. Chỉ tạo đơn sau khi đọc điều khoản và xác nhận mua. Cần Internet để mua qua payOS và kích hoạt.</p>
 <p class="fine"><a href="#kiem">Kiểm tra tệp trước khi mở</a> &nbsp;·&nbsp; <a href="/policies">Điều khoản và hoàn tiền</a></p>
 </div></div></section>
 <section class="section wrap faq" id="hoi"><div><h2>Trước khi cài đặt</h2><a href="/support">Hỏi KhietLabs →</a></div>
 <div>
-<details id="kiem"><summary>Kiểm tra bộ cài Windows thế nào?</summary><p>So khớp SHA-256 trước khi mở. Chạy Get-FileHash trong PowerShell với tên tệp đã tải. KhietLabs ký danh mục tệp bên trong. Bộ cài chưa có chữ ký nhà phát hành Windows. Giữ nguyên bảo vệ Windows và liên hệ hỗ trợ nếu có cảnh báo.</p><p>EXE · KhietLabs-Ops-20-Setup.exe<br><code id="exeHash">__EXEHASH__</code></p><p>ZIP · KhietLabs-Ops-20-Windows.zip<br><code id="hash">__HASH__</code></p></details>
-<details id="upgrade"><summary>Đang dùng bản 19.0, 19.1 hoặc 19.2, nâng cấp thế nào?</summary><p>Sao lưu, đóng ứng dụng cũ và dùng cùng máy, cùng tài khoản Windows. Mở bộ cài mới, chọn “Dùng dữ liệu bản cũ” và chỉ đến thư mục chứa MO-KHIETLABS.cmd cũ. Cài vào thư mục mới. Nếu dùng ZIP, giải nén riêng và chạy <code>NANG-CAP-TU-19.cmd</code> trước lần mở đầu tiên.</p><p>Giữ nguyên hạn dùng. Chỉ chạy một bản. Giữ bản cũ để đối chiếu, dữ liệu phát sinh ở bản mới không tự quay về bản cũ. Nếu đã đổi máy, liên hệ hỗ trợ trước khi mua.</p></details>
+<details id="kiem"><summary>Kiểm tra bộ cài Windows thế nào?</summary><p>Chọn EXE hoặc ZIP để so khớp SHA-256 ngay trên máy. Trình duyệt không tải tệp lên mạng. KhietLabs ký danh mục tệp bên trong. Bộ cài chưa có chữ ký nhà phát hành Windows. Giữ nguyên bảo vệ Windows và liên hệ hỗ trợ nếu có cảnh báo.</p><label for="local24">Chọn tệp đã tải từ KhietLabs</label><input id="local24" type="file" accept=".exe,.zip"><output id="match24" role="status"></output><p>EXE · KhietLabs-Ops-20-Setup.exe<br><code id="exeHash">__EXEHASH__</code></p><p>ZIP · KhietLabs-Ops-20-Windows.zip<br><code id="hash">__HASH__</code></p></details>
+<details id="upgrade"><summary>Đang dùng bản 19.0, 19.1, 19.2 hoặc 20.0, nâng cấp thế nào?</summary><p>Sao lưu, đóng ứng dụng cũ và dùng cùng máy, cùng tài khoản Windows. Mở bộ cài mới, chọn “Dùng dữ liệu bản cũ” và chỉ đến thư mục chứa MO-KHIETLABS.cmd cũ. Cài vào thư mục mới. Nếu dùng ZIP, giải nén riêng và chạy <code>NANG-CAP-TU-19.cmd</code> trước lần mở đầu tiên.</p><p>Giữ nguyên hạn dùng. Chỉ chạy một bản. Giữ bản cũ để đối chiếu, dữ liệu phát sinh ở bản mới không tự quay về bản cũ. Nếu đã đổi máy, liên hệ hỗ trợ trước khi mua.</p></details>
 <details><summary>Mẫu miễn phí khác bản Windows thế nào?</summary><p><a href="/mau-ban-giao-ca">Mẫu trên web</a> giúp bạn nhập thủ công, lưu nháp, cảnh báo trùng hạn, tải TXT và in. Bản Windows lưu kho sự cố, lấy dữ liệu từ nguồn, theo dõi người đã nhận, rà soát từng trạm và lưu lịch sử cho cả đội.</p></details>
 <details><summary>Đã có Zabbix hoặc Wazuh thì cần thêm gì?</summary><p>Các nguồn này tiếp tục giám sát và phát cảnh báo. KhietLabs giúp ca trực phân công người xử lý, theo dõi việc còn mở và xác nhận bàn giao. Có thể ghi sự cố thủ công trước khi cấu hình kết nối nguồn.</p></details>
 <details><summary>Trường hợp nào chưa phù hợp?</summary><p>Nếu cần trực thuê, tự gọi điện đánh thức, chuyển trung tâm tự động, hơn ba tài khoản hoặc cam kết hoạt động 24/7, gói này chưa đáp ứng. Máy Windows của đội cần chạy để đồng nghiệp truy cập kho chung.</p></details>
@@ -155,5 +162,5 @@ code{font:14px/1.55 Consolas,monospace;overflow-wrap:anywhere;color:#162947;back
 <details><summary>Khi hết hạn, dữ liệu của đội ra sao?</summary><p>Kho sự cố vẫn nằm trên máy của bạn. Chức năng ghi sẽ bị giới hạn. Sao lưu có mật khẩu trước khi hết hạn và <a href="/support">liên hệ KhietLabs</a> nếu muốn gia hạn hoặc đổi máy.</p></details>
 
 </div></section>
-</main><footer class="night"><div class="wrap foot"><span>© KhietLabs · KhietLabs Ops 20.0</span><nav aria-label="Liên kết cuối trang"><a href="#top">Lên đầu trang ↑</a><a href="/support">Hỗ trợ</a><a href="/policies">Điều khoản và dữ liệu</a><a href="/inter-LICENSE.txt">Phông chữ Inter</a></nav></div></footer>
+</main><footer class="night"><div class="wrap foot"><span>© KhietLabs · KhietLabs Ops 20.1</span><nav aria-label="Liên kết cuối trang"><a href="#top">Lên đầu trang ↑</a><a href="/support">Hỗ trợ</a><a href="/policies">Điều khoản và dữ liệu</a><a href="/inter-LICENSE.txt">Phông chữ Inter</a></nav></div></footer>
 </body></html>

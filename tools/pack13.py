@@ -34,7 +34,7 @@ def build(profile,output,signer,template,expected,*,internal=None,business19=Fal
         files[BASE+'KICH-HOAT.html']=(PROJECT/'docs/activate19.html').read_bytes()
     elif internal is None:files[BASE+'store.json']=canonical(profile)
     else:files[BASE+'organization.json']=internal.read_bytes()
-    files[BASE+'docs/P14.md']=files['HUONG-DAN.md']=(PROJECT/'docs/P14.md').read_bytes()
+    files[BASE+'docs/OPERATIONS.md']=files['HUONG-DAN.md']=(PROJECT/'docs/OPERATIONS.md').read_bytes()
     files[BASE+'Business.cmd']=('@echo off\r\nsetlocal\r\ncd /d "%~dp0" || exit /b 1\r\n'
       '"runtime\\python.exe" -B -m shiftops.verify_install\r\nif errorlevel 1 goto failed\r\n'
       '"runtime\\python.exe" -B -m shiftops.shop13\r\nif not errorlevel 1 exit /b 0\r\n:failed\r\npause\r\nexit /b 1\r\n').encode()
@@ -47,16 +47,16 @@ def build(profile,output,signer,template,expected,*,internal=None,business19=Fal
         files['THIET-LAP-CONG-TAC.cmd']=starter+b'-m shiftops.pair17\r\npause\r\n'
         for cmd,mode in [('MO-BEN-BI',''),('MO-CONG-TAC',' --desk-tls'),('KHOI-PHUC-TAI-MAY',' --stage local'),('KHOI-PHUC-TU-TRUNG-TAM',' --stage remote')]:
             files[cmd+'.cmd']=starter+b'-m shiftops.guard18 --business organization.json --store local\\business.db'+mode.encode()+b'\r\npause\r\n'
-        files[BASE+'docs/P18.md']=files['HUONG-DAN.md']=(PROJECT/'docs/P18.md').read_bytes()
+        files[BASE+'docs/OPERATIONS.md']=files['HUONG-DAN.md']=(PROJECT/'docs/OPERATIONS.md').read_bytes()
     files['MO-KHIETLABS.cmd']=b'@echo off\r\nsetlocal\r\ncd /d "%~dp0KhietLabs Shift Review" || exit /b 1\r\ncall "Business.cmd"\r\n'
     if internal is not None or business19:
-        files['HUONG-DAN.md']=files[BASE+'docs/P19.md']=(PROJECT/'docs/P19.md').read_bytes()
+        files['HUONG-DAN.md']=files[BASE+'docs/OPERATIONS.md']=(PROJECT/'docs/OPERATIONS.md').read_bytes()
         starter=('@echo off\r\nsetlocal\r\ncd /d "%~dp0KhietLabs Shift Review" || exit /b 1\r\n'
           '"runtime\\python.exe" -B -m shiftops.verify_install || exit /b 1\r\n'
           '"runtime\\python.exe" -B -m ').encode()
         files['DO-24H-CUC-BO.cmd']=starter+b'shiftops.observation19 --folder local-lab19\r\nif errorlevel 1 pause\r\n'
         if business19:
-            files={k:v for k,v in files.items() if not (k.startswith(BASE+'docs/') and k!=BASE+'docs/P19.md')
+            files={k:v for k,v in files.items() if not (k.startswith(BASE+'docs/') and k!=BASE+'docs/OPERATIONS.md')
                    and k not in {BASE+x for x in ('capture.cmd','check_shift.py','reconcile.py','shiftops/shop13.html','shiftops/shop13.py')}}
             for cmd,mode in [('MO-KHIETLABS',''),('MO-CONG-TAC',' --desk-tls'),('THIET-LAP-CONG-TAC',' --pair'),('KHOI-PHUC-TAI-MAY',' --stage local'),('KHOI-PHUC-TU-TRUNG-TAM',' --stage remote')]:
                 files[cmd+'.cmd']=starter+b'shiftops.customer19'+mode.encode()+b'\r\nif errorlevel 1 pause\r\n'
@@ -66,13 +66,13 @@ def build(profile,output,signer,template,expected,*,internal=None,business19=Fal
         files={k:v for k,v in files.items() if not k.startswith(BASE+'docs/')
                and k not in (BASE+'capture.cmd',BASE+'check_shift.py',BASE+'reconcile.py')}
         files['HUONG-DAN.md']=(PROJECT/'docs/Store20.md').read_bytes()
-        files[BASE+'docs/VanHanh.md']=(PROJECT/'docs/P19.md').read_text(encoding='utf8').split('## Đo độ sẵn sàng')[-1].replace('Bản khách hàng ký bằng khóa của bản cài.', 'Bản tự phục vụ xuất số liệu JSON tại máy.').replace('local/customer19.klo','local/license13.klo').encode('utf8')
+        files[BASE+'docs/VanHanh.md']=(PROJECT/'docs/OPERATIONS.md').read_text(encoding='utf8').split('## Đo độ sẵn sàng')[-1].replace('Bản khách hàng ký bằng khóa của bản cài.', 'Bản tự phục vụ xuất số liệu JSON tại máy.').replace('local/customer19.klo','local/license13.klo').encode('utf8')
         from win23 import compile_host
         files['KhietLabs.exe']=compile_host()
         for name in ('trial23.js','trial23.css'):
             files[BASE+'shiftops/'+name]=(PROJECT/'cloud'/name).read_bytes()
         parts=inventory(files)
-        parts['release']='20.0.0-store'
+        parts['release']='20.1.0-store'
         files['DEPENDENCIES.json']=canonical(parts)
         starter=('@echo off\r\nsetlocal\r\ncd /d "%~dp0KhietLabs Shift Review" || exit /b 1\r\n'
           '"runtime\\python.exe" -B -m shiftops.verify_install || exit /b 1\r\n'
@@ -96,7 +96,7 @@ def build(profile,output,signer,template,expected,*,internal=None,business19=Fal
 
 def pack(home):
     profile=json.loads((home/'store.json').read_bytes())
-    seller=HOME.parent/'P12-Publisher'
+    seller=HOME/'template'
     output=home/'KhietLabs-Ops-19-Windows.zip'
     meta=build(profile,output,issuer(),seller/'template.zip',load(seller/'template.klo')['sha256'])
     (home/'retail19-package.json').write_text(json.dumps(meta,indent=2))

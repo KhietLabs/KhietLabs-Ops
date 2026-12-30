@@ -248,13 +248,16 @@ class BuyAction(Body):
 class PortableBackup(Body):
     password:str=Field(min_length=16,max_length=256)
 
-def make_app(path,host,office=None):
+def make_app(path,host,office=None,extra_hosts=()):
     teams=Teams(path,office)
     if office:office.attach(teams)
     store=Scoped(None if office else Store(path),teams)
     app=FastAPI(docs_url=None,redoc_url=None,openapi_url=None)
     app.state.store=store
     app.state.teams=teams
+    from .webhooks import Notifier
+    app.state.webhooks=Notifier.from_env()
+    allowed_hosts={h.strip() for h in (host,*extra_hosts) if h and h.strip()}
     from .fleet import Network
     from . import signals
     network=app.state.network=Network()
@@ -273,7 +276,13 @@ def make_app(path,host,office=None):
     @app.middleware('http')
     async def local(req:Request,call_next):
         shared=req.scope['scheme']=='https'
-        address=getattr(app.state,'tls_host',None) if shared else host
+        req_host=req.headers.get('host','')
+        if shared:
+            address=getattr(app.state,'tls_host',None)
+            valid_host=bool(address and req_host==address)
+        else:
+            address=req_host if req_host in allowed_hosts else host
+            valid_host=req_host in allowed_hosts
         origin=('https://' if shared else 'http://')+(address or '')
         if shared:
             from .shared17 import permitted
@@ -282,7 +291,7 @@ def make_app(path,host,office=None):
             device=app.state.devices18.identify(req.scope.get('client_certificate18'))
             if not device:return JSONResponse({'error':'device_unavailable'},403)
             req.state.device18=device
-        if req.headers.get('host')!=address or req.headers.get('origin') not in (None,origin):
+        if not valid_host or req.headers.get('origin') not in (None,origin):
             return JSONResponse({'error':'origin'},403)
         if req.method not in ('GET','HEAD'):
             if req.headers.get('origin')!=origin or req.headers.get('x-shift')!='1':
@@ -396,12 +405,40 @@ def make_app(path,host,office=None):
     def brief_apply(d:BriefChange21):
         from .brief21 import apply
         check_watch()
-        return apply(store,d)
+        res=apply(store,d)
+        who=viewer.get() or {}
+        app.state.webhooks.notify('handoff.'+d.action,team=who.get('team',''),actor=who.get('name',''),target=d.target,count=len(d.items))
+        return res
     @app.post('/api/watch/group-claim')
     def watch_take(d:GroupClaim):
         from .operations17 import take
         check_watch()
         return take(store,d)
+    from .wan24 import Probe
+    app.state.wan24=Probe()
+    @app.get('/api/watch/wan24')
+    def wan_status():
+        check_watch()
+        check(viewer.get()['role']=='admin' and not viewer.get().get('shared'),'role')
+        return app.state.wan24.read()
+    @app.post('/api/watch/wan24')
+    async def wan_start(req:Request):
+        check_watch()
+        check(viewer.get()['role']=='admin' and not viewer.get().get('shared'),'role')
+        check(await req.body()==b'{}','empty')
+        return app.state.wan24.start()
+    @app.get('/api/watch/webhook')
+    def webhook_status():
+        check_watch()
+        check(viewer.get()['role']=='admin' and not viewer.get().get('shared'),'role')
+        return app.state.webhooks.status()
+    @app.post('/api/watch/webhook')
+    async def webhook_test(req:Request):
+        check_watch()
+        who=viewer.get()
+        check(who['role']=='admin' and not who.get('shared'),'role')
+        check(await req.body()==b'{}','empty')
+        return app.state.webhooks.test_ping(who['name'],who['team'])
     @app.get('/api/watch/availability')
     def availability(days:int=Query(default=1),export:bool=False):
         check_watch()
@@ -501,7 +538,11 @@ def make_app(path,host,office=None):
     @app.post('/api/watch/action')
     def watch_action(d:WatchAction):
         check_watch()
-        return watch14.act(store,d)
+        res=watch14.act(store,d)
+        if d.action in ('offer','escalate','accept') or (d.action=='open' and d.severity=='critical'):
+            who=viewer.get() or {}
+            app.state.webhooks.notify('incident.'+d.action,team=who.get('team',''),actor=who.get('name',''),target=d.target,site=d.site,severity=d.severity,title=d.title)
+        return res
     @app.get('/api/team/delivery')
     def delivery_state():
         check(office and viewer.get() and viewer.get()['mfa'],'login')
@@ -989,20 +1030,28 @@ def launch():
     p.add_argument('--desk-tls',action='store_true')
     p.add_argument('--study',type=Path)
     p.add_argument('--business',type=Path)
-    p.add_argument('--port',type=int,default=0)
+    p.add_argument('--port',type=int,default=int(os.environ.get('KHIETLABS_PORT','0')))
+    p.add_argument('--bind',default=os.environ.get('KHIETLABS_BIND','127.0.0.1'))
+    p.add_argument('--public-host',default=os.environ.get('KHIETLABS_PUBLIC_HOST',''))
     opts=p.parse_args()
     if opts.business and (opts.study or opts.lab_network):p.error('business mode excludes exercises')
     if opts.study and not opts.lab_network:p.error('study requires the isolated exercise')
     opts.store.parent.mkdir(parents=True,exist_ok=True)
+    bind_ip=opts.bind.strip()
+    extra_hosts=tuple(x.strip() for x in opts.public_host.split(',') if x.strip())
+    if bind_ip!='127.0.0.1' and not extra_hosts:
+        p.error('--public-host (or KHIETLABS_PUBLIC_HOST) is required when binding outside 127.0.0.1')
     with socket.socket(socket.AF_INET,socket.SOCK_STREAM) as sock:
-        sock.bind(('127.0.0.1',opts.port))
-        host='127.0.0.1:'+str(sock.getsockname()[1])
+        sock.bind((bind_ip,opts.port))
+        actual_port=sock.getsockname()[1]
+        host=(extra_hosts[0] if bind_ip=='0.0.0.0' and extra_hosts else f'{bind_ip}:{actual_port}')
+        all_hosts=(f'127.0.0.1:{actual_port}',f'localhost:{actual_port}',*extra_hosts) if extra_hosts else ()
         office=None
         if opts.business:
             from .business import Office
             office=Office(opts.business,opts.store)
             office.lock_installation()
-        app=make_app(opts.store,host,office)
+        app=make_app(opts.store,host,office,extra_hosts=all_hosts)
         network=app.state.network
         if office and (office.root/'link11').exists():
             from .linkkit import load
@@ -1029,7 +1078,7 @@ def launch():
                 app.state.study=analyze(source,'ssh')
             from .lab import exercise
             exercise(network,opts.store.parent)
-        config=uvicorn.Config(app,host='127.0.0.1',port=sock.getsockname()[1],
+        config=uvicorn.Config(app,host=bind_ip,port=actual_port,
                               access_log=False,log_level='error',proxy_headers=False,ws='none',limit_concurrency=24)
         server=uvicorn.Server(config)
         def ready():

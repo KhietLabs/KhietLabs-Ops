@@ -1,0 +1,17 @@
+.git
+.github
+.private
+__pycache__
+*.pyc
+*.pyo
+ui/node_modules
+shiftops/static
+tests
+tools
+windows
+docs
+examples
+*.klo
+*.db
+*.lck
+.env

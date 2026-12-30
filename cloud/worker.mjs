@@ -160,6 +160,11 @@ async function handle(req,env){
   const configured=!!(env.DB&&env.PROFILE&&env.LICENSE_KEY&&env.API_KEY&&env.CHECKSUM_KEY&&env.CLIENT_ID&&env.LIMIT_SALT&&env.RETURN_ORIGIN)
   const saleOpen=configured&&env.SALES==='public'&&JSON.parse(env.PROFILE).data.until>=now()+3600
   const trialOpen=configured&&env.SALES==='pilot'&&!!env.PILOT_DEVICE&&JSON.parse(env.PROFILE).data.until>=now()+3600
+  if(req.method==='GET'&&path==='/wan24/ping'&&saleOpen){
+    const nonce=new URL(req.url).searchParams.get('nonce')||''
+    if(!/^[a-f0-9]{32}$/.test(nonce))return error('invalid',400)
+    return json({service:'KhietLabs-WAN-24',nonce,edge:req.cf?.colo||'UNK'})
+  }
   if(req.method==='GET'&&path==='/health')return json({service:'KhietLabs',configured,saleOpen,trialOpen})
   // The redirect is never evidence of payment. Do not render any query data.
   if(req.method==='GET'&&path==='/'&&new URL(req.url).searchParams.has('orderCode')){
@@ -200,7 +205,19 @@ async function handle(req,env){
       return new Response(policyPage.body,{headers:{...baseHeaders,'Content-Type':'text/html; charset=utf-8',
         'Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'"}})
     }
+    const guides={"/ban-giao-ca-noc-zabbix":"noc24.html","/ban-giao-ca-soc-wazuh":"soc24.html","/kiem-tra-wan":"wan24.html"}
+    if(saleOpen&&Object.hasOwn(guides,path)){
+      const file=await env.ASSETS.fetch(new URL('/'+guides[path],req.url).href)
+      check(file.status===200,'guide')
+      const headers={...baseHeaders,'Content-Type':'text/html; charset=utf-8',
+        'Content-Security-Policy':"default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'",
+        'Permissions-Policy':'camera=(),microphone=(),geolocation=()'}
+      if(path!=='/kiem-tra-wan')headers['Content-Security-Policy']=headers['Content-Security-Policy'].replace("connect-src 'self'", "connect-src 'none'")
+      return new Response(file.body,{headers})
+    }
     const catalog={
+      '/guide24.js':'text/javascript; charset=utf-8',
+      '/guide24.css':'text/css; charset=utf-8',
       '/trial23.js':'text/javascript; charset=utf-8',
       '/trial23.css':'text/css; charset=utf-8',
       '/forecast23.png':'image/png',

@@ -9,11 +9,11 @@ from pack13 import pack
 from verify_delivery import verify
 from shiftops.publisher import PUBLIC
 NAME='khietlabs-ops'
-SHOP=HOME/('shop-23b' if os.environ.get('SR_PATCH23')=='1' or (HOME/'shop-23b/live.flag').is_file() else 'shop')
-E=Path(os.environ['SR_EVIDENCE'])
+SHOP=HOME/'shop'
+E=Path(os.environ.get('SR_EVIDENCE',HOME/'evidence'))
 ZIP='KhietLabs-Ops-19-Windows.zip'
 from win23 import NAME as SETUP23
-ASSETS=["trial23.js","trial23.css","forecast23.png","sheet22.html","sheet22.js","review22.png","store21.js","board21.png","offer21.png","report21.png","mark.svg","inter-LICENSE.txt","inter-vietnamese.woff2","inter-latin.woff2","inter-latin-ext.woff2","robots.txt","sitemap.xml"]
+ASSETS=["guide24.js","guide24.css","soc24.html","noc24.html","wan24.html","trial23.js","trial23.css","forecast23.png","sheet22.html","sheet22.js","review22.png","store21.js","board21.png","offer21.png","report21.png","mark.svg","inter-LICENSE.txt","inter-vietnamese.woff2","inter-latin.woff2","inter-latin-ext.woff2","robots.txt","sitemap.xml"]
 def keyfile():
     doc=json.loads((SHOP/'store.json').read_bytes())
     p=policy(doc)
@@ -67,7 +67,7 @@ def stage(folder,db,profile=None):
     with zipfile.ZipFile(home/ZIP) as z:
         check(json.loads(z.read('KhietLabs Shift Review/store.json'))==profile,'zip_profile')
         check(not any(n.lower().endswith(('.klo','.klorg','.pem','.db','.p12','organization.json')) for n in z.namelist()),'package')
-        for path in ('shop13.py','online13.py','shop13.html','guard18.py','server.py','migrate21.py','brief21.py','closeout22.py','forecast23.py'):
+        for path in ('shop13.py','online13.py','shop13.html','guard18.py','server.py','migrate21.py','brief21.py','closeout22.py','forecast23.py','wan24.py','teams.py'):
             check(z.read('KhietLabs Shift Review/shiftops/'+path)==(PROJECT/'shiftops'/path).read_bytes(),'source')
         for name in ('trial23.js','trial23.css'):
             check(z.read('KhietLabs Shift Review/shiftops/'+name)==(source/name).read_bytes(),'trial')
@@ -149,10 +149,10 @@ def execute(action):
             live(origin,False)
             print('Đã ngưng đơn mới, vẫn xử lý đơn cũ.')
         elif action=='open':
-            qa=json.loads((E/'desk23.json').read_bytes())
+            qa=json.loads((E/'desk24.json').read_bytes())
             check(qa['flow'] and qa['items']==2 and not qa['errors'],'qa')
-            check(json.loads((E/'site23.json').read_bytes())['ok'],'site')
-            check(json.loads((E/'upgrade23.json').read_bytes())['sha256']==hashlib.sha256((SHOP/ZIP).read_bytes()).hexdigest(),'upgrade')
+            check(json.loads((E/'site24.json').read_bytes())['ok'],'site')
+            check(json.loads((E/'upgrade24.json').read_bytes())['sha256']==hashlib.sha256((SHOP/ZIP).read_bytes()).hexdigest(),'upgrade')
             live(origin,False)
             secret(http,base,NAME,'SALES','public')
             try:live(origin,True)

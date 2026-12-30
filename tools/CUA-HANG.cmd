@@ -1,17 +1,21 @@
 @echo off
 setlocal
 cd /d "%~dp0.." || exit /b 1
-for %%i in ("%CD%\..\..") do set "KL_ROOT=%%~fi"
-for %%i in ("%CD%") do set "KL_NAME=%%~nxi"
 set "SR_PROJECT=%CD%"
-set "SR_LAB=%KL_ROOT%\scratch\%KL_NAME%"
-set "SR_EVIDENCE=%KL_ROOT%\evidence\%KL_NAME%"
-if not exist "%SR_LAB%" exit /b 1
+set "SR_PRIVATE=%CD%\.private"
+set "SR_LAB=%SR_PRIVATE%\scratch"
+set "SR_EVIDENCE=%SR_PRIVATE%\evidence"
+if not exist "%SR_LAB%" mkdir "%SR_LAB%"
+if not exist "%SR_EVIDENCE%" mkdir "%SR_EVIDENCE%"
 set "TEMP=%SR_LAB%"
 set "TMP=%SR_LAB%"
 set "PYTHONUTF8=1"
-set "PYTHONPATH=%CD%;%CD%\tools;%KL_ROOT%\private\P11-Publisher\sdk;%KL_ROOT%\private\P12-20261228-1511\KhietLabs Shift Review\runtime\lib"
+set "PYTHONPATH=%CD%;%CD%\tools;%SR_PRIVATE%\sdk;%SR_PRIVATE%\runtime\lib"
 chcp 65001 >nul
-set "NODE_PATH=%KL_ROOT%\scratch\P13-20261228-1532\cf\node_modules"
-python.exe -B tools\owner20.py
+set "NODE_PATH=%SR_PRIVATE%\cloudflare\cf\node_modules"
+if exist "%SR_PRIVATE%\runtime\python.exe" (
+  "%SR_PRIVATE%\runtime\python.exe" -B tools\owner20.py
+) else (
+  python.exe -B tools\owner20.py
+)
 if errorlevel 1 pause

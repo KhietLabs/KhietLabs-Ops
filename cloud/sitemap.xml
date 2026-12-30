@@ -4,4 +4,7 @@
 <url><loc>https://khietlabs-ops.khietlabs.workers.dev/policies</loc></url>
 <url><loc>https://khietlabs-ops.khietlabs.workers.dev/support</loc></url>
 <url><loc>https://khietlabs-ops.khietlabs.workers.dev/mau-ban-giao-ca</loc></url>
+<url><loc>https://khietlabs-ops.khietlabs.workers.dev/ban-giao-ca-noc-zabbix</loc></url>
+<url><loc>https://khietlabs-ops.khietlabs.workers.dev/ban-giao-ca-soc-wazuh</loc></url>
+<url><loc>https://khietlabs-ops.khietlabs.workers.dev/kiem-tra-wan</loc></url>
 </urlset>

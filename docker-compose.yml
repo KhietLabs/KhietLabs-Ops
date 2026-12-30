@@ -1,0 +1,26 @@
+services:
+  khietlabs-ops:
+    build: .
+    container_name: khietlabs-ops
+    restart: unless-stopped
+    ports:
+      - "${KHIETLABS_PORT:-8080}:8080"
+    environment:
+      # Minimum 32-character secret used to derive AES-256-GCM vault keys via HKDF-SHA256 on Linux
+      KHIETLABS_MASTER_KEY: "${KHIETLABS_MASTER_KEY:?Set KHIETLABS_MASTER_KEY (>=32 chars) in .env}"
+      # Comma-separated Host:Port origins permitted to access this server over LAN / VPN
+      KHIETLABS_PUBLIC_HOST: "${KHIETLABS_PUBLIC_HOST:-localhost:8080}"
+      # Optional: Outbound HTTPS Webhook (Slack, Microsoft Teams, Discord, or Telegram Bot sendMessage URL)
+      KHIETLABS_WEBHOOK_URL: "${KHIETLABS_WEBHOOK_URL:-}"
+      KHIETLABS_TELEGRAM_CHAT_ID: "${KHIETLABS_TELEGRAM_CHAT_ID:-}"
+      KHIETLABS_WEBHOOK_INCLUDE_NOTES: "${KHIETLABS_WEBHOOK_INCLUDE_NOTES:-0}"
+    volumes:
+      - khietlabs_vault:/data
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+
+volumes:
+  khietlabs_vault:
